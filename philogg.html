@@ -3673,6 +3673,9 @@
   .link-tool-group{display:inline-flex; align-items:center; gap:6px 12px; flex:0 0 auto;}
   #linkToolbar .toolbar-icon-btn{width:26px; height:26px;}
   body.layout-phone #linkToolbar .toolbar-icon-btn{width:36px; height:36px;}
+  /* Phone, entry sheet open: the link summary bar makes way, so the tapped pair
+     stays visible above the sheet (showLinkPairEntry). */
+  body.layout-phone.sheet-open #linkToolbar{display:none;}
   #linkWrap{
     --link-indent:16px;
     --link-cols:minmax(0,1fr) calc(92px * var(--log-text-scale)) calc(92px * var(--log-text-scale)) calc(62px * var(--log-text-scale)) 110px;
@@ -3801,6 +3804,12 @@
   .lvl-other .pair-dot{background:var(--text-tertiary);}
   .pair-row-time{font-family:var(--font-log); font-size:calc(10.8px * var(--log-text-scale)); color:var(--text-secondary); font-variant-numeric:tabular-nums; flex:0 0 auto;}
   .pair-row-msg{font-family:var(--font-log); font-size:calc(11.6px * var(--log-text-scale)); color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; min-width:0;}
+  /* Phone: rows are twice as high (linkRowHeight). Time and level on the first
+     line, the message below on the full width; both it and a tree row's text wrap to two
+     lines. */
+  body.layout-phone .pair-row{flex-wrap:wrap; align-content:center; row-gap:1px;}
+  body.layout-phone .pair-row-msg{flex:1 0 100%;}
+  body.layout-phone .pair-row-msg, body.layout-phone .tr-msg{white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; line-height:calc(16px * var(--log-text-scale));}
 
   /* ---------- Link dialog ---------- */
   #linkDialog, #gapDialog, #andOrDialog{
@@ -6381,6 +6390,9 @@
     font-size:14px; line-height:19px;
   }
   body.layout-phone.multiline-messages #tableRows .log-row.row-grid > .col-msg{white-space:pre-wrap;}
+  /* Technical strings whose browser break points cannot be predicted wrap at any
+     character (see cardWrapForEntry), so the card is exactly as high as its text. */
+  body.layout-phone #tableRows .log-row.row-grid > .col-msg.card-anywhere{line-break:anywhere;}
   /* msgCharWidth() measures with a bare body > .col-msg probe: it must carry the card font size. */
   body.layout-phone > .col-msg{font-size:14px;}
   body.layout-phone #tableRows .hl-markers, body.layout-phone #tableRows .ctx-bracket,
@@ -26787,16 +26799,20 @@ linkUnWhyDetails.addEventListener("click", ev => {
   finishAnalysisFilter(f, null);
 });
 
+// One row's height: the Log-text-scaled base, two of them on phone (the message
+// gets the full width below / two lines, see the layout-phone .pair-row CSS).
+function linkRowHeight() { return currentLayoutTier === "phone" ? LINK_PAIR_ROW_HEIGHT * 2 : LINK_PAIR_ROW_HEIGHT; }
+
 // height(n real entries) = n rows + the block's own bottom margin; an
 // unmatched block carries one more row-height line (the "no … found" row).
 function linkBlockHeight(n, unmatched) {
-  return (n + (unmatched ? 1 : 0)) * LINK_PAIR_ROW_HEIGHT + LINK_BLOCK_MARGIN;
+  return (n + (unmatched ? 1 : 0)) * linkRowHeight() + LINK_BLOCK_MARGIN;
 }
 function computeLinkBlockOffsets() {
   const offsets = new Array(linkPairsData.length + 1);
   offsets[0] = 0;
   for (let i = 0; i < linkPairsData.length; i++) {
-    offsets[i + 1] = offsets[i] + (linkTreeMode ? LINK_PAIR_ROW_HEIGHT : linkBlockHeight(linkPairsData[i].realEntries.length, linkPairsData[i].unmatched));
+    offsets[i + 1] = offsets[i] + (linkTreeMode ? linkRowHeight() : linkBlockHeight(linkPairsData[i].realEntries.length, linkPairsData[i].unmatched));
   }
   linkBlockOffsets = offsets;
 }
@@ -26903,6 +26919,33 @@ function applyLinkSelectionClasses() {
   if (block) block.classList.add("pair-selected");
 }
 
+// Shows `entry` (of the pair at `index`) in the entry detail while the pair
+// stays the Link view's selection, without scrolling the list away or changing
+// the view. `openSheet` (a tap/click): on phone this opens the sheet, like
+// tapping a card does.
+function showLinkPairEntry(index, entry, openSheet) {
+  const heightWas = linkScroll.clientHeight;
+  const previousId = applySelection(entry.id); // drops the pair selection, restored below
+  linkSelectedPairIndex = index;
+  state.entriesView = "filter"; // Up/Down keep moving the pair selection
+  if (openSheet && currentLayoutTier === "phone") {
+    phoneSheetOpen = true;
+    if (phoneSheetTab !== "why") phoneSheetTab = "entry";
+  }
+  updateSelectedRowClass(previousId);
+  updateDetailPanel();
+  linkSelectionChanged();
+  // The sheet / detail panel took height from the list: keep the pair above it.
+  const sel = linkScroll.clientHeight < heightWas && linkBody.querySelector(".pair-selected");
+  if (sel) {
+    const r = sel.getBoundingClientRect(), view = linkScroll.getBoundingClientRect();
+    if (r.bottom > view.bottom) {
+      linkScroll.scrollTop += Math.min(r.top - view.top, r.bottom - view.bottom);
+      renderLinkVisibleBlocks();
+    }
+  }
+}
+
 // Up/Down navigation for the Link view's block selection (mirrors
 // moveSelection/moveHighlightSelection) — moves linkSelectedPairIndex by one
 // block and scrolls it into view using linkBlockOffsets, then re-renders the
@@ -26922,6 +26965,8 @@ function setLinkSelectionIndex(next) {
   else if (bottom > linkScroll.scrollTop + linkScroll.clientHeight) linkScroll.scrollTop = bottom - linkScroll.clientHeight;
   renderLinkVisibleBlocks();
   linkSelectionChanged();
+  const it = linkPairsData[next];
+  if (it) showLinkPairEntry(next, it.realEntries[0], false);
 }
 
 // Tree mode, ←/→: → expands a collapsed pair, otherwise moves to its first child; ← collapses an expanded
@@ -26950,7 +26995,7 @@ function buildPairBlock(entryData, index) {
   const block = document.createElement("div");
   block.className = "pair-block" + (entryData.unmatched ? " pair-unmatched" : "");
   block.dataset.pairIndex = index;
-  block.style.setProperty("--pair-h", LINK_PAIR_ROW_HEIGHT + "px");
+  block.style.setProperty("--pair-h", linkRowHeight() + "px");
   // Listeners capture the pair and its entries (context menu, dblclick reveal) and each row carries
   // `_pickEntry` (buildPairRow): all of them are part of the token, so a block over other objects is replaced.
   block._syncToken = [pair, ...realEntries];
@@ -26973,9 +27018,17 @@ function buildPairBlock(entryData, index) {
   // to nothing. dblclick/contextmenu on a row (buildPairRow) still target
   // that single real entry, since click and dblclick are independent DOM
   // events.
-  block.addEventListener("click", () => {
-    linkSelectedPairIndex = linkSelectedPairIndex === index ? null : index;
-    linkSelectionChanged();
+  // A click also shows one entry in the entry detail: the clicked row's, else
+  // the first. A second click deselects (not on phone, where it is the way to
+  // reopen the closed sheet).
+  block.addEventListener("click", ev => {
+    if (linkSelectedPairIndex === index && currentLayoutTier !== "phone") {
+      linkSelectedPairIndex = null;
+      linkSelectionChanged();
+      return;
+    }
+    const row = ev.target.closest(".pair-row");
+    showLinkPairEntry(index, row ? row._pickEntry : realEntries[0], true);
   });
 
   const rowsWrap = document.createElement("div");
@@ -26983,7 +27036,7 @@ function buildPairBlock(entryData, index) {
   realEntries.forEach((entry, i) => {
     const cell = document.createElement("div");
     cell.className = "pair-g-cell " + levelClass(entry.level, entry.formatId);
-    cell.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+    cell.style.height = linkRowHeight() + "px";
     const dt = document.createElement("span");
     dt.className = "pair-dt";
     if (i > 0) {
@@ -27003,13 +27056,13 @@ function buildPairBlock(entryData, index) {
   if (entryData.unmatched) {
     const cell = document.createElement("div");
     cell.className = "pair-g-cell pair-g-missing";
-    cell.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+    cell.style.height = linkRowHeight() + "px";
     cell.innerHTML = '<span class="pair-dt">\u2014</span><span class="pair-rail"><span class="pair-dot"></span></span>';
     gutter.appendChild(cell);
     const missing = document.createElement("div");
     missing.className = "pair-missing";
-    missing.style.height = LINK_PAIR_ROW_HEIGHT + "px";
-    missing.style.lineHeight = LINK_PAIR_ROW_HEIGHT + "px";
+    missing.style.height = linkRowHeight() + "px";
+    missing.style.lineHeight = linkRowHeight() + "px";
     missing.textContent = linkMissingText;
     missing.title = linkMissingText;
     rowsWrap.appendChild(missing);
@@ -27024,7 +27077,7 @@ function buildPairRow(entry) {
   const row = document.createElement("div");
   row.className = "pair-row " + levelClass(entry.level, entry.formatId) + pairPickRowClass(entry);
   row._pickEntry = entry; // read by the pick-mode click interceptor (pickedEntryOfRow)
-  row.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+  row.style.height = linkRowHeight() + "px";
   row.innerHTML =
     '<span class="pair-row-time">' + escapeHtml(entryTimeText(entry)) + '</span>' +
     levelBadgeHtml(entry) +
@@ -27113,7 +27166,7 @@ function buildPairTreeRow(it, index, zero) {
   row.className = "link-trow " + (it.unmatched ? "tr-open" : levelClass(endE.level, endE.formatId));
   row.dataset.pairIndex = index;
   row.dataset.key = it.key;
-  row.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+  row.style.height = linkRowHeight() + "px";
   row.style.setProperty("--d", it.depth);
   row.title = it.unmatched ? entryTimeText(startE) + " \u00B7 " + linkMissingText : entryTimeText(startE) + " \u2192 " + entryTimeText(endE);
   let guides = "";
@@ -27176,8 +27229,9 @@ linkBody.addEventListener("click", ev => {
     if (it) toggleLinkTreeKey(it.key); // the key itself, not its string form in dataset (Collapse all stores the same values)
     return;
   }
-  linkSelectedPairIndex = +row.dataset.pairIndex;
-  linkSelectionChanged();
+  const index = +row.dataset.pairIndex, it = linkPairsData[index];
+  if (!it) return;
+  showLinkPairEntry(index, it.unmatched ? it.pair : (ev.target.closest(".tr-endt") ? it.pair.second : it.pair.first), true);
 });
 // Double-click: the End cell reveals the end entry in the Context view, anywhere else the start entry.
 linkBody.addEventListener("dblclick", ev => {
@@ -30794,7 +30848,9 @@ function cardMode() { return currentLayoutTier === "phone" && !filteredTextMode;
 // that does not fit moves to the next line first and is only split into
 // cols-sized chunks when it is longer than a whole line; a whitespace run that
 // does not fit hangs at the line end (never causes a break by itself).
-function cardWrapPartLines(text, cols) {
+// `anywhere` (line-break:anywhere, see cardWrapForEntry): every character is a
+// break opportunity, a word just fills up the line and runs on.
+function cardWrapPartLines(text, cols, anywhere) {
   if (!text) return 1;
   let lines = 1, used = 0;
   const re = /(\s+)|(\S+)/g;
@@ -30806,26 +30862,62 @@ function cardWrapPartLines(text, cols) {
       used = Math.min(used + n, cols); // hangs at the end of a full line
       continue;
     }
-    const len = m[2].length;
+    const len = anywhere ? cardTextColumns(m[2]) : m[2].length;
     if (used + len <= cols) { used += len; continue; }
+    if (anywhere) {
+      const over = len - (cols - used);
+      lines += Math.ceil(over / cols);
+      used = over % cols || cols;
+      continue;
+    }
     if (used > 0) { lines++; used = 0; }
     if (len > cols) { lines += Math.ceil(len / cols) - 1; used = len % cols || cols; }
     else used = len;
   }
   return lines;
 }
-// Visible card message lines: wrapped line count clamped to CARD_MAX_LINES.
-// multiline on: literal "\n"s split first and each part wraps; off: runs of
-// whitespace collapse to one space first (white-space:normal).
-function cardLinesForEntry(e, cols) {
-  let n;
-  if (cols < 1) n = state.multilineMessages ? messageLineCount(e.message) : 1;
-  else if (state.multilineMessages) {
-    n = 0;
-    for (const part of (e.message ? e.message.split("\n") : [""])) n += cardWrapPartLines(part, cols);
-  } else n = cardWrapPartLines(e.message ? e.message.replace(/\s+/g, " ").trim() : "", cols);
-  return Math.min(n, CARD_MAX_LINES);
+// Wide glyphs (CJK, emoji) take two columns.
+function cardTextColumns(word) {
+  let n = word.length;
+  for (let i = 0; i < word.length; i++) if (word.charCodeAt(i) >= 0x2E80) n++;
+  return n;
 }
+// A word no browser breaks inside: letters, digits, _ . , : ; = plus brackets
+// and quotes at its ends. Anything else ("[0.06,0.73", "J-00028", "a?b") has
+// browser-specific break opportunities that a character count cannot predict.
+const CARD_SOLID_WORD = /^[(<\[{]*["']?[A-Za-z0-9_.,:;=]*[)\]}>!%"']*$/;
+// True when greedy word wrap would have to move such a word to the next line:
+// the browser might break inside it instead and use one line less.
+function cardPartNeedsAnywhere(text, cols) {
+  let used = 0;
+  const re = /(\s+)|(\S+)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m[1]) { used = Math.min(used + m[1].length, cols); continue; }
+    const len = m[2].length;
+    if (used + len <= cols) { used += len; continue; }
+    if (!CARD_SOLID_WORD.test(m[2])) return true;
+    used = len > cols ? len % cols || cols : len;
+  }
+  return false;
+}
+// { lines, anywhere } of a card's message. multiline on: literal "\n"s split
+// first and each part wraps; off: runs of whitespace collapse to one space
+// first (white-space:normal). `anywhere`: the row is wrapped character by
+// character (class card-anywhere), so that estimate and browser agree without
+// measuring the row. lines is the visible count, clamped to CARD_MAX_LINES.
+function cardWrapForEntry(e, cols) {
+  let n = 0, anywhere = false;
+  if (cols < 1) n = state.multilineMessages ? messageLineCount(e.message) : 1;
+  else {
+    const parts = state.multilineMessages ? (e.message ? e.message.split("\n") : [""])
+      : [e.message ? e.message.replace(/\s+/g, " ").trim() : ""];
+    anywhere = parts.some(p => cardPartNeedsAnywhere(p, cols));
+    for (const part of parts) n += cardWrapPartLines(part, cols, anywhere);
+  }
+  return { lines: Math.min(n, CARD_MAX_LINES), anywhere };
+}
+function cardLinesForEntry(e, cols) { return cardWrapForEntry(e, cols).lines; }
 function cardHeightForEntry(e, cols) {
   return CARD_HEAD + cardLinesForEntry(e, cols) * CARD_LINE + CARD_VPAD;
 }
@@ -31825,7 +31917,14 @@ function appendLogRow(frag, i, rc) {
     (rc.messageVisible ? '<span class="' + msgColClass(e) + '" data-col="message" data-sel-col="message">' + msgHtml + '</span>' : "");
   if (!rc.textMode && cardMode()) {
     const msgEl = row.querySelector(":scope > .col-msg");
-    if (msgEl) msgEl.style.webkitLineClamp = String(cardLinesForEntry(e, tableWrapCols));
+    if (msgEl) {
+      const wrap = cardWrapForEntry(e, tableWrapCols);
+      msgEl.style.webkitLineClamp = String(wrap.lines);
+      // Exactly the estimate's column count (plus half a character for rounding),
+      // so the browser cannot fit one character more per line than counted.
+      if (tableWrapCols) msgEl.style.maxWidth = (tableWrapCols + 0.5) + "ch";
+      if (wrap.anywhere) msgEl.classList.add("card-anywhere");
+    }
   }
   const pm = rc.prunedMarks && rc.prunedMarks.get(e.id);
   if (pm) {
