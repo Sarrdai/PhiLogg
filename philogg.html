@@ -500,6 +500,7 @@
      are not natively selectable and the model is painted via the Custom
      Highlight API. Phone cards keep native behaviour. */
   body:not(.layout-phone) .log-row [data-sel-col]{user-select:none; -webkit-user-select:none;}
+  ::highlight(philogg-settings-search){background-color:color-mix(in srgb, var(--accent) 38%, transparent); color:inherit;}
   ::highlight(philogg-table-sel){background-color:color-mix(in srgb, var(--accent) 38%, transparent); color:inherit;}
 
   /* thin scrollbars */
@@ -4410,6 +4411,7 @@
   .settings-inactive-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--hairline);}
   .settings-inactive-name{font-size:13.5px; font-weight:650; color:var(--text-primary);}
   .settings-inactive-badge{font-size:11px; color:var(--text-secondary); border:1px solid var(--border); border-radius:999px; padding:1px 8px;}
+  .settings-inactive-head:last-child{border-bottom:none;}
   .settings-inactive-head button{margin-left:auto;}
   .settings-inactive-row{padding:10px 18px; border-bottom:1px solid var(--hairline); opacity:.6;}
   .settings-inactive-row:last-child{border-bottom:none;}
@@ -52551,14 +52553,45 @@ function settingsGroupTitle(item) {
   }
   return null;
 }
+// Every term must start a word: "port" finds "Port", not "Export" or "supported".
+function settingsTermRegex(term, flags) {
+  return new RegExp("(^|[^\\p{L}\\p{N}])(" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "u" + (flags || ""));
+}
 function settingsMatches(terms, ...texts) {
   const hay = texts.join(" ").toLowerCase();
-  return terms.every(t => hay.includes(t));
+  return terms.every(t => settingsTermRegex(t).test(hay));
 }
+function settingsTextNodes(root) {
+  const nodes = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  return nodes;
+}
+// The section's title only counts for a query it starts with ("assistant"): "mcp" would
+// otherwise list every row of "Assistant & MCP".
 function settingsItemText(section, item) {
-  const title = settingsGroupTitle(item);
-  return [section.querySelector(".settings-section-title").textContent, title ? title.textContent : "",
-    item.dataset.keywords || "", item.textContent].join(" ");
+  const title = settingsGroupTitle(item), sectionTitle = section.querySelector(".settings-section-title").textContent.trim();
+  return [sectionTitle.toLowerCase().startsWith(settingsSearchQuery().toLowerCase()) ? sectionTitle : "", title ? title.textContent : "",
+    item.dataset.keywords || "", ...settingsTextNodes(item).map(n => n.data)].join(" "); // joined with spaces: label and hint are separate words
+}
+const SETTINGS_SEARCH_HL = "philogg-settings-search";
+// Marks the found words in the visible labels, hints and titles (no DOM change; nothing without the Highlight API).
+function highlightSettingsHits(terms) {
+  if (typeof Highlight === "undefined" || typeof CSS === "undefined" || !CSS.highlights) return;
+  CSS.highlights.delete(SETTINGS_SEARCH_HL);
+  if (!terms.length) return;
+  const ranges = [], regexes = terms.map(t => settingsTermRegex(t, "gi"));
+  settingsDialog.querySelectorAll(".settings-page-body :is(.settings-row-label, .settings-row-hint, .settings-subsection-title, .settings-section-title, .filter-library-row-main, .settings-inactive-name)").forEach(box => {
+    if (box.closest(".settings-nomatch")) return;
+    settingsTextNodes(box).forEach(node => regexes.forEach(re => {
+      for (const m of node.data.matchAll(re)) {
+        const range = document.createRange(), start = m.index + m[1].length;
+        range.setStart(node, start);
+        range.setEnd(node, start + m[2].length);
+        ranges.push(range);
+      }
+    }));
+  });
+  if (ranges.length) CSS.highlights.set(SETTINGS_SEARCH_HL, new Highlight(...ranges));
 }
 function settingsSearchQuery() { return el("#settingsSearch").value.trim(); }
 function settingsSearchActive() { return !settingsDialog.classList.contains("hidden") && !!el("#settingsSearch").value; }
@@ -52583,6 +52616,7 @@ function applySettingsSearch() {
   const terms = settingsSearchQuery().toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) {
     settingsNavItems.forEach(b => b.classList.remove("settings-nav-nohit"));
+    highlightSettingsHits(terms);
     return;
   }
   const hitSections = new Set();
@@ -52622,6 +52656,7 @@ function applySettingsSearch() {
     none.textContent = "No settings match \u201c" + settingsSearchQuery() + "\u201d.";
     none.classList.remove("hidden");
   }
+  highlightSettingsHits(terms);
 }
 function settingsInactiveCard(f, terms) {
   const rows = [];
@@ -52640,10 +52675,15 @@ function settingsInactiveCard(f, terms) {
     });
   });
   if (!rows.length) return null;
+  const available = f.available();
+  if (!available) {
+    // Nothing to switch on here: one line instead of its settings, and none if its Features row is a hit already.
+    if (!settingsDialog.querySelector('[data-feature-row="' + f.id + '"]').closest(".settings-nomatch")) return null;
+    rows.length = 0;
+  }
   const card = document.createElement("div");
   card.className = "settings-card";
   card.dataset.inactiveFeature = f.id;
-  const available = f.available();
   card.innerHTML = '<div class="settings-inactive-head"><span class="settings-inactive-name">' + escapeHtml(f.label) +
     '</span><span class="settings-inactive-badge">' + escapeHtml(available ? "Off" : f.needs) + "</span>" +
     (available ? '<button type="button" class="btn-mini-outline">Activate</button>' : "") + "</div>" +
