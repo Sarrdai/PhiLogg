@@ -71,7 +71,8 @@ await withApp(async (w, d, T) => {
   assert(handle.classList.contains("dragging"), "mousedown starts the drag (handle gets .dragging)");
   d.dispatchEvent(new w.MouseEvent("mousemove", { bubbles: true, cancelable: true, clientX: 540 })); // +40px
   assert(T.state.columnWidths.location === 230, "dragging 40px right grows Location's width by 40px (190 -> 230), got " + T.state.columnWidths.location);
-  assert(d.documentElement.style.getPropertyValue("--row-grid").includes("230px"), "--row-grid reflects the live drag width");
+  await waitFor(() => d.documentElement.style.getPropertyValue("--row-grid").includes("230px"));
+  assert(d.documentElement.style.getPropertyValue("--row-grid").includes("230px"), "--row-grid reflects the live drag width (next frame)");
 
   // Shrinking below COLUMN_MIN_WIDTH clamps rather than going negative/zero
   d.dispatchEvent(new w.MouseEvent("mousemove", { bubbles: true, cancelable: true, clientX: -900 }));

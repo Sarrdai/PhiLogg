@@ -2162,7 +2162,7 @@
   /* FEATURE_BACKLOG #10, final shape (person-clarified after two wrong
      attempts, screenshots each time): the line stays at the TOP — flush
      with #timelineMinimapDragRect's own top edge, which JS pins exactly to
-     timelineMinimapSvg.offsetTop/offsetHeight (see showMinimapDragOverlay
+     the <svg>'s box (bandBox, see showMinimapDragOverlay
      below), so it reads as "inside, at the SVG's own top edge" even though
      this div is a DOM sibling of <svg>, not a child of it — deliberately
      kept outside the SVG's own innerHTML (see the comment above) so a
@@ -11069,6 +11069,17 @@ function layoutRect(node) {
   return { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z };
 }
 function layoutViewport() { return { w: window.innerWidth / uiZoom(), h: window.innerHeight / uiZoom() }; }
+// A pointer event's position inside node, in layout px (what style.left/top inside it take).
+function layoutPoint(ev, node) {
+  const r = layoutRect(node), z = uiZoom();
+  return { x: ev.clientX / z - r.left, y: ev.clientY / z - r.top };
+}
+// Top/height (whole layout px) of an overlay covering node inside container. Measured from the
+// boxes: an <svg> has no offsetTop/offsetHeight.
+function bandBox(node, container) {
+  const r = layoutRect(node);
+  return { top: Math.round(r.top - layoutRect(container).top), height: Math.round(r.height) };
+}
 // Puts an open popup at a pointer position (visual px), 8px inside the window; guessW/guessH
 // stand in for a size that can't be measured.
 function placePopupAt(popup, x, y, guessW, guessH) {
@@ -21578,7 +21589,7 @@ facetPanelBody.addEventListener("mouseover", ev => {
   const nameEl = row && row.querySelector(".facet-value-name.facet-trunc");
   if (!nameEl || row.contains(ev.relatedTarget)) return;
   if (nameEl.dataset.full != null) nameEl.textContent = nameEl.dataset.full;
-  nameEl.style.setProperty("--facet-hover-max", Math.max(60, Math.floor(facetPanelBody.getBoundingClientRect().right - nameEl.getBoundingClientRect().left - 4)) + "px");
+  nameEl.style.setProperty("--facet-hover-max", Math.max(60, Math.floor(layoutRect(facetPanelBody).right - layoutRect(nameEl).left - 4)) + "px");
 });
 facetPanelBody.addEventListener("mouseout", ev => {
   const row = ev.target.closest && ev.target.closest(".facet-value");
@@ -27633,10 +27644,7 @@ function plotSvgPointFromEvent(ev) {
     y: (ev.clientY - rect.top) * (plotLastRender.H / rect.height),
   };
 }
-function plotChartAreaPointFromEvent(ev) {
-  const rect = plotChartArea.getBoundingClientRect();
-  return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
-}
+function plotChartAreaPointFromEvent(ev) { return layoutPoint(ev, plotChartArea); }
 function plotDataXFromSvgX(svgX) {
   const r = plotLastRender;
   return r.xDomainMin + (svgX - r.left) / r.plotW * (r.xDomainMax - r.xDomainMin);
@@ -27655,12 +27663,38 @@ function plotPointInPlotArea(svgPt) {
 // un-clamped here; renderPlotChart clamps it against the home view.
 function zoomPlotAt(dataX, dataY, factor) {
   if (!plotLastRender) return;
-  const r = plotLastRender;
+  const d = plotViewDomain();
   plotZoom = {
-    x0: dataX - (dataX - r.xDomainMin) * factor, x1: dataX + (r.xDomainMax - dataX) * factor,
-    y0: dataY - (dataY - r.yDomainMin) * factor, y1: dataY + (r.yDomainMax - dataY) * factor,
+    x0: dataX - (dataX - d.xDomainMin) * factor, x1: dataX + (d.xDomainMax - dataX) * factor,
+    y0: dataY - (dataY - d.yDomainMin) * factor, y1: dataY + (d.yDomainMax - dataY) * factor,
   };
   renderPlotChart();
+}
+
+// Wheel zoom redraws once per animation frame: each event only moves the view state (plotZoom /
+// plot3dView); renderPlotChart drops a redraw that is still pending.
+let plotRedrawRaf = 0;
+function schedulePlotRedraw() {
+  if (plotRedrawRaf) return;
+  plotRedrawRaf = requestAnimationFrame(() => { plotRedrawRaf = 0; if (extractView === "plot") renderPlotChart(); });
+}
+// The domain the next redraw will show: plotLastRender's, or the accumulated zoom while one is pending.
+function plotViewDomain() {
+  const r = plotLastRender;
+  if (!plotRedrawRaf || !plotZoom) return r;
+  const [xDomainMin, xDomainMax] = clampZoomAxis(r.xHomeDomainMin, r.xHomeDomainMax, plotZoom.x0, plotZoom.x1);
+  const [yDomainMin, yDomainMax] = clampZoomAxis(r.yHomeDomainMin, r.yHomeDomainMax, plotZoom.y0, plotZoom.y1);
+  return { xDomainMin, xDomainMax, yDomainMin, yDomainMax };
+}
+function wheelZoomPlotAt(svgPt, factor) {
+  const r = plotLastRender, d = plotViewDomain();
+  const dataX = d.xDomainMin + (svgPt.x - r.left) / r.plotW * (d.xDomainMax - d.xDomainMin);
+  const dataY = d.yDomainMin + (r.top + r.plotH - svgPt.y) / r.plotH * (d.yDomainMax - d.yDomainMin);
+  plotZoom = {
+    x0: dataX - (dataX - d.xDomainMin) * factor, x1: dataX + (d.xDomainMax - dataX) * factor,
+    y0: dataY - (dataY - d.yDomainMin) * factor, y1: dataY + (d.yDomainMax - dataY) * factor,
+  };
+  schedulePlotRedraw();
 }
 
 // #viewBar's row-actions group is context-aware across Filtered/Table/Plot
@@ -27929,7 +27963,7 @@ plotSvg.addEventListener("wheel", ev => {
   const pt = plotSvgPointFromEvent(ev);
   if (!pt || !plotPointInPlotArea(pt)) return;
   ev.preventDefault();
-  zoomPlotAt(plotDataXFromSvgX(pt.x), plotDataYFromSvgY(pt.y), ev.deltaY < 0 ? PLOT_ZOOM_WHEEL_FACTOR : 1 / PLOT_ZOOM_WHEEL_FACTOR);
+  wheelZoomPlotAt(pt, ev.deltaY < 0 ? PLOT_ZOOM_WHEEL_FACTOR : 1 / PLOT_ZOOM_WHEEL_FACTOR);
 }, { passive: false });
 
 // Middle-click-drag panning (rAF-batched like every other high-frequency
@@ -28102,7 +28136,7 @@ const PLOT_TOOLTIP_MARGIN = 4; // min distance from the chart area's own edges
 // rendered size — not a guessed one — so it's correct regardless of how
 // long the column names/values in it happen to be.
 function positionPlotTooltip(areaPt) {
-  const areaRect = plotChartArea.getBoundingClientRect();
+  const areaRect = layoutRect(plotChartArea);
   const tw = plotTooltip.offsetWidth, th = plotTooltip.offsetHeight;
 
   let left = areaPt.x + PLOT_TOOLTIP_GAP;
@@ -29119,13 +29153,14 @@ function plotMarksTransform(svgRect, dpr) {
 function drawPlotMarksCanvas() {
   plotMarksCanvas.classList.remove("hidden");
   const r = plotLastRender;
+  // CSS box in layout px; backing store and transform in visual px (getScreenCTM's unit), which keeps it sharp.
   const svgRect = plotSvg.getBoundingClientRect();
-  const areaRect = plotChartArea.getBoundingClientRect();
+  const box = layoutRect(plotSvg), area = layoutRect(plotChartArea);
   const cssW = svgRect.width, cssH = svgRect.height;
-  plotMarksCanvas.style.left = (svgRect.left - areaRect.left) + "px";
-  plotMarksCanvas.style.top = (svgRect.top - areaRect.top) + "px";
-  plotMarksCanvas.style.width = cssW + "px";
-  plotMarksCanvas.style.height = cssH + "px";
+  plotMarksCanvas.style.left = (box.left - area.left) + "px";
+  plotMarksCanvas.style.top = (box.top - area.top) + "px";
+  plotMarksCanvas.style.width = box.width + "px";
+  plotMarksCanvas.style.height = box.height + "px";
   const ctx = plotMarksCanvas.getContext("2d");
   if (!ctx) return;
   const dpr = window.devicePixelRatio || 1;
@@ -29161,7 +29196,24 @@ function clearPlotMarks() {
   plotSetHoverHighlight(null); // every re-render starts without a (possibly stale) hover highlight
 }
 
+// A wanted zoom domain clamped against the home view (PLOT_ZOOM_OUT_BUFFER beyond it at most).
+function clampZoomAxis(homeLo, homeHi, wantLo, wantHi) {
+  const homeSpan = homeHi - homeLo || 1;
+  const buffer = homeSpan * PLOT_ZOOM_OUT_BUFFER;
+  const boundLo = homeLo - buffer, boundHi = homeHi + buffer;
+  const maxSpan = boundHi - boundLo;
+  let span = wantHi - wantLo;
+  if (!(span > 0) || !Number.isFinite(span)) span = homeSpan;
+  if (span > maxSpan) span = maxSpan;
+  let lo = wantLo, hi = wantLo + span;
+  if (!Number.isFinite(lo)) { lo = homeLo; hi = lo + span; }
+  if (lo < boundLo) { lo = boundLo; hi = lo + span; }
+  if (hi > boundHi) { hi = boundHi; lo = hi - span; }
+  return [lo, hi];
+}
+
 function renderPlotChart() {
+  if (plotRedrawRaf) { cancelAnimationFrame(plotRedrawRaf); plotRedrawRaf = 0; }
   refreshPlotRoleBadges();
   clearPlotMarks();
   if (isValueChartType(plotConfig.type)) {
@@ -29324,20 +29376,6 @@ function renderPlotChart() {
   // there) can be panned/zoomed to fully, with a little padding around it —
   // the home view itself (plotZoom === null) is completely unaffected,
   // since this function is only ever called once plotZoom is actually set.
-  function clampZoomAxis(homeLo, homeHi, wantLo, wantHi) {
-    const homeSpan = homeHi - homeLo || 1;
-    const buffer = homeSpan * PLOT_ZOOM_OUT_BUFFER;
-    const boundLo = homeLo - buffer, boundHi = homeHi + buffer;
-    const maxSpan = boundHi - boundLo;
-    let span = wantHi - wantLo;
-    if (!(span > 0) || !Number.isFinite(span)) span = homeSpan;
-    if (span > maxSpan) span = maxSpan;
-    let lo = wantLo, hi = wantLo + span;
-    if (!Number.isFinite(lo)) { lo = homeLo; hi = lo + span; }
-    if (lo < boundLo) { lo = boundLo; hi = lo + span; }
-    if (hi > boundHi) { hi = boundHi; lo = hi - span; }
-    return [lo, hi];
-  }
   let xDomainMin = xHomeDomainMin, xDomainMax = xHomeDomainMax, yDomainMin = yHomeDomainMin, yDomainMax = yHomeDomainMax;
   if (plotZoom) {
     [xDomainMin, xDomainMax] = clampZoomAxis(xHomeDomainMin, xHomeDomainMax, plotZoom.x0, plotZoom.x1);
@@ -29605,9 +29643,11 @@ function renderPlot3D() {
     stroke() {}, arc() {}, fill() {}, setTransform() {},
     createLinearGradient: () => ({ addColorStop() {} }),
   };
-  const cssW = Math.max(280, plotChartArea.clientWidth || 700);
-  const cssH = Math.max(200, plotChartArea.clientHeight || 380);
-  const dpr = window.devicePixelRatio || 1;
+  // The canvas's own box (the area's clientWidth includes its padding, which would squeeze the picture
+  // away from the hover/click hit test); the fallbacks are for no layout (jsdom).
+  const cssW = plot3dCanvas.clientWidth || Math.max(280, plotChartArea.clientWidth || 700);
+  const cssH = plot3dCanvas.clientHeight || Math.max(200, plotChartArea.clientHeight || 380);
+  const dpr = (window.devicePixelRatio || 1) * uiZoom(); // device px per layout px
   if (plot3dCanvas.width !== Math.round(cssW * dpr) || plot3dCanvas.height !== Math.round(cssH * dpr)) {
     plot3dCanvas.width = Math.round(cssW * dpr);
     plot3dCanvas.height = Math.round(cssH * dpr);
@@ -29788,10 +29828,7 @@ let plot3dDragMode = null; // null | "rotate" | "pan"
 let plot3dDragLast = null;
 let plot3dDragMoved = false;
 
-function plot3dPointFromEvent(ev) {
-  const rect = plot3dCanvas.getBoundingClientRect();
-  return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
-}
+function plot3dPointFromEvent(ev) { return layoutPoint(ev, plot3dCanvas); }
 
 plot3dCanvas.addEventListener("mousedown", ev => {
   if (!plot3dLastRender) return;
@@ -29841,7 +29878,7 @@ plot3dCanvas.addEventListener("wheel", ev => {
   ev.preventDefault();
   const factor = ev.deltaY < 0 ? 1 / PLOT_ZOOM_WHEEL_FACTOR : PLOT_ZOOM_WHEEL_FACTOR;
   plot3dView.zoom = Math.max(0.05, Math.min(50, plot3dView.zoom * factor));
-  renderPlotChart();
+  schedulePlotRedraw();
 }, { passive: false });
 
 // Nearest plotted point within PLOT_3D_HOVER_MAX_DIST_PX of the event (hover, click and double-click share it).
@@ -30993,8 +31030,8 @@ function captureViewAnchor(entries, offsets, scrollEl) {
 // captureViewAnchor's "wasn't visible before" case.
 function captureRowScreenOffset(rowEl, scrollEl) {
   if (!rowEl) return null;
-  const rowRect = rowEl.getBoundingClientRect();
-  const containerRect = scrollEl.getBoundingClientRect();
+  const rowRect = layoutRect(rowEl); // layout px, like the scrollTop it is restored into
+  const containerRect = layoutRect(scrollEl);
   const offset = rowRect.top - containerRect.top;
   return (offset >= 0 && offset <= containerRect.height) ? offset : null;
 }
@@ -31404,7 +31441,7 @@ function scheduleTempAnchorFade() {
       updateMinimapSelectionMarkers();
       return;
     }
-    rowEl.style.height = rowEl.getBoundingClientRect().height + "px"; // pin the current height so the collapse below has something to transition FROM
+    rowEl.style.height = layoutRect(rowEl).height + "px"; // pin the current height so the collapse below has something to transition FROM
     rowEl.classList.add("temp-anchor-fading");
     // Two nested rAFs: the height pin above and the collapse below must land
     // in separate paint frames, or the browser coalesces them into one and
@@ -34111,7 +34148,7 @@ detailResizer.addEventListener("pointerdown", ev => {
   if (typeof detailResizer.setPointerCapture === "function" && ev.pointerId !== undefined) {
     try { detailResizer.setPointerCapture(ev.pointerId); } catch (_) { /* pointer already gone */ }
   }
-  resizeStartHeight = detailPanel.getBoundingClientRect().height;
+  resizeStartHeight = layoutRect(detailPanel).height;
   detailResizer.classList.add("dragging");
   document.body.style.cursor = "row-resize";
   document.body.style.userSelect = "none";
@@ -34129,8 +34166,8 @@ detailResizer.addEventListener("pointerdown", ev => {
 let detailResizeTicking = false;
 window.addEventListener("pointermove", ev => {
   if (!resizing) return;
-  const deltaY = ev.clientY - resizeStartY; // dragging down (positive) shrinks the panel
-  const maxHeight = Math.max(150, window.innerHeight - 260); // leave room for header/table
+  const deltaY = (ev.clientY - resizeStartY) / uiZoom(); // dragging down (positive) shrinks the panel
+  const maxHeight = Math.max(150, layoutViewport().h - 260); // leave room for header/table
   const newHeight = Math.max(80, Math.min(maxHeight, resizeStartHeight - deltaY));
   detailPanel.style.height = newHeight + "px";
   if (detailResizeTicking) return;
@@ -34156,7 +34193,7 @@ let sidebarResizeStartWidth = 0;
 sidebarResizer.addEventListener("mousedown", ev => {
   sidebarResizing = true;
   sidebarResizeStartX = ev.clientX;
-  sidebarResizeStartWidth = sidebarEl.getBoundingClientRect().width;
+  sidebarResizeStartWidth = layoutRect(sidebarEl).width;
   sidebarResizer.classList.add("dragging");
   document.body.style.cursor = "col-resize";
   document.body.style.userSelect = "none";
@@ -34172,8 +34209,8 @@ sidebarResizer.addEventListener("mousedown", ev => {
 let sidebarResizeTicking = false;
 window.addEventListener("mousemove", ev => {
   if (!sidebarResizing) return;
-  const deltaX = ev.clientX - sidebarResizeStartX; // dragging right grows the sidebar
-  const maxWidth = Math.max(200, window.innerWidth - 360); // leave room for the content area
+  const deltaX = (ev.clientX - sidebarResizeStartX) / uiZoom(); // dragging right grows the sidebar
+  const maxWidth = Math.max(200, layoutViewport().w - 360); // leave room for the content area
   const newWidth = Math.max(160, Math.min(maxWidth, sidebarResizeStartWidth + deltaX));
   sidebarEl.style.width = newWidth + "px";
   if (sidebarResizeTicking) return;
@@ -34381,7 +34418,7 @@ function toggleSidebarCollapsed(collapsed) {
   sidebarForcedPeek = false;
   sidebarAltPeek = false;
   if (collapsed) {
-    sidebarLastWidth = sidebarEl.getBoundingClientRect().width || sidebarLastWidth;
+    sidebarLastWidth = layoutRect(sidebarEl).width || sidebarLastWidth;
     sidebarEl.classList.add("collapsed");
     sidebarEl.style.width = "40px";
     renderSidebarRail();
@@ -34488,7 +34525,7 @@ function toggleDetailCollapsed(collapsed) {
   detailPanel.classList.remove("peeking");
   if (collapsed) {
     // While the empty bar (.no-sel) shows, the box is 34px: the remembered height is the inline one.
-    detailLastHeight = (detailPanel.classList.contains("no-sel") ? parseFloat(detailPanel.style.height) : detailPanel.getBoundingClientRect().height) || detailLastHeight;
+    detailLastHeight = (detailPanel.classList.contains("no-sel") ? parseFloat(detailPanel.style.height) : layoutRect(detailPanel).height) || detailLastHeight;
     detailPanel.classList.add("collapsed");
     detailPanel.style.height = "34px";
   } else {
@@ -34663,7 +34700,7 @@ let fhResizeStartHeight = 0;
 fhSplitResizer.addEventListener("mousedown", ev => {
   fhResizing = true;
   fhResizeStartY = ev.clientY;
-  fhResizeStartHeight = filterSlot.getBoundingClientRect().height;
+  fhResizeStartHeight = layoutRect(filterSlot).height;
   fhSplitResizer.classList.add("dragging");
   document.body.style.cursor = "row-resize";
   document.body.style.userSelect = "none";
@@ -34677,9 +34714,9 @@ window.addEventListener("mousemove", ev => {
   // filterSlot (Filtered) sits BELOW the handle now (Full is on top, see
   // the fhSplit markup) — same bottom-panel geometry as #detailResizer, so
   // dragging down shrinks it, same sign as that one.
-  const deltaY = ev.clientY - fhResizeStartY;
-  const totalHeight = fhSplit.getBoundingClientRect().height;
-  const maxHeight = Math.max(80, totalHeight - 80 - fhSplitResizer.getBoundingClientRect().height); // leave room for the Full panel
+  const deltaY = (ev.clientY - fhResizeStartY) / uiZoom();
+  const totalHeight = layoutRect(fhSplit).height;
+  const maxHeight = Math.max(80, totalHeight - 80 - layoutRect(fhSplitResizer).height); // leave room for the Full panel
   const newHeight = Math.max(80, Math.min(maxHeight, fhResizeStartHeight - deltaY));
   filterSlot.style.height = newHeight + "px";
   if (fhResizeTicking) return;
@@ -35431,8 +35468,7 @@ function renderMinimapBursts(rootId, viewEntries) {
     ? "Bursts: " + all.length + " in this view" + (inRange.length > shown.length ? " \u00b7 the " + shown.length + " strongest shown" : "") + " \u00b7 click to hide"
     : "No bursts in this view \u00b7 click to hide";
   // The overlay covers exactly the <svg>'s box (the meta line and the zoom overview sit above it).
-  const sr = timelineMinimapSvg.getBoundingClientRect(), cr = timelineMinimapEl.getBoundingClientRect();
-  const top = Math.round(sr.top - cr.top), h = Math.round(sr.height);
+  const { top, height: h } = bandBox(timelineMinimapSvg, timelineMinimapEl);
   if (minimapBurstsEl.style.top !== top + "px") minimapBurstsEl.style.top = top + "px";
   if (minimapBurstsEl.style.height !== h + "px") minimapBurstsEl.style.height = h + "px";
   const W = minimapWidth;
@@ -35910,7 +35946,7 @@ timelineMinimapSvg.addEventListener("mousemove", ev => {
   const rank = minimapOvRank[b];
   const rankLabel = Number.isFinite(rank) && minimapOvName[b] ? " · " + minimapOvName[b] : "";
   timelineMinimapTooltip.textContent = formatTsFor(state.activeId, bucketTs) + " · " + minimapOvCounts[b] + "/" + minimapBgCounts[b] + rankLabel;
-  timelineMinimapTooltip.style.left = Math.min(rect.width - 4, Math.max(4, localX)) + "px";
+  timelineMinimapTooltip.style.left = Math.min(rect.width / uiZoom() - 4, Math.max(4, localX / uiZoom())) + "px";
   timelineMinimapTooltip.classList.remove("hidden");
 });
 timelineMinimapSvg.addEventListener("mouseleave", () => { if (!minimapDragging) timelineMinimapTooltip.classList.add("hidden"); });
@@ -35958,8 +35994,9 @@ function minimapEventUnitX(ev, rect) {
 
 function showMinimapDragOverlay(xa, xb) {
   const lo = Math.min(xa, xb), hi = Math.max(xa, xb);
-  timelineMinimapDragRect.style.top = timelineMinimapSvg.offsetTop + "px";
-  timelineMinimapDragRect.style.height = timelineMinimapSvg.offsetHeight + "px";
+  const band = bandBox(timelineMinimapSvg, timelineMinimapEl);
+  timelineMinimapDragRect.style.top = band.top + "px";
+  timelineMinimapDragRect.style.height = band.height + "px";
   timelineMinimapDragRect.style.left = lo.toFixed(1) + "px";
   timelineMinimapDragRect.style.width = Math.max(1, hi - lo).toFixed(1) + "px";
   timelineMinimapDragRect.classList.remove("hidden");
@@ -36041,9 +36078,7 @@ function renderMinimapDraft() {
   // An open bound sits at the file boundary (off-screen when zoomed past it).
   const xa = minimapTsToX(d.from == null ? minimapFileTMin : d.from), xb = minimapTsToX(d.to == null ? minimapFileTMax : d.to);
   const lo = Math.min(W, Math.max(0, xa)), hi = Math.min(W, Math.max(0, xb));
-  // An SVG element has no offsetTop/offsetHeight: measure against the container.
-  const sr = timelineMinimapSvg.getBoundingClientRect(), cr = timelineMinimapEl.getBoundingClientRect();
-  const top = Math.round(sr.top - cr.top), h = Math.round(sr.height);
+  const { top, height: h } = bandBox(timelineMinimapSvg, timelineMinimapEl);
   rect.classList.add("selected");
   rect.classList.remove("hidden");
   rect.style.top = top + "px";
@@ -38530,7 +38565,7 @@ function phoneSheetKeepSelectionVisible() {
     if (typeof grab.setPointerCapture === "function" && ev.pointerId !== undefined) {
       try { grab.setPointerCapture(ev.pointerId); } catch (_) { /* pointer already gone */ }
     }
-    drag = { id: ev.pointerId, y0: ev.clientY, h0: detailPanel.getBoundingClientRect().height, h: null, lastY: ev.clientY, lastT: ev.timeStamp, v: 0 };
+    drag = { id: ev.pointerId, y0: ev.clientY, h0: layoutRect(detailPanel).height, h: null, lastY: ev.clientY, lastT: ev.timeStamp, v: 0 };
     grab.classList.add("dragging");
     ev.preventDefault();
   });
@@ -38540,8 +38575,8 @@ function phoneSheetKeepSelectionVisible() {
     if (dt > 0) drag.v = (ev.clientY - drag.lastY) / dt; // px/ms, positive = downwards
     drag.lastY = ev.clientY; drag.lastT = ev.timeStamp;
     if (ev.clientY === drag.y0 && drag.h == null) return; // a tap moves nothing
-    const H = window.innerHeight;
-    drag.h = Math.max(0, Math.min(H * 0.95, drag.h0 - (ev.clientY - drag.y0)));
+    const H = layoutViewport().h;
+    drag.h = Math.max(0, Math.min(H * 0.95, drag.h0 - (ev.clientY - drag.y0) / uiZoom()));
     document.body.style.setProperty("--sheet-h", drag.h + "px");
     if (ticking) return;
     ticking = true;
@@ -38552,7 +38587,7 @@ function phoneSheetKeepSelectionVisible() {
     const d0 = drag; drag = null;
     grab.classList.remove("dragging");
     if (d0.h == null) return; // tap: nothing happened
-    const H = window.innerHeight, h = d0.h;
+    const H = layoutViewport().h, h = d0.h;
     if (ev.type === "pointercancel") { document.body.style.setProperty("--sheet-h", d0.h0 + "px"); phoneSheetKeepSelectionVisible(); return; }
     if (h < H * PHONE_SHEET_CLOSE_FRAC || (d0.v > PHONE_SHEET_FLING_PX_PER_MS && h < H * PHONE_SHEET_SNAPS[0])) {
       closePhoneSheet();
@@ -38985,6 +39020,7 @@ function toggleColumnFromHeaderClick(ev) {
 // delegation means resize/autofit keep working after a rebuild with no
 // re-attachment step.
 let columnResizing = null; // { key, startX, startWidth }
+let columnResizeRaf = 0; // applyRowGrid at most once per frame
 tableHeaderEl.addEventListener("mousedown", ev => {
   const handle = ev.target.closest(".col-resize-handle");
   if (!handle) return;
@@ -38997,15 +39033,16 @@ tableHeaderEl.addEventListener("mousedown", ev => {
 });
 window.addEventListener("mousemove", ev => {
   if (!columnResizing) return;
-  const delta = ev.clientX - columnResizing.startX;
+  const delta = (ev.clientX - columnResizing.startX) / uiZoom();
   state.columnWidths[columnResizing.key] = Math.max(COLUMN_MIN_WIDTH, columnResizing.startWidth + delta);
-  applyRowGrid();
+  if (!columnResizeRaf) columnResizeRaf = requestAnimationFrame(() => { columnResizeRaf = 0; applyRowGrid(); });
 });
 window.addEventListener("mouseup", () => {
   if (!columnResizing) return;
   const handle = columnResizeHandleEls[columnResizing.key];
   if (handle) handle.classList.remove("dragging");
   columnResizing = null;
+  if (columnResizeRaf) { cancelAnimationFrame(columnResizeRaf); columnResizeRaf = 0; applyRowGrid(); } // the final width
   document.body.style.cursor = "";
   document.body.style.userSelect = "";
   schedulePersistMeta();
@@ -40452,9 +40489,8 @@ function imgHomeDomain() {
   const h = imgNaturalSize ? imgNaturalSize.h : 1;
   return { xDomainMin: 0, xDomainMax: w, yDomainMin: 0, yDomainMax: h };
 }
-// Same clamp-to-home idea as Plot View's clampZoomAxis (below, private to
-// this section — no shared helper existed at the right granularity to
-// import) — zooming in stays unlimited, zooming out/panning can never
+// Same clamp-to-home idea as Plot View's clampZoomAxis, without that one's
+// zoom-out buffer — zooming in stays unlimited, zooming out/panning can never
 // escape the home (fully-fit) view.
 function imgClampAxis(homeLo, homeHi, lo, hi) {
   const homeSpan = homeHi - homeLo, span = Math.min(hi - lo, homeSpan);
@@ -40602,8 +40638,7 @@ imgViewerSvg.addEventListener("mousedown", ev => {
     imgDragActive = true;
     imgDragMoved = false;
     imgDragStartSvg = imgSvgPointFromEvent(ev);
-    const rect = imgViewerSvg.getBoundingClientRect();
-    imgDragStartClient = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    imgDragStartClient = layoutPoint(ev, imgViewerSvg);
   }
 });
 window.addEventListener("mousemove", ev => {
@@ -40618,8 +40653,7 @@ window.addEventListener("mousemove", ev => {
     return;
   }
   if (imgDragActive) {
-    const rect = imgViewerSvg.getBoundingClientRect();
-    const cur = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    const cur = layoutPoint(ev, imgViewerSvg);
     if (!imgDragMoved && Math.hypot(cur.x - imgDragStartClient.x, cur.y - imgDragStartClient.y) < PLOT_DRAG_THRESHOLD_PX) return;
     imgDragMoved = true;
     const lo = { x: Math.min(imgDragStartClient.x, cur.x), y: Math.min(imgDragStartClient.y, cur.y) };
@@ -43762,7 +43796,7 @@ function updateFolderMinimapToolbar(rows) {
 // a real CSS pixel position relative to #folderMinimapBody — the
 // positioned ancestor the hover/drag divs below are placed against. Needed
 // because those divs are plain HTML (not scaled by the SVG's viewBox) while
-// fmTsToX/fmXToTs work in viewBox units.
+// fmTsToX/fmXToTs work in viewBox units. The rects are layoutRect()s (the result is a style length).
 function fmViewBoxXToBodyPx(viewBoxX, svgRect, bodyRect) {
   const scale = svgRect.width / (folderMinimapSvg.viewBox.baseVal.width || 1);
   return (svgRect.left - bodyRect.left) + viewBoxX * scale;
@@ -43774,15 +43808,16 @@ function hideFmHoverIndicator() {
 }
 function updateFmHoverIndicator(ev) {
   if (!fmAxis) return;
-  const svgRect = folderMinimapSvg.getBoundingClientRect();
-  const bodyRect = folderMinimapBody.getBoundingClientRect();
+  const svgRect = layoutRect(folderMinimapSvg);
+  const bodyRect = layoutRect(folderMinimapBody);
   const scaleX = folderMinimapSvg.viewBox.baseVal.width / svgRect.width || 1;
-  const viewBoxX = (ev.clientX - svgRect.left) * scaleX;
+  const viewBoxX = (ev.clientX / uiZoom() - svgRect.left) * scaleX;
   const ts = fmXToTs(viewBoxX);
   const px = fmViewBoxXToBodyPx(viewBoxX, svgRect, bodyRect);
   folderMinimapHoverLine.style.left = px.toFixed(1) + "px";
-  folderMinimapHoverLine.style.top = (folderMinimapSvg.offsetTop) + "px";
-  folderMinimapHoverLine.style.height = folderMinimapSvg.offsetHeight + "px";
+  const band = bandBox(folderMinimapSvg, folderMinimapBody);
+  folderMinimapHoverLine.style.top = band.top + "px";
+  folderMinimapHoverLine.style.height = band.height + "px";
   folderMinimapHoverLine.classList.remove("hidden");
   folderMinimapTooltip.textContent = formatTime(ts);
   folderMinimapTooltip.style.left = px.toFixed(1) + "px";
@@ -43794,15 +43829,16 @@ function updateFmHoverIndicator(ev) {
 // styled/positioned after showMinimapDragOverlay/hideMinimapDragOverlay
 // (the real log minimap's own drag aid, near renderTimelineMinimap).
 function showFmDragOverlay(startTs, curTs) {
-  const svgRect = folderMinimapSvg.getBoundingClientRect();
-  const bodyRect = folderMinimapBody.getBoundingClientRect();
+  const svgRect = layoutRect(folderMinimapSvg);
+  const bodyRect = layoutRect(folderMinimapBody);
   const fromTs = Math.min(startTs, curTs), toTs = Math.max(startTs, curTs);
   const x1 = fmViewBoxXToBodyPx(fmPlotLeft + fmTsToX(fromTs), svgRect, bodyRect);
   const x2 = fmViewBoxXToBodyPx(fmPlotLeft + fmTsToX(toTs), svgRect, bodyRect);
   folderMinimapDragRect.style.left = x1.toFixed(1) + "px";
   folderMinimapDragRect.style.width = Math.max(1, x2 - x1).toFixed(1) + "px";
-  folderMinimapDragRect.style.top = folderMinimapSvg.offsetTop + "px";
-  folderMinimapDragRect.style.height = folderMinimapSvg.offsetHeight + "px";
+  const band = bandBox(folderMinimapSvg, folderMinimapBody);
+  folderMinimapDragRect.style.top = band.top + "px";
+  folderMinimapDragRect.style.height = band.height + "px";
   folderMinimapDragRect.classList.remove("hidden");
 
   folderMinimapDragLabel.textContent = formatTime(fromTs) + " → " + formatTime(toTs) + " · " + formatMs(Math.max(0, toTs - fromTs));
@@ -44513,7 +44549,7 @@ function createRecentDropdown({ input, host, apply, hideOnBlur }) {
     box.style.maxHeight = "";
     const syntaxRow = host.closest("#filterPopup") && document.querySelector("#filterPopup .filter-settings-row");
     if (syntaxRow) {
-      const room = syntaxRow.getBoundingClientRect().top - box.getBoundingClientRect().top - 4;
+      const room = layoutRect(syntaxRow).top - layoutRect(box).top - 4;
       if (room > 0) { box.style.maxHeight = Math.max(56, room) + "px"; box.style.overflowY = "auto"; }
     }
   }
@@ -47411,7 +47447,8 @@ function setupHitExpandGroups(hitSelector) {
       const w = label.offsetWidth;
       if (!w) return; // no layout (jsdom / hidden)
       const b = btn.getBoundingClientRect(), cx = (b.left + b.right) / 2;
-      const shift = clampLabelOffset({ left: cx - w / 2, right: cx + w / 2 }, window.innerWidth);
+      const x = cx / uiZoom(); // w and the shift are layout px
+      const shift = clampLabelOffset({ left: x - w / 2, right: x + w / 2 }, layoutViewport().w);
       if (shift) label.style.setProperty("--label-dx", shift + "px"); else label.style.removeProperty("--label-dx");
     };
     container.addEventListener("mousemove", ev => {
@@ -52695,9 +52732,9 @@ function settingsActiveSectionId(sections, scrollTop, clientHeight, scrollHeight
 let settingsNavPinned = false; // after a nav click: keep the clicked item until the user scrolls by hand
 function settingsUpdateActiveNav() {
   if (settingsNavPinned) return;
-  const bodyTop = settingsPageBody.getBoundingClientRect().top;
+  const bodyTop = layoutRect(settingsPageBody).top;
   const sections = Array.from(document.querySelectorAll(".settings-section")).map(sec => ({
-    id: sec.id, top: sec.getBoundingClientRect().top - bodyTop + settingsPageBody.scrollTop, height: sec.offsetHeight
+    id: sec.id, top: layoutRect(sec).top - bodyTop + settingsPageBody.scrollTop, height: sec.offsetHeight
   }));
   const id = settingsActiveSectionId(sections, settingsPageBody.scrollTop, settingsPageBody.clientHeight, settingsPageBody.scrollHeight);
   const item = id && settingsNavItems.find(b => b.dataset.navTarget === id);
