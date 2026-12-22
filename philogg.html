@@ -903,12 +903,14 @@
   .tree-row .tree-rename-input{user-select:text; -webkit-user-select:text;}
   body.tree-dragging, body.tree-dragging *{cursor:grabbing !important; user-select:none;}
   .tree-row.dragging{opacity:.4;}
-  .tree-row.drag-over{background:var(--accent-soft); box-shadow:inset 0 0 0 1.5px var(--accent);}
   /* Drop feedback (updateTreeDrag). Refused = red dashed, matches nothing = amber; .drag-parent
-     is the filter a drop at the insertion line would go under, .drag-cause the row that is why. */
+     is the filter a drop at the insertion line would go under, .drag-cause the row that is why.
+     The target gets a ring and no fill: the fill belongs to the active and the selected rows. */
   body.tree-drag-refused, body.tree-drag-refused *{cursor:not-allowed !important;}
-  .tree-row.drag-parent{background:var(--accent-soft);}
-  .tree-row.drag-over.drag-warn{background:color-mix(in srgb, var(--level-warn) 14%, transparent); box-shadow:inset 0 0 0 1.5px var(--level-warn);}
+  .tree-row.drag-over, .tree-row.drag-parent{box-shadow:inset 0 0 0 1.5px var(--accent);}
+  .tree-row.drag-over .tree-label, .tree-row.drag-parent .tree-label{color:var(--accent-strong);}
+  .tree-row.drag-warn{box-shadow:inset 0 0 0 1.5px var(--level-warn);}
+  .tree-row.drag-warn .tree-label{color:var(--level-warn);}
   .drag-blocked{background:color-mix(in srgb, var(--level-error) 12%, transparent); outline:1.5px dashed var(--level-error); outline-offset:-2px; opacity:1 !important;}
   .tree-row.drag-cause{opacity:1;}
   .tree-row.drag-cause .tree-label{color:var(--level-warn); font-weight:650;}
@@ -930,6 +932,7 @@
   }
   #treeDragChip .tdc-name{overflow:hidden; text-overflow:ellipsis;}
   #treeDragChip .tdc-why{display:flex; align-items:center; gap:5px; flex:none; font-weight:650;}
+  #treeDragChip .tdc-count{flex:none; font-weight:650; color:var(--accent-strong);}
   #treeDragChip.blocked{border-color:var(--level-error);} #treeDragChip.blocked .icon{color:var(--level-error);}
   #treeDragChip.warn{border-color:var(--level-warn);} #treeDragChip.warn .icon{color:var(--level-warn);}
   #treeDragChip.returning{transition:left .22s, top .22s, opacity .3s; opacity:0;}
@@ -1109,7 +1112,7 @@
   body:not(.layout-compact):not(.layout-phone) .tree-row:has(.tree-actions:focus-within) .tree-count{visibility:hidden;}
   .tree-row{--tree-row-tint:transparent;}
   .tree-row:hover, .tree-row.ctx-target{--tree-row-tint:var(--bg-elevated);}
-  .tree-row.active, .tree-row.multi-selected, .tree-row.drag-over{--tree-row-tint:var(--accent-soft);}
+  .tree-row.active, .tree-row.multi-selected{--tree-row-tint:var(--accent-soft);}
   .tree-row.select-mode.active:not(.multi-selected){--tree-row-tint:transparent;}
   body:not(.layout-compact):not(.layout-phone) .tree-actions{
     display:flex; align-items:center; gap:2px; position:absolute; right:0; top:0; bottom:0; z-index:1;
@@ -4410,6 +4413,8 @@
   .settings-inactive-head button{margin-left:auto;}
   .settings-inactive-row{padding:10px 18px; border-bottom:1px solid var(--hairline); opacity:.6;}
   .settings-inactive-row:last-child{border-bottom:none;}
+  /* Only a starting point for Tab after "Activate", not a control: no ring around a whole section. */
+  .settings-page-body [tabindex="-1"]:focus{outline:none;}
   .settings-page-main{flex:1 1 auto; display:flex; min-height:0;}
 
   /* Section nav — replaces the old single long scroll list with a quick-jump
@@ -11055,6 +11060,22 @@ function applyFontScale(scale) {
   if (valueEl) valueEl.textContent = fontScale + "%";
 }
 
+// The UI scale is a zoom on the root element: pointer coordinates, window.innerWidth/Height and
+// getBoundingClientRect are visual px, while style lengths and offsetWidth/Height are layout px,
+// this factor smaller. Anything placed from the first kind is converted with these helpers.
+function uiZoom() { return fontScale / 100; }
+function layoutRect(node) {
+  const r = node.getBoundingClientRect(), z = uiZoom();
+  return { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z };
+}
+function layoutViewport() { return { w: window.innerWidth / uiZoom(), h: window.innerHeight / uiZoom() }; }
+// Puts an open popup at a pointer position (visual px), 8px inside the window; guessW/guessH
+// stand in for a size that can't be measured.
+function placePopupAt(popup, x, y, guessW, guessH) {
+  const r = layoutRect(popup), v = layoutViewport(), z = uiZoom();
+  popup.style.left = Math.max(8, Math.min(x / z, v.w - (r.width || guessW) - 8)) + "px";
+  popup.style.top = Math.max(8, Math.min(y / z, v.h - (r.height || guessH) - 8)) + "px";
+}
 function applyLogTextScale(scale) {
   logTextScale = Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, scale));
   document.documentElement.style.setProperty("--log-text-scale", String(logTextScale / 100));
@@ -19790,16 +19811,27 @@ function renameFilterNodeWithUndo(nodeId, rawLabel) {
 // node's bakedA/bakedB are untouched by a move, see the "Core data model"
 // note above createAndOrNode), or false on failure.
 function moveFilterNodeWithUndo(nodeId, newParentId, index) {
-  const node = state.nodes[nodeId];
-  if (!node || node.locked) return false; // restricted node — see deleteFilterNodeWithUndo's comment
-  if (moveBlockReason(nodeId, newParentId)) return false;
-
-  const oldParentId = node.parentId;
-  const oldParent = state.nodes[oldParentId];
-  const oldIndex = oldParent ? oldParent.children.indexOf(nodeId) : -1;
-  const moved = moveNode(nodeId, newParentId, index);
-  if (moved) pushUndo({ kind: "move", nodeId, oldParentId, oldIndex, newParentId, newIndex: state.nodes[newParentId].children.indexOf(nodeId) });
-  return moved ? nodeId : false;
+  return moveFilterNodesWithUndo([nodeId], newParentId, index) ? nodeId : false;
+}
+// Moves `ids` (none inside another) below one parent, in that order, as one undo step. `index`
+// counts the parent's children without the moved nodes; null = the end. Whether anything moved.
+function moveFilterNodesWithUndo(ids, newParentId, index) {
+  const parent = state.nodes[newParentId];
+  if (!parent) return false;
+  // Restricted nodes (see deleteFilterNodeWithUndo's comment) and refused targets.
+  if (ids.some(id => !state.nodes[id] || state.nodes[id].locked || moveBlockReason(id, newParentId))) return false;
+  const before = index == null ? null : parent.children.filter(c => !ids.includes(c))[index];
+  const actions = [];
+  ids.forEach(nodeId => {
+    const oldParentId = state.nodes[nodeId].parentId, oldParent = state.nodes[oldParentId];
+    const oldIndex = oldParent ? oldParent.children.indexOf(nodeId) : -1;
+    const rest = parent.children.filter(c => c !== nodeId);
+    const at = index == null ? null : before ? rest.indexOf(before) : rest.length;
+    if (moveNode(nodeId, newParentId, at))
+      actions.push({ kind: "move", nodeId, oldParentId, oldIndex, newParentId, newIndex: parent.children.indexOf(nodeId) });
+  });
+  if (actions.length) pushUndo(actions.length === 1 ? actions[0] : { kind: "batch", actions, label: "move" });
+  return actions.length > 0;
 }
 
 function insertAt(parent, nodeId, index) {
@@ -19897,7 +19929,7 @@ function undoAction(action) {
       if (curParent) curParent.children = curParent.children.filter(id => id !== action.nodeId);
       insertAt(state.nodes[action.oldParentId], action.nodeId, action.oldIndex);
       node.parentId = action.oldParentId;
-      state.activeId = action.nodeId;
+      if (action.oldParentId !== action.newParentId) state.activeId = action.nodeId; // a re-sort keeps the view
     }
   } else if (action.kind === "edit") {
     const node = state.nodes[action.nodeId];
@@ -19956,7 +19988,7 @@ function redoAction(action) {
   } else if (action.kind === "move") {
     if (state.nodes[action.nodeId]) {
       moveNode(action.nodeId, action.newParentId, action.newIndex);
-      state.activeId = action.nodeId;
+      if (action.oldParentId !== action.newParentId) state.activeId = action.nodeId;
     }
   } else if (action.kind === "edit") {
     const node = state.nodes[action.nodeId];
@@ -21690,9 +21722,7 @@ function openFacetValueMenu(col, value, x, y) {
   facetValueMenuTarget = { col, value };
   el("#facetValueMenuValue").textContent = value || "(empty)";
   facetValueMenu.classList.remove("hidden");
-  const r = facetValueMenu.getBoundingClientRect();
-  facetValueMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - (r.width || 280) - 8)) + "px";
-  facetValueMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - (r.height || 160) - 8)) + "px";
+  placePopupAt(facetValueMenu, x, y, 280, 160);
 }
 facetValueMenu.addEventListener("click", ev => {
   ev.stopPropagation();
@@ -21804,9 +21834,7 @@ function openPatternMenu(group, x, y) {
   patternMenuTarget = group;
   el("#patternMenuText").textContent = patternDisplayText(group.key);
   patternMenu.classList.remove("hidden");
-  const r = patternMenu.getBoundingClientRect();
-  patternMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - (r.width || 280) - 8)) + "px";
-  patternMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - (r.height || 160) - 8)) + "px";
+  placePopupAt(patternMenu, x, y, 280, 160);
   fitPopupToViewport(patternMenu);
 }
 patternMenu.addEventListener("click", ev => {
@@ -24057,13 +24085,31 @@ const TREE_DRAG_TOUCH_HOLD_MS = 500;
 const TREE_DRAG_EDGE = 0.28;          // share of the row height that counts as its top/bottom edge
 const TREE_DRAG_SPRING_MS = 600;      // resting on a collapsed node opens it
 const TREE_DRAG_SCROLL_ZONE_PX = 32;
-const TREE_DRAG_COUNT_MAX = 200000;   // larger parents: no trial evaluation while hovering
+const TREE_DRAG_COUNT_MAX = 200000;   // more entries to test (per dragged filter): no match count while hovering
+const TREE_DRAG_COUNT_MS = 100;       // the count is evaluated once a target was aimed at this long
 let treeDrag = null; // { id, x, y, active, touch, cx, cy, target, plan, warnCache } while the button/finger is down
 const sidebarScrollEl = el("#sidebarScroll");
 const treeDragLine = el("#treeDragLine");
 const treeDragChip = el("#treeDragChip");
 const TREE_DRAG_HOVER_SEL = ".tree-row, .folder-watch-file, .tree-row-queued, .folder-watch-header";
 const treeRowOf = id => sidebarScrollEl.querySelector('.tree-row[data-node-id="' + id + '"]');
+
+// The filters that move together with `id`: the whole selection when `id` is part of it, in tree
+// order. A filter below another selected one stays attached to it and is not listed itself.
+function treeMoveSet(id) {
+  const sel = treeSelectionIds();
+  if (!sel.has(id)) return [id];
+  const out = [];
+  const walk = nid => {
+    const n = state.nodes[nid];
+    if (!n) return;
+    if (sel.has(nid) && n.type === "filter" && !n.locked) out.push(nid);
+    else n.children.forEach(walk);
+  };
+  state.rootIds.forEach(walk);
+  return out.length ? out : [id];
+}
+const inTreeDrag = (drag, id) => drag.ids.some(d => isDescendantOrSelf(d, id));
 
 // Why `nodeId` can't become a child of `parentId`: { icon, text, cause: [node ids to mark] }, or
 // null when it can. Only structural reasons: a filter that would match nothing is allowed.
@@ -24078,7 +24124,7 @@ function moveBlockReason(nodeId, parentId) {
 
 // Why `cond` (a node or a baked condition) can match no entry of the file `root` at all:
 // { icon, text }, or null when it might. Cheap file-level checks; a plain text condition is
-// never judged here (treeDragTrial evaluates it).
+// never judged here (treeDragCounts evaluates it).
 function noMatchReason(cond, root) {
   if (!cond || cond.inverted || cond.muted || !root.entries.length) return null;
   const type = cond.filterType, plain = isPlainTextFormat(root.formatId);
@@ -24106,33 +24152,44 @@ function noMatchReason(cond, root) {
   for (const b of sides) { const r = noMatchReason(b, root); if (r) return r; }
   return null;
 }
-// The first node of the dragged subtree that can match nothing in the target file, as
+// The first node of the dragged filter `id`'s subtree that can match nothing in the target file, as
 // { icon, text, cause }. Only asked for a move into another file; cached per drag and file.
-function treeDragWarning(drag, parentId) {
-  const rootId = getRootFileId(parentId);
-  if (rootId === getRootFileId(drag.id)) return null;
-  if (!drag.warnCache.has(rootId)) {
+function treeDragWarning(drag, id, parentId) {
+  const rootId = getRootFileId(parentId), key = id + " " + rootId;
+  if (rootId === getRootFileId(id)) return null;
+  if (!drag.warnCache.has(key)) {
     let found = null;
-    (function walk(id) {
-      const r = noMatchReason(state.nodes[id], state.nodes[rootId]);
-      if (r) found = Object.assign(r, { cause: [id] });
-      else state.nodes[id].children.some(c => { walk(c); return found; });
-    })(drag.id);
-    drag.warnCache.set(rootId, found);
+    (function walk(nid) {
+      const r = noMatchReason(state.nodes[nid], state.nodes[rootId]);
+      if (r) found = Object.assign(r, { cause: [nid] });
+      else state.nodes[nid].children.some(c => { walk(c); return found; });
+    })(id);
+    drag.warnCache.set(key, found);
   }
-  return drag.warnCache.get(rootId);
+  return drag.warnCache.get(key);
 }
-// Whether the dragged filter itself would match nothing below `parentId` (runs the real
-// condition on that parent's entries, once per drag and parent).
-function treeDragTrial(drag, parentId) {
-  if (!drag.trialCache.has(parentId)) {
-    const node = state.nodes[drag.id], input = getEntries(parentId);
-    let empty = false;
-    if (!node.muted && input.length <= TREE_DRAG_COUNT_MAX)
-      empty = evaluateFilterCondition(node, input, getRootFileId(parentId)).length === 0;
-    drag.trialCache.set(parentId, empty);
+// How many entries each dragged filter would match below `parentId` (runs the real conditions on
+// that parent's entries, once per drag and parent); null for a muted one or a too large parent.
+function treeDragCounts(drag, parentId) {
+  const input = getEntries(parentId), fits = input.length * drag.ids.length <= TREE_DRAG_COUNT_MAX;
+  return drag.ids.map(id => fits && !state.nodes[id].muted
+    ? evaluateFilterCondition(state.nodes[id], input, getRootFileId(parentId)).length : null);
+}
+// The cached counts for the aimed-at parent. Unknown ones are evaluated after a short rest on the
+// target, so crossing the tree of a large file never waits for them. `parentId` null: no target.
+function treeDragCountsSoon(drag, parentId) {
+  const known = parentId && drag.countCache.get(parentId);
+  const wanted = known ? null : parentId;
+  if (wanted !== drag.countId) {
+    clearTimeout(drag.countTimer);
+    drag.countId = wanted;
+    if (wanted) drag.countTimer = setTimeout(() => {
+      if (treeDrag !== drag || !state.nodes[wanted] || drag.ids.some(id => !state.nodes[id])) return;
+      drag.countCache.set(wanted, treeDragCounts(drag, wanted));
+      updateTreeDrag();
+    }, TREE_DRAG_COUNT_MS);
   }
-  return drag.trialCache.get(parentId);
+  return known || null;
 }
 
 // The visible rows of one file's subtree, top to bottom, as { id, d: depth }.
@@ -24148,7 +24205,7 @@ function treeVisibleRows(rootId) {
 }
 // What a drop at this point does: null (nothing under the pointer) or
 // { rowEl, block } | { rowEl, parentId, index, into, same, depth, lineAfter } — `index` counts
-// the new parent's children without the dragged node, `lineAfter` = the row the line sits below.
+// the new parent's children without the dragged nodes, `lineAfter` = the row the line sits below.
 function treeDropPlan(drag, target, clientX, clientY) {
   const rowEl = target instanceof Element ? target.closest(TREE_DRAG_HOVER_SEL) : null;
   if (!rowEl || !sidebarScrollEl.contains(rowEl)) return null;
@@ -24158,33 +24215,40 @@ function treeDropPlan(drag, target, clientX, clientY) {
     const closedLog = rowEl.classList.contains("tree-row-queued") || (name && !inlineViewableKind(name.textContent));
     return { rowEl, block: { icon: closedLog ? ICON_FILE : ICON_LOCK, text: closedLog ? "Not opened" : "No filters here", cause: [] } };
   }
-  const node = state.nodes[drag.id];
   const box = rowEl.getBoundingClientRect();
   const frac = box.height ? (clientY - box.top) / box.height : 0.5;
   const top = frac < TREE_DRAG_EDGE && hover.type === "filter", bottom = frac > 1 - TREE_DRAG_EDGE;
-  const siblings = pid => state.nodes[pid].children.filter(c => c !== drag.id);
+  const siblings = pid => state.nodes[pid].children.filter(c => !drag.ids.includes(c));
+  // Whether dropping there leaves everything where it is.
+  const isSame = (pid, index) => {
+    const order = siblings(pid);
+    order.splice(index, 0, ...drag.ids);
+    return order.join() === state.nodes[pid].children.join();
+  };
   if (!top && !bottom) {
-    if (hoverId === drag.id) return { rowEl, same: true };
-    const block = moveBlockReason(drag.id, hoverId);
-    if (block) return { rowEl, block };
+    if (drag.ids.includes(hoverId)) return { rowEl, same: true };
+    for (const id of drag.ids) {
+      const block = moveBlockReason(id, hoverId);
+      if (block) return { rowEl, block };
+    }
     const index = siblings(hoverId).length;
-    return { rowEl, parentId: hoverId, index, into: true, same: node.parentId === hoverId && hover.children[index] === drag.id };
+    return { rowEl, parentId: hoverId, index, into: true, same: isSame(hoverId, index) };
   }
-  // A gap. Its neighbors are the nearest rows outside the dragged subtree.
+  // A gap. Its neighbors are the nearest rows outside the dragged subtrees.
   const rows = treeVisibleRows(getRootFileId(hoverId));
-  const inDrag = r => isDescendantOrSelf(drag.id, r.id);
+  const inDrag = r => inTreeDrag(drag, r.id);
   const at = rows.findIndex(r => r.id === hoverId);
   if (at < 0) return null;
   const gap = top ? at : at + 1;
-  if (rows[gap - 1] && rows[gap] && inDrag(rows[gap - 1]) && inDrag(rows[gap]))
-    return { rowEl, block: moveBlockReason(drag.id, drag.id) };
+  const around = rows[gap - 1] && rows[gap] && drag.ids.find(id => isDescendantOrSelf(id, rows[gap - 1].id) && isDescendantOrSelf(id, rows[gap].id));
+  if (around) return { rowEl, block: moveBlockReason(around, around) };
   let a = gap - 1, b = gap;
   while (inDrag(rows[a])) a--; // stops at the file row at the latest
   while (rows[b] && inDrag(rows[b])) b++;
   // Below its own parent an only child can also stay what it is, one level deeper.
   const minDepth = rows[b] ? Math.max(1, rows[b].d) : 1;
-  const maxDepth = Math.max(minDepth, rows[a].d + (rows[a].id === node.parentId ? 1 : 0));
-  const depth = Math.min(maxDepth, Math.max(minDepth, drag.depth + Math.round((clientX - drag.x) / TREE_INDENT_STEP)));
+  const maxDepth = Math.max(minDepth, rows[a].d + (drag.ids.some(id => state.nodes[id].parentId === rows[a].id) ? 1 : 0));
+  const depth = Math.min(maxDepth, Math.max(minDepth, drag.depth + Math.round((clientX - drag.x) / (TREE_INDENT_STEP * uiZoom()))));
   let prevId = rows[a].id, d = rows[a].d;
   while (d > depth) { prevId = state.nodes[prevId].parentId; d--; }
   const parentId = d === depth ? state.nodes[prevId].parentId : prevId;
@@ -24199,52 +24263,76 @@ function treeDropPlan(drag, target, clientX, clientY) {
     const last = sibs[locked - 1];
     lineAfter = rows.filter(r => isDescendantOrSelf(last, r.id)).map(r => r.id).pop() || lineAfter;
   }
-  const same = node.parentId === parentId && state.nodes[parentId].children.indexOf(drag.id) === index;
-  return { rowEl, parentId, index, same, depth, lineAfter };
+  return { rowEl, parentId, index, same: isSame(parentId, index), depth, lineAfter };
 }
 
+const TREE_DRAG_ROW_CLASSES = ["drag-over", "drag-parent", "drag-blocked", "drag-warn", "drag-cause", "dragging"];
+// Gives the sidebar rows exactly the classes in `want` (row -> [class]). Only differences are
+// written: this runs on every mouse move, and each class change costs a style recalculation.
+function setTreeDragClasses(want) {
+  sidebarScrollEl.querySelectorAll(TREE_DRAG_ROW_CLASSES.map(c => "." + c).join(", ")).forEach(r => {
+    if (!want.has(r)) r.classList.remove(...TREE_DRAG_ROW_CLASSES);
+  });
+  want.forEach((classes, r) => TREE_DRAG_ROW_CLASSES.forEach(c => {
+    if (r.classList.contains(c) !== classes.includes(c)) r.classList.toggle(c);
+  }));
+}
 function clearTreeDragClasses() {
-  sidebarScrollEl.querySelectorAll(".drag-over, .drag-parent, .drag-blocked, .drag-warn, .drag-cause, .dragging")
-    .forEach(r => r.classList.remove("drag-over", "drag-parent", "drag-blocked", "drag-warn", "drag-cause", "dragging"));
+  setTreeDragClasses(new Map());
   document.body.classList.remove("tree-dragging", "tree-drag-refused");
   treeDragLine.classList.add("hidden");
 }
+// The level a row is drawn at: a file in a ZIP's or folder's subfolder starts deeper than 0.
+function treeRowLevel(row) { return Math.round((parseFloat(row.style.paddingLeft) - 8) / TREE_INDENT_STEP) || 0; }
 // Recomputes the plan for the last pointer position and draws it: insertion line, target and
-// cause rows, and the chip at the pointer (name, plus the reason when it is refused or matches nothing).
+// cause rows, and the chip at the pointer (name or number of filters, plus the match count below the
+// new parent, or the reason when it is refused or matches nothing).
 function updateTreeDrag() {
   const drag = treeDrag;
   if (!drag || !drag.active) return;
-  if (!state.nodes[drag.id]) { endTreeDrag(); return; }
+  if (drag.ids.some(id => !state.nodes[id])) { endTreeDrag(); return; }
   const hit = document.elementFromPoint && document.elementFromPoint(drag.cx, drag.cy);
   const plan = drag.plan = treeDropPlan(drag, hit || drag.target, drag.cx, drag.cy);
-  clearTreeDragClasses();
-  document.body.classList.add("tree-dragging");
-  sidebarScrollEl.querySelectorAll(".tree-row[data-node-id]").forEach(r => { if (isDescendantOrSelf(drag.id, r.dataset.nodeId)) r.classList.add("dragging"); });
+  const want = new Map();
+  const mark = (r, cls) => { if (r) want.set(r, (want.get(r) || []).concat(cls)); };
+  sidebarScrollEl.querySelectorAll(".tree-row[data-node-id]").forEach(r => { if (inTreeDrag(drag, r.dataset.nodeId)) mark(r, "dragging"); });
   const block = plan && plan.block;
+  const moves = plan && !block && !plan.same;
+  const counts = treeDragCountsSoon(drag, moves ? plan.parentId : null);
   let warn = null;
-  if (plan && !block && !plan.same) {
-    warn = treeDragWarning(drag, plan.parentId);
-    if (!warn && treeDragTrial(drag, plan.parentId)) warn = { icon: ICON_FILTER, text: "", cause: [drag.id] };
-    if (plan.into) plan.rowEl.classList.add("drag-over");
-    else { const p = treeRowOf(plan.parentId); if (p) p.classList.add("drag-parent"); }
-    if (warn) plan.rowEl.classList.add("drag-warn");
+  if (moves) {
+    const empty = drag.ids.map((id, i) => treeDragWarning(drag, id, plan.parentId) ||
+      (counts && counts[i] === 0 ? { icon: ICON_FILTER, text: "", cause: [id] } : null)).filter(Boolean);
+    if (empty.length) warn = { icon: empty[0].icon, cause: empty.flatMap(e => e.cause),
+      text: drag.ids.length > 1 ? empty.length + " with 0 matches" : "0 matches" + (empty[0].text ? " · " + empty[0].text : "") };
+    const target = plan.into ? plan.rowEl : treeRowOf(plan.parentId);
+    mark(target, plan.into ? "drag-over" : "drag-parent");
+    if (warn) mark(target, "drag-warn");
   }
-  if (block) { plan.rowEl.classList.add("drag-blocked"); document.body.classList.add("tree-drag-refused"); }
-  ((block || warn || {}).cause || []).forEach(id => { const r = treeRowOf(id); if (r) r.classList.add("drag-cause"); });
-  if (plan && plan.lineAfter) {
+  if (block) mark(plan.rowEl, "drag-blocked");
+  ((block || warn || {}).cause || []).forEach(id => mark(treeRowOf(id), "drag-cause"));
+  setTreeDragClasses(want);
+  document.body.classList.add("tree-dragging");
+  document.body.classList.toggle("tree-drag-refused", !!block);
+  const z = uiZoom();
+  if (!plan || !plan.lineAfter) treeDragLine.className = "hidden";
+  else {
     const after = (treeRowOf(plan.lineAfter) || plan.rowEl).getBoundingClientRect();
-    treeDragLine.style.left = (after.left + 8 + plan.depth * TREE_INDENT_STEP + TREE_CHEVRON_CENTER) + "px";
-    treeDragLine.style.width = Math.max(0, after.right - after.left - 16 - plan.depth * TREE_INDENT_STEP - TREE_CHEVRON_CENTER) + "px";
-    treeDragLine.style.top = after.bottom + "px";
+    const parentRow = treeRowOf(plan.parentId);
+    const indent = 8 + (parentRow ? treeRowLevel(parentRow) + 1 : plan.depth) * TREE_INDENT_STEP + TREE_CHEVRON_CENTER;
+    treeDragLine.style.left = (after.left / z + indent) + "px";
+    treeDragLine.style.width = Math.max(0, (after.right - after.left) / z - 8 - indent) + "px";
+    treeDragLine.style.top = (after.bottom / z) + "px";
     treeDragLine.className = plan.same ? "same" : warn ? "warn" : "";
   }
   treeDragChip.className = block ? "blocked" : warn ? "warn" : "";
-  treeDragChip.innerHTML = '<span class="tdc-name">' + escapeHtml(nodeDisplayName(state.nodes[drag.id])) + "</span>" +
+  treeDragChip.innerHTML = '<span class="tdc-name">' + escapeHtml(drag.ids.length > 1 ? drag.ids.length + " filters" : nodeDisplayName(state.nodes[drag.id])) + "</span>" +
     (block ? '<span class="tdc-why">' + block.icon + escapeHtml(block.text) + "</span>" :
-      warn ? '<span class="tdc-why">' + warn.icon + "0 matches" + (warn.text ? " · " + escapeHtml(warn.text) : "") + "</span>" : "");
+      warn ? '<span class="tdc-why">' + warn.icon + escapeHtml(warn.text) + "</span>" :
+      counts && counts.length === 1 && counts[0] != null ? '<span class="tdc-count">' + counts[0].toLocaleString("de-DE") + (counts[0] === 1 ? " match" : " matches") + "</span>" : "");
   // Beside the pointer; above the finger on touch, which would cover it otherwise.
-  treeDragChip.style.left = Math.max(4, Math.min(drag.cx + 14, window.innerWidth - treeDragChip.offsetWidth - 4)) + "px";
-  treeDragChip.style.top = Math.max(4, Math.min(drag.cy + (drag.touch ? -64 : 16), window.innerHeight - treeDragChip.offsetHeight - 4)) + "px";
+  treeDragChip.style.left = Math.max(4, Math.min(drag.cx / z + 14, window.innerWidth / z - treeDragChip.offsetWidth - 4)) + "px";
+  treeDragChip.style.top = Math.max(4, Math.min(drag.cy / z + (drag.touch ? -64 : 16), window.innerHeight / z - treeDragChip.offsetHeight - 4)) + "px";
   // Resting on a collapsed node opens it.
   const springId = plan && plan.into && state.nodes[plan.parentId].collapsed && nodeHasCollapsibleChildren(state.nodes[plan.parentId]) ? plan.parentId : null;
   if (springId !== drag.springId) {
@@ -24271,10 +24359,12 @@ function treeDragAutoScroll() {
   }
   drag.scrollRaf = requestAnimationFrame(treeDragAutoScroll);
 }
-function armTreeDrag(id, x, y, touch) {
+function armTreeDrag(grabbed, x, y, touch) {
+  const ids = treeMoveSet(grabbed);
+  const id = ids.find(i => isDescendantOrSelf(i, grabbed));
   let depth = 0;
   for (let n = state.nodes[id]; n && n.parentId; n = state.nodes[n.parentId]) depth++;
-  treeDrag = { id, x, y, cx: x, cy: y, depth, touch, active: false, plan: null, warnCache: new Map(), trialCache: new Map() };
+  treeDrag = { id, ids, grabbed, x, y, cx: x, cy: y, depth, touch, active: false, plan: null, warnCache: new Map(), countCache: new Map(), countId: null };
 }
 function moveTreeDrag(x, y, target) {
   treeDrag.cx = x; treeDrag.cy = y; treeDrag.target = target;
@@ -24292,14 +24382,15 @@ function endTreeDrag(refused) {
   treeDrag = null;
   if (!drag) return;
   clearTimeout(drag.springTimer);
+  clearTimeout(drag.countTimer);
   cancelAnimationFrame(drag.scrollRaf);
   clearTreeDragClasses();
   const home = refused && treeRowOf(drag.id);
   if (!home) { treeDragChip.className = "hidden"; return; }
   const box = home.getBoundingClientRect();
   treeDragChip.classList.add("returning");
-  treeDragChip.style.left = (box.left + 24) + "px";
-  treeDragChip.style.top = box.top + "px";
+  treeDragChip.style.left = (box.left / uiZoom() + 24) + "px";
+  treeDragChip.style.top = (box.top / uiZoom()) + "px";
   const row = drag.plan.rowEl;
   row.classList.add("drag-refused");
   setTimeout(() => {
@@ -24311,11 +24402,45 @@ function dropTreeDrag() {
   const drag = treeDrag, plan = drag.plan;
   endTreeDrag(!!(plan && plan.block));
   if (!plan || plan.block || plan.same) return;
-  if (!moveFilterNodeWithUndo(drag.id, plan.parentId, plan.index)) return;
-  state.nodes[plan.parentId].collapsed = false; // the moved filter stays in sight
-  state.activeId = drag.id;
-  state.multiSelect = new Set([drag.id]);
+  const resort = drag.ids.every(id => state.nodes[id].parentId === plan.parentId);
+  if (!moveFilterNodesWithUndo(drag.ids, plan.parentId, plan.index)) return;
+  state.nodes[plan.parentId].collapsed = false; // the moved filters stay in sight
+  // A new order changes no result, so the active filter and the log stay as they are.
+  if (!resort) {
+    state.activeId = drag.id;
+    state.multiSelect = new Set(drag.ids);
+  }
   state.focusRegion = "tree";
+  render();
+}
+// The keyboard version of a drag, for the active filter or the selection it belongs to:
+// "up"/"down" sorts among the siblings, "left" moves out behind the parent, "right" moves into
+// the filter above. The active filter stays active. Filters of different parents don't move.
+function moveTreeSelectionBy(dir) {
+  const active = state.nodes[state.activeId];
+  if (!active || active.type !== "filter" || active.locked || treeCursorId() || state.folderView || state.inlineViewer) return;
+  const ids = treeMoveSet(active.id), parentId = state.nodes[ids[0]].parentId, parent = state.nodes[parentId];
+  if (ids.some(id => state.nodes[id].parentId !== parentId)) { showCopyToast("Only filters on the same level can be moved together"); return; }
+  const others = parent.children.filter(c => !ids.includes(c));
+  const othersBefore = id => parent.children.slice(0, parent.children.indexOf(id)).filter(c => others.includes(c)).length;
+  const first = othersBefore(ids[0]), prev = others[first - 1];
+  let to = parentId, index = null;
+  if (dir === "up") {
+    if (!prev || state.nodes[prev].locked) return; // the auto-managed nodes stay first
+    index = first - 1;
+  } else if (dir === "down") {
+    index = othersBefore(ids[ids.length - 1]) + 1;
+    if (index > others.length) return;
+  } else if (dir === "left") {
+    if (parent.type !== "filter") return;
+    to = parent.parentId;
+    index = state.nodes[to].children.indexOf(parentId) + 1;
+  } else {
+    if (!prev || moveBlockReason(ids[0], prev)) return;
+    to = prev;
+  }
+  if (!moveFilterNodesWithUndo(ids, to, index)) return;
+  state.nodes[to].collapsed = false;
   render();
 }
 document.addEventListener("mousemove", ev => {
@@ -24356,7 +24481,7 @@ sidebarScrollEl.addEventListener("touchstart", ev => {
   if (!row || ev.touches.length !== 1 || treeSelectMode || target.closest("input, textarea")) return;
   const id = row.dataset.nodeId, x = ev.touches[0].clientX, y = ev.touches[0].clientY;
   const hold = setTimeout(() => { if (state.nodes[id]) armTreeDrag(id, x, y, true); }, TREE_DRAG_TOUCH_HOLD_MS);
-  const mine = () => treeDrag && treeDrag.touch && treeDrag.id === id;
+  const mine = () => treeDrag && treeDrag.touch && treeDrag.grabbed === id;
   const move = e => {
     const t = e.touches[0];
     if (!mine()) { if (Math.hypot(t.clientX - x, t.clientY - y) > LONG_PRESS_MOVE_PX) clearTimeout(hold); return; }
@@ -24557,9 +24682,10 @@ function renderRenameInput(id, node) {
   return input;
 }
 
-// A row's count; a filter that matches nothing gets it as an amber pill.
+// A row's count; a filter that matches nothing gets it as an amber pill, except one with
+// "Alert on new matches": there 0 is the good state.
 function setTreeCount(countEl, node, n) {
-  const zero = n === 0 && node.type === "filter" && !node.locked && !node.muted;
+  const zero = n === 0 && node.type === "filter" && !node.locked && !node.muted && !node.alert;
   countEl.textContent = n.toLocaleString("de-DE");
   countEl.classList.toggle("zero", zero);
   if (zero) countEl.title = "No matches here"; else countEl.removeAttribute("title");
@@ -26368,11 +26494,11 @@ function showPlotRoleMenu(anchor, title, items) {
     });
     menu.appendChild(row);
   });
-  const a = anchor.getBoundingClientRect();
+  const a = layoutRect(anchor), v = layoutViewport();
   menu.classList.remove("hidden");
-  menu.style.left = Math.max(8, Math.min(a.left, window.innerWidth - menu.offsetWidth - 8)) + "px";
+  menu.style.left = Math.max(8, Math.min(a.left, v.w - menu.offsetWidth - 8)) + "px";
   let top = a.bottom + 4;
-  if (top + menu.offsetHeight > window.innerHeight - 8) top = Math.max(8, a.top - menu.offsetHeight - 4);
+  if (top + menu.offsetHeight > v.h - 8) top = Math.max(8, a.top - menu.offsetHeight - 4);
   menu.style.top = top + "px";
 }
 function openPlotRoleMenu(ci, anchor) {
@@ -30382,7 +30508,7 @@ function openExtractContextMenu(ev) {
   showArrayViewItems(col && col.arrayBase != null ? col.arrayBase : null);
   el("#ctxExportCsv").classList.remove("hidden");
   syncCtxGroups(extractContextMenu);
-  extractContextMenu.style.left = Math.min(ev.clientX, window.innerWidth - 260) + "px";
+  extractContextMenu.style.left = ctxMenuLeft(ev.clientX);
   extractContextMenu.classList.remove("hidden");
   extractContextMenu.style.top = ctxMenuTop(extractContextMenu, ev.clientY, 60);
 }
@@ -30406,7 +30532,7 @@ function openArrayViewMenu(base, x, y) {
   el("#ctxExportCsv").classList.add("hidden");
   showArrayViewItems(base);
   syncCtxGroups(extractContextMenu);
-  extractContextMenu.style.left = Math.min(x, window.innerWidth - 260) + "px";
+  extractContextMenu.style.left = ctxMenuLeft(x);
   extractContextMenu.classList.remove("hidden");
   extractContextMenu.style.top = ctxMenuTop(extractContextMenu, y, 120);
 }
@@ -35407,10 +35533,7 @@ function openBurstPopover(b, flagEl) {
   burstPopover.classList.remove("hidden");
   // Under the flag, clamped into the window (phone: fitPopupToViewport keeps it on screen).
   const fr = flagEl ? flagEl.getBoundingClientRect() : { left: 8, bottom: 8 };
-  const r = burstPopover.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight;
-  burstPopover.style.left = Math.max(8, Math.min(fr.left, vw - (r.width || 380) - 8)) + "px";
-  burstPopover.style.top = Math.max(8, Math.min(fr.bottom + 4, vh - (r.height || 200) - 8)) + "px";
+  placePopupAt(burstPopover, fr.left, fr.bottom + 4, 380, 200);
   fitPopupToViewport(burstPopover);
 }
 minimapBurstsEl.addEventListener("click", ev => {
@@ -38290,6 +38413,7 @@ function applyLayoutTier() {
   applyRowGrid();
   render(); // also runs phoneEnforceTab()
   if (typeof settingsEnsureNavItemVisible === "function") settingsEnsureNavItemVisible();
+  updateSettingsFeatures(); // the theme editor needs more than the phone width
 }
 window.addEventListener("resize", applyLayoutTier);
 // Card heights depend on the message track's character capacity: a resize
@@ -38787,9 +38911,9 @@ function renderColumnsPanel() {
 // always the same fixed copy, since both can be on screen at once (Stacked).
 function openColumnsPanel(anchorBtn) {
   renderColumnsPanel();
-  const rect = anchorBtn.getBoundingClientRect();
+  const rect = layoutRect(anchorBtn);
   columnsPanel.style.top = (rect.bottom + 6) + "px";
-  columnsPanel.style.left = Math.min(rect.left, window.innerWidth - 210) + "px";
+  columnsPanel.style.left = Math.min(rect.left, layoutViewport().w - 210) + "px";
   columnsPanel.classList.remove("hidden");
 }
 btnColumns.forEach(b => b.addEventListener("click", ev => {
@@ -38803,9 +38927,9 @@ btnRepeatMenu.forEach(b => b.addEventListener("click", ev => {
   if (!repeatMenu.classList.contains("hidden")) { closeRepeatMenu(); return; }
   closeClickDismissedPopups(ev); // the other click-dismissed popups close, like a click elsewhere
   updateRepeatButton();
-  const rect = b.getBoundingClientRect();
+  const rect = layoutRect(b);
   repeatMenu.style.top = (rect.bottom + 6) + "px";
-  repeatMenu.style.left = Math.max(4, Math.min(rect.left - 20, window.innerWidth - 270)) + "px";
+  repeatMenu.style.left = Math.max(4, Math.min(rect.left - 20, layoutViewport().w - 270)) + "px";
   repeatMenu.classList.remove("hidden");
 }));
 repeatMenu.addEventListener("click", ev => {
@@ -39150,9 +39274,9 @@ const openMenu = el("#openMenu");
 function closeOpenMenu() { openMenu.classList.add("hidden"); }
 function toggleOpenMenu() {
   if (!openMenu.classList.contains("hidden")) { closeOpenMenu(); return; }
-  const rect = btnOpen.getBoundingClientRect();
+  const rect = layoutRect(btnOpen);
   openMenu.style.top = (rect.bottom + 6) + "px";
-  openMenu.style.left = Math.min(rect.left, window.innerWidth - 300) + "px";
+  openMenu.style.left = Math.min(rect.left, layoutViewport().w - 300) + "px";
   openMenu.classList.remove("hidden");
   renderOpenMenuRecent();
   refreshRecentFilterCounts();
@@ -40634,9 +40758,9 @@ btnSave.addEventListener("click", () => {
   const hasFilter = activeFilterNodeId() !== null;
   el("#saveMenuFilter").classList.toggle("disabled", !hasFilter);
   el("#saveMenuHint").classList.toggle("hidden", hasFilter);
-  const rect = btnSave.getBoundingClientRect();
+  const rect = layoutRect(btnSave);
   saveMenu.style.top = (rect.bottom + 6) + "px";
-  saveMenu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 200)) + "px";
+  saveMenu.style.left = Math.max(8, Math.min(rect.left, layoutViewport().w - 200)) + "px";
   saveMenu.classList.remove("hidden");
 });
 saveMenu.addEventListener("click", ev => {
@@ -41661,9 +41785,7 @@ function openTextCopyMenu(text, x, y) {
   closeContextMenu(); closeTreeContextMenu(); closeExtractContextMenu(); closeFacetValueMenu(); closePatternMenu();
   textCopyMenuText = text;
   textCopyMenu.classList.remove("hidden");
-  const r = textCopyMenu.getBoundingClientRect();
-  textCopyMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - (r.width || 140) - 8)) + "px";
-  textCopyMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - (r.height || 40) - 8)) + "px";
+  placePopupAt(textCopyMenu, x, y, 140, 40);
 }
 textCopyMenu.addEventListener("click", ev => {
   ev.stopPropagation();
@@ -43159,7 +43281,7 @@ function openFolderFileContextMenu(ev, folder, rec) {
   const html = '<div class="ctx-meta">' + escapeHtml(rec.name) + '</div><div class="ctx-sep"></div>' +
     ctxGroupsHtml([{ head: "File", items: ['<div class="ctx-item" data-action="loadFolderFile">' + ICON_LOAD + ' Load file</div>'] }]);
   treeContextMenu.innerHTML = html;
-  treeContextMenu.style.left = Math.min(ev.clientX, window.innerWidth - 260) + "px";
+  treeContextMenu.style.left = ctxMenuLeft(ev.clientX);
   treeContextMenu.classList.remove("hidden");
   treeContextMenu.style.top = ctxMenuTop(treeContextMenu, ev.clientY, 250);
   fitPopupToViewport(treeContextMenu);
@@ -45774,10 +45896,10 @@ let ctxFilterColumn = { key: "message", label: "Message" }; // matches the fallb
 // only clamps with fixed guesses (260/170/250px), too crude for 40px rows.
 function fitPopupToViewport(menu) {
   if (currentLayoutTier !== "phone") return;
-  const m = 8, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  const m = 8, vw = document.documentElement.clientWidth / uiZoom(), vh = layoutViewport().h;
   menu.style.maxHeight = (vh - 2 * m) + "px";
   menu.style.overflowY = "auto";
-  const r = menu.getBoundingClientRect();
+  const r = layoutRect(menu);
   if (!r.width) return;
   menu.style.left = Math.max(m, Math.min(r.left, vw - r.width - m)) + "px";
   menu.style.top = Math.max(m, Math.min(r.top, vh - r.height - m)) + "px";
@@ -45811,9 +45933,11 @@ function syncCtxGroups(menu) {
 // grouped menus are tall); `guess` is the old fixed reserve, used where there
 // is no layout to measure.
 function ctxMenuTop(menu, y, guess) {
-  const h = menu.getBoundingClientRect().height;
-  return h ? Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px" : Math.min(y, window.innerHeight - guess) + "px";
+  const h = layoutRect(menu).height, vh = layoutViewport().h;
+  y /= uiZoom();
+  return h ? Math.max(8, Math.min(y, vh - h - 8)) + "px" : Math.min(y, vh - guess) + "px";
 }
+function ctxMenuLeft(x) { return Math.min(x / uiZoom(), layoutViewport().w - 260) + "px"; }
 // HTML of a dynamically built menu body: groups = [{ head?: "Heading", items: [html, ...] }];
 // empty groups are skipped, the rest are joined by a .ctx-sep.
 function ctxGroupsHtml(groups) {
@@ -45875,7 +45999,7 @@ function openContextMenu(ev, entry) {
   ctxOpenInRider.style.display = ctxRiderTarget && !ctxRiderTarget.error ? "" : "none";
   renderCtxNameItems(entry);
   syncCtxGroups(contextMenu);
-  contextMenu.style.left = Math.min(ev.clientX, window.innerWidth - 260) + "px";
+  contextMenu.style.left = ctxMenuLeft(ev.clientX);
   contextMenu.classList.remove("hidden");
   contextMenu.style.top = ctxMenuTop(contextMenu, ev.clientY, 170);
   fitPopupToViewport(contextMenu);
@@ -46785,8 +46909,8 @@ function openAddToSelectionMenu(anchorEl) {
   html += '<div class="ctx-item" data-selection-action="create">Create new selection filter</div>';
   addToSelectionMenu.innerHTML = html;
   addToSelectionMenu.classList.remove("hidden");
-  const pos = placeSubmenuBesideAnchor(anchorEl.getBoundingClientRect(),
-    addToSelectionMenu.offsetWidth || 260, addToSelectionMenu.offsetHeight || 200, window.innerWidth, window.innerHeight);
+  const pos = placeSubmenuBesideAnchor(layoutRect(anchorEl),
+    addToSelectionMenu.offsetWidth || 260, addToSelectionMenu.offsetHeight || 200, layoutViewport().w, layoutViewport().h);
   addToSelectionMenu.style.left = pos.left + "px";
   addToSelectionMenu.style.top = pos.top + "px";
   fitPopupToViewport(addToSelectionMenu);
@@ -47638,9 +47762,9 @@ function openColorPicker(nodeId, anchorEl, onPick, opts) {
   colorPickerOnPick = onPick || null;
   colorPickerPopup.classList.toggle("cp-plain", !!(opts && opts.plain));
   renderColorPresets(); // picks up a theme switch that happened since the popup was last opened
-  const rect = anchorEl.getBoundingClientRect();
-  colorPickerPopup.style.left = Math.min(rect.left, window.innerWidth - 196) + "px";
-  colorPickerPopup.style.top = Math.min(rect.bottom + 6, window.innerHeight - 300) + "px";
+  const rect = layoutRect(anchorEl);
+  colorPickerPopup.style.left = Math.min(rect.left, layoutViewport().w - 196) + "px";
+  colorPickerPopup.style.top = Math.min(rect.bottom + 6, layoutViewport().h - 300) + "px";
   colorPickerPopup.classList.remove("hidden");
 }
 function closeColorPicker() { colorPickerPopup.classList.add("hidden"); colorPickerPopup.classList.remove("cp-plain"); colorPickerTargetId = null; colorPickerOnPick = null; }
@@ -47751,8 +47875,8 @@ function openTreeCtxInfoMenu(anchorEl, nodeId) {
     treeCtxInfoRows(node).map(r => '<div class="ctx-info-row"><span class="ctx-info-k">' + escapeHtml(r[0]) +
       '</span><span class="ctx-info-v">' + escapeHtml(r[1]) + "</span></div>").join("");
   treeCtxInfoMenu.classList.remove("hidden");
-  const pos = placeSubmenuBesideAnchor(anchorEl.getBoundingClientRect(),
-    treeCtxInfoMenu.offsetWidth || 260, treeCtxInfoMenu.offsetHeight || 120, window.innerWidth, window.innerHeight);
+  const pos = placeSubmenuBesideAnchor(layoutRect(anchorEl),
+    treeCtxInfoMenu.offsetWidth || 260, treeCtxInfoMenu.offsetHeight || 120, layoutViewport().w, layoutViewport().h);
   treeCtxInfoMenu.style.left = pos.left + "px";
   treeCtxInfoMenu.style.top = pos.top + "px";
   fitPopupToViewport(treeCtxInfoMenu);
@@ -47824,9 +47948,9 @@ function openFpPathMenu(anchorEl, path) {
     '<div class="ctx-item" data-fp-action="open">Open file</div>' +
     '<div class="ctx-item" data-fp-action="reveal">Open containing folder</div>';
   fpPathMenu.dataset.fp = path;
-  const r = anchorEl.getBoundingClientRect();
-  fpPathMenu.style.left = Math.min(r.left, window.innerWidth - 280) + "px";
-  fpPathMenu.style.top = Math.min(r.bottom + 2, window.innerHeight - 100) + "px";
+  const r = layoutRect(anchorEl);
+  fpPathMenu.style.left = Math.min(r.left, layoutViewport().w - 280) + "px";
+  fpPathMenu.style.top = Math.min(r.bottom + 2, layoutViewport().h - 100) + "px";
   fpPathMenu.classList.remove("hidden");
 }
 
@@ -48345,7 +48469,7 @@ function openTreeContextMenu(ev, clickedId) {
   html = '<div class="ctx-target-head" title="' + escapeHtml(targetName) + '">Menu for <b>' + escapeHtml(targetName) + "</b></div>" + html;
   treeContextMenu.innerHTML = html;
   setTreeCtxTarget(clickedId);
-  treeContextMenu.style.left = Math.min(ev.clientX, window.innerWidth - 260) + "px";
+  treeContextMenu.style.left = ctxMenuLeft(ev.clientX);
   treeContextMenu.classList.remove("hidden");
   treeContextMenu.style.top = ctxMenuTop(treeContextMenu, ev.clientY, 250);
   fitPopupToViewport(treeContextMenu);
@@ -49139,7 +49263,7 @@ function openLinkSideMenu(sideIndex, anchor) {
   linkSideMenu.innerHTML = html;
   linkSideMenu.dataset.side = String(sideIndex);
   linkSideMenu.classList.remove("hidden");
-  const cr = linkDialogCard.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+  const cr = layoutRect(linkDialogCard), ar = layoutRect(anchor);
   const left = Math.max(8, Math.min(ar.right - cr.left - linkSideMenu.offsetWidth, cr.width - linkSideMenu.offsetWidth - 8));
   linkSideMenu.style.left = left + "px";
   linkSideMenu.style.top = (ar.bottom - cr.top + linkDialogCard.scrollTop + 4) + "px";
@@ -49434,7 +49558,7 @@ function openAndOrSideMenu(rowIndex, anchor) {
   andOrSideMenu.innerHTML = html;
   andOrSideMenu.dataset.row = String(rowIndex);
   andOrSideMenu.classList.remove("hidden");
-  const cr = andOrDialogCard.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+  const cr = layoutRect(andOrDialogCard), ar = layoutRect(anchor);
   const left = Math.max(8, Math.min(ar.right - cr.left - andOrSideMenu.offsetWidth, cr.width - andOrSideMenu.offsetWidth - 8));
   andOrSideMenu.style.left = left + "px";
   andOrSideMenu.style.top = (ar.bottom - cr.top + andOrDialogCard.scrollTop + 4) + "px";
@@ -52242,10 +52366,10 @@ function openLibraryMenu() {
   closeOpenMenu(); closeSaveMenu(); closeHelpMenu(); closeContextMenu(); closeTreeContextMenu(); closeExtractContextMenu(); closeFilterPopup(); closeColumnsPanel();
   libraryMenuSearch.value = "";
   libraryMenuKb = 0;
-  const rect = btnLibrary.getBoundingClientRect();
+  const rect = layoutRect(btnLibrary);
   // Phone: #btnLibrary is hidden there (no rect to anchor to), so sit at the top with 8px margins.
   libraryMenu.style.top = (currentLayoutTier === "phone" ? 60 : rect.bottom + 6) + "px";
-  libraryMenu.style.left = (currentLayoutTier === "phone" ? 8 : Math.max(8, Math.min(rect.left, window.innerWidth - 328))) + "px";
+  libraryMenu.style.left = (currentLayoutTier === "phone" ? 8 : Math.max(8, Math.min(rect.left, layoutViewport().w - 328))) + "px";
   libraryMenu.classList.remove("hidden");
   btnLibrary.setAttribute("aria-expanded", "true");
   renderLibraryMenu();
@@ -52321,16 +52445,19 @@ function openSettingsDialog() {
   renderShortcutBindingsList();
   if (currentLayoutTier !== "phone" && currentLayoutTier !== "compact") el("#settingsSearch").focus({ preventScroll: true });
 }
-// Scrolls to a section (or an element inside one) and marks its nav item.
+// Scrolls to a section (or an element inside one), marks its nav item and returns what it
+// scrolled to. A search that hides the target is cleared.
 function settingsJumpTo(id) {
   let target = document.getElementById(id);
   const sectionId = target.closest(".settings-section").id;
+  if (target.closest(".settings-nomatch")) clearSettingsSearch();
   settingsNavItems.forEach(b => b.classList.toggle("active", b.dataset.navTarget === sectionId));
   settingsNavPinned = true;
   const navItem = settingsNavItems.find(b => b.dataset.navTarget === sectionId);
   if (navItem && navItem.scrollIntoView) navItem.scrollIntoView({ block: "nearest", inline: "nearest" }); // phone: the tab row scrolls
   if (!settingsShownWithin(target, target.closest(".settings-section"))) target = target.closest(".settings-section");
   if (target.scrollIntoView) target.scrollIntoView({ block: "start" });
+  return target;
 }
 
 /* ---------- Optional features (Settings > Features) ----------
@@ -52347,9 +52474,9 @@ const SETTINGS_FEATURES = [
     // Never switched: on only if an IDE setting is already in use.
     fallback: () => !!(localStorage.getItem(IDE_ANCHOR_FOLDER_KEY) || localStorage.getItem(IDE_RIDER_PROJECT_KEY) ||
       localStorage.getItem(IDE_RIDER_ENABLED_KEY) === "1") },
-  // Off only hides the editing lists (noPhone: phone has none); custom themes stay selectable.
+  // Off only hides the editing lists; custom themes stay selectable. noPhone: phone has no lists, the search doesn't offer it.
   { id: "themes", label: "Theme editor", pill: "settingsFeatureThemes", target: "settingsCustomThemesTitle", key: "philogg-feature-themes",
-    needs: "", noPhone: true, available: () => true, fallback: () => customThemes.length > 0 || customSyntaxSchemes.length > 0 },
+    needs: "Needs a wider window", noPhone: true, available: () => currentLayoutTier !== "phone", fallback: () => customThemes.length > 0 || customSyntaxSchemes.length > 0 },
 ];
 function settingsFeatureIsOn(f) {
   if (!f.available()) return false;
@@ -52377,6 +52504,11 @@ function updateSettingsFeatures() {
     node.classList.toggle("hidden", !node.dataset.feature.split(" ").some(id => on.has(id))));
   settingsSearchRefresh();
 }
+// Shows a feature's settings. MCP alone is its section's first group: start at the top, where
+// the prompt-injection warning is.
+function settingsJumpToFeature(f) {
+  return settingsJumpTo(f.id === "mcp" && !llmEnabled() ? "settingsSectionLlm" : f.target);
+}
 function initSettingsFeatures() {
   SETTINGS_FEATURES.forEach(f => {
     const pill = document.getElementById(f.pill);
@@ -52385,8 +52517,7 @@ function initSettingsFeatures() {
       updateSettingsFeatures();
     });
     settingsDialog.querySelector('[data-feature-row="' + f.id + '"] .settings-feature-open')
-      .addEventListener("click", () => // MCP alone is the section's first group: start at the top, where the prompt-injection warning is
-        settingsJumpTo(f.id === "mcp" && !llmEnabled() ? "settingsSectionLlm" : f.target));
+      .addEventListener("click", () => settingsJumpToFeature(f));
   });
   updateSettingsFeatures();
 }
@@ -52431,7 +52562,12 @@ function settingsItemText(section, item) {
 }
 function settingsSearchQuery() { return el("#settingsSearch").value.trim(); }
 function settingsSearchActive() { return !settingsDialog.classList.contains("hidden") && !!el("#settingsSearch").value; }
-function clearSettingsSearch() { el("#settingsSearch").value = ""; applySettingsSearch(); }
+function clearSettingsSearch() {
+  el("#settingsSearch").value = "";
+  applySettingsSearch();
+  settingsNavPinned = false;
+  settingsUpdateActiveNav();
+}
 // Called by whatever re-renders a list inside Settings.
 function settingsSearchRefresh() {
   const input = document.getElementById("settingsSearch");
@@ -52514,7 +52650,12 @@ function settingsInactiveCard(f, terms) {
     rows.map(([label, hint]) => '<div class="settings-inactive-row"><div class="settings-row-label">' + escapeHtml(label.trim()) +
       '</div><div class="settings-row-hint">' + escapeHtml(hint.trim()) + "</div></div>").join("");
   const activate = card.querySelector("button");
-  if (activate) activate.addEventListener("click", () => pillSet(document.getElementById(f.pill), true, true));
+  if (activate) activate.addEventListener("click", () => {
+    pillSet(document.getElementById(f.pill), true, true);
+    const shown = settingsJumpToFeature(f);
+    shown.tabIndex = -1; // the button is gone: keep the keyboard focus at what it revealed
+    shown.focus({ preventScroll: true });
+  });
   return card;
 }
 el("#settingsSearch").addEventListener("input", () => {
@@ -52544,6 +52685,7 @@ const settingsPageBody = el(".settings-page-body");
 function settingsActiveSectionId(sections, scrollTop, clientHeight, scrollHeight) {
   const vis = sections.filter(s => s.height > 0);
   if (!vis.length) return null;
+  if (scrollTop <= 2) return vis[0].id; // also when everything fits (a short search result)
   if (scrollTop + clientHeight >= scrollHeight - 2) return vis[vis.length - 1].id;
   const line = scrollTop + clientHeight * 0.3;
   let pick = vis[0];
@@ -52615,6 +52757,10 @@ const SHORTCUT_ACTIONS = [
   { id: "editFilter",    group: "Filters", label: "Edit a filter",                       default: { ctrl: true, key: "e" } },
   { id: "renameFilter",  group: "Filters", label: "Rename a filter",                     default: { key: "f2" } },
   { id: "muteFilter",    group: "Filters", label: "Mute/unmute a filter",                default: { key: "m" } },
+  { id: "moveFilterUp",    group: "Filters", label: "Move a filter up (tree focused)",                  default: { ctrl: true, shift: true, key: "arrowup" } },
+  { id: "moveFilterDown",  group: "Filters", label: "Move a filter down (tree focused)",                default: { ctrl: true, shift: true, key: "arrowdown" } },
+  { id: "moveFilterLeft",  group: "Filters", label: "Move a filter one level up (tree focused)",        default: { ctrl: true, shift: true, key: "arrowleft" } },
+  { id: "moveFilterRight", group: "Filters", label: "Move a filter into the one above (tree focused)",  default: { ctrl: true, shift: true, key: "arrowright" } },
   { id: "focusTree",     group: "Filters", label: "Focus the filter tree",               default: { ctrl: true, key: "0" } },
   // FEATURE_BACKLOG.md #3: the find bar. Ctrl+F opens it (usability test
   // 2026-10-03/04: users expect Ctrl+F = find); "new filter" moved to
@@ -56335,10 +56481,10 @@ function openHelpMenu() {
   // stopPropagation on the opening click keeps the document handler from closing the other popups.
   closeOpenMenu(); closeSaveMenu(); closeContextMenu(); closeTreeContextMenu(); closeExtractContextMenu(); closeFilterPopup(); closeColumnsPanel(); closeLibraryMenu();
   syncHelpMenuSwitches();
-  const rect = btnHelp.getBoundingClientRect();
+  const rect = layoutRect(btnHelp);
   helpMenu.classList.remove("hidden");
   helpMenu.style.top = (rect.bottom + 6) + "px";
-  helpMenu.style.left = Math.max(8, Math.min(rect.right - helpMenu.offsetWidth, window.innerWidth - helpMenu.offsetWidth - 8)) + "px";
+  helpMenu.style.left = Math.max(8, Math.min(rect.right - helpMenu.offsetWidth, layoutViewport().w - helpMenu.offsetWidth - 8)) + "px";
   btnHelp.setAttribute("aria-expanded", "true");
   const first = helpMenuItems()[0];
   if (first) first.focus({ preventScroll: true });
@@ -56545,6 +56691,15 @@ document.addEventListener("keydown", ev => {
     ev.preventDefault();
     openNoteEditor(state.selectedId);
     return;
+  }
+
+  if (state.focusRegion === "tree") {
+    const dir = ["Up", "Down", "Left", "Right"].find(k => matchesShortcut(ev, "moveFilter" + k));
+    if (dir) {
+      ev.preventDefault();
+      moveTreeSelectionBy(dir.toLowerCase());
+      return;
+    }
   }
 
   if (state.focusRegion === "tree" &&

@@ -82,8 +82,9 @@ deployments possible:
   parent, and the path down to the selected filter is highlighted, so the
   active chain reads straight off the tree. **Drag a filter** to sort it, move it
   into another filter or into any other open file; dragging sideways picks the level
-  (on touch: hold, then drag). A target that can't take it says why, and one where
-  it would match nothing is marked "0 matches". The Files & Filters sidebar has its own icon
+  (on touch: hold, then drag). Dragging a selected filter moves the whole selection. The label at
+  the pointer says how many entries the filter would match there, or why the target can't take it.
+  `Ctrl+Shift+Arrow` does the same from the keyboard.  The Files & Filters sidebar has its own icon
   toolbar (same icon+hover-label style as the log view's own toolbars) with a
   fixed set of buttons — Rename, Edit filter, Invert (NOT), Mute, Adjust clock and
   Add to library — that enable or disable with the current selection.

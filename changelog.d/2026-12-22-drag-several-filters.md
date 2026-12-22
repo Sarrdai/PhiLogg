@@ -1,0 +1,6 @@
+- **feat: drag several filters, match count while dragging, sort by keyboard (2026-12-22, person-requested, mockup variant A)**
+  - Dragging a selected filter moves the whole selection in one undo step.
+  - The label at the pointer shows how many entries the filter would match at the target, evaluated after a 100 ms rest so large files don't stutter.
+  - The target gets a ring instead of the fill of the active row; a pure re-sort keeps the active filter and the log.
+  - `Ctrl+Shift+Arrow` sorts and nests filters while the tree has the focus (rebindable).
+  - **Tests**: GROUP tree-drag-levels (m–p). Docs: docs/ui-and-views.md, README.md.

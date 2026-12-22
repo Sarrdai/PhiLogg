@@ -119,6 +119,10 @@ await withApp(async (w, d, T) => {
   w.render();
   for (const [id, why] of [[time, "No timestamps"], [level, "No levels"], [col, "No such column"], [sel, "Bound to its file"], [text, ""]]) {
     hover(id, row(g.id), 200);
+    if (!why) {
+      assert(!chip.classList.contains("warn"), "a plain text filter is only evaluated after a short rest");
+      await waitFor(() => chip.classList.contains("warn"));
+    }
     assert(chip.classList.contains("warn") && chip.textContent.includes("0 matches" + (why ? " · " + why : "")), "warns: 0 matches " + why);
     drop(row(g.id), 200);
     assert(T.state.nodes[id].parentId === g.id, "...and still moves");
@@ -129,6 +133,7 @@ await withApp(async (w, d, T) => {
   const inv = w.createFilterNode(f.id, "timerange", { from: f.entries[1].ts, to: f.entries[5].ts }, true).id;
   w.render();
   hover(inv, row(g.id), 200);
+  await waitFor(() => chip.querySelector(".tdc-count"));
   assert(!chip.classList.contains("warn"), "an inverted time filter matches every line there: no warning");
   w.endTreeDrag();
 
@@ -167,4 +172,168 @@ await withApp(async (w, d, T) => {
   assert(touch(src, "touchmove", 100, 230).defaultPrevented && d.body.classList.contains("tree-dragging"), "after the hold the move drags");
   assert(touch(src, "touchend").defaultPrevented, "no click follows the drop");
   assert(T.state.nodes[text].parentId === level, "dropped into the filter under the finger");
+});
+
+await withApp(async (w, d, T) => {
+  const { row, chip, line, hover, drag, kids } = tdSetup(w, d, T);
+  const f = await w.addFile("a.log", makeLog(0, 12), () => {});
+  const a = w.createFilterNode(f.id, "text", "message").id, b = w.createFilterNode(a, "text", "entry").id;
+  const z = w.createFilterNode(f.id, "text", "z").id;
+  w.render();
+  const px = (el, side) => parseFloat(el.style[side]);
+
+  section("tree-drag-levels i. UI scale: line and chip stay at the pointer, one level stays one indent step");
+  hover(z, row(a), 10);
+  const at100 = { left: px(line, "left"), top: px(line, "top"), chip: px(chip, "left") };
+  w.endTreeDrag();
+  w.applyFontScale(150);
+  hover(z, row(a), 10);
+  const rowLeft = row(a).getBoundingClientRect().left;
+  assert(Math.abs(px(line, "top") - at100.top / 1.5) < 0.01, "line top in layout px, got " + line.style.top);
+  assert(Math.abs(px(line, "left") - (at100.left - rowLeft + rowLeft / 1.5)) < 0.01, "the indent is not divided, got " + line.style.left);
+  assert(Math.abs(px(chip, "left") - ((at100.chip - 14) / 1.5 + 14)) < 0.01, "chip beside the pointer, got " + chip.style.left);
+  w.endTreeDrag();
+  drag(b, b, 390, -27);
+  assert(kids(f.id) === [a, b, z].join(), "27 visual px = one level at 150%");
+  w.undo();
+  w.applyFontScale(100);
+
+  section("tree-drag-levels j. A file drawn deeper (ZIP/folder subfolder) shifts the line with its rows");
+  [f.id, a, b, z].forEach(id => { row(id).style.paddingLeft = (parseFloat(row(id).style.paddingLeft) + 36) + "px"; });
+  hover(z, row(a), 10);
+  assert(px(line, "left") === at100.left + 36, "two levels further right, got " + line.style.left);
+  w.endTreeDrag();
+
+  section("tree-drag-levels k. A move that changes nothing writes no row class");
+  hover(z, row(a), 200);
+  let writes = 0;
+  const seen = new w.MutationObserver(list => { writes += list.length; });
+  seen.observe(d.querySelector("#sidebarScroll"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+  w.updateTreeDrag();
+  writes += seen.takeRecords().length;
+  seen.disconnect();
+  assert(writes === 0 && row(a).classList.contains("drag-over") && row(z).classList.contains("dragging"), "marks kept, " + writes + " writes");
+  w.endTreeDrag();
+  assert(!d.querySelector(".drag-over, .dragging"), "and all gone at the end");
+
+  section("tree-drag-levels l. A watched-for filter (alert) with 0 matches is no warning");
+  const count = () => row(z).querySelector(".tree-count");
+  assert(count().classList.contains("zero"), "sanity: amber without an alert");
+  T.state.nodes[z].alert = true;
+  w.render();
+  assert(count().textContent === "0" && !count().classList.contains("zero"), "plain 0 with an alert");
+});
+
+await withApp(async (w, d, T) => {
+  const { row, chip, line, hover, drop, drag, kids } = tdSetup(w, d, T);
+  const f = await w.addFile("a.log", makeLog(0, 12), () => {});
+  const mk = (p, v) => w.createFilterNode(p, "text", v).id;
+  const a = mk(f.id, "message"), b = mk(a, "entry"), z = mk(f.id, "zzz"), q = mk(f.id, "INFO"), e = mk(f.id, "e");
+  const select = (active, ...ids) => { T.state.activeId = active; T.state.multiSelect = new Set(ids); w.render(); };
+  const start = [a, z, q, e].join();
+
+  section("tree-drag-levels m. Dragging a selected filter moves the whole selection");
+  select(e, z, e);
+  hover(e, row(a), 10);
+  assert(chip.querySelector(".tdc-name").textContent === "2 filters", "the chip counts them, got " + chip.textContent);
+  assert(row(z).classList.contains("dragging") && row(e).classList.contains("dragging"), "both rows are faded");
+  drop(row(a), 10);
+  assert(kids(f.id) === [z, e, a, q].join(), "both moved, in tree order");
+  w.undo();
+  assert(kids(f.id) === start, "one undo step puts both back");
+  w.redo();
+  assert(kids(f.id) === [z, e, a, q].join(), "redo moves both again");
+  w.undo();
+  select(z, z, e);
+  drag(q, a, 10);
+  assert(kids(f.id) === [q, a, z, e].join(), "a filter outside the selection moves alone");
+  w.undo();
+  select(a, a, b, q);
+  drag(b, z, 390);
+  assert(kids(f.id) === [z, a, q, e].join() && kids(a) === b, "a selected child stays attached to its selected parent");
+  w.undo();
+  select(a, a, z);
+  hover(z, row(b), 200);
+  assert(chip.classList.contains("blocked") && /Own child/.test(chip.textContent), "refused when one of them can't go there");
+  w.endTreeDrag();
+  select(z, z, q);
+  hover(q, row(z), 390);
+  assert(line.classList.contains("same"), "the gap between two selected neighbors changes nothing");
+  w.endTreeDrag();
+  hover(q, row(a), 200);
+  await waitFor(() => chip.classList.contains("warn"));
+  assert(/1 with 0 matches/.test(chip.textContent) && row(z).classList.contains("drag-cause") && !row(q).classList.contains("drag-cause"), "says how many match nothing and marks them, got " + chip.textContent);
+  drop(row(a), 200);
+  assert(kids(a) === [b, z, q].join() && T.state.activeId === q && T.state.multiSelect.size === 2, "moved; the selection stays");
+  w.undo();
+
+  section("tree-drag-levels n. The chip counts the matches below the new parent after a short rest");
+  select(a);
+  let runs = 0;
+  const real = w.evaluateFilterCondition;
+  w.evaluateFilterCondition = (...args) => { runs++; return real(...args); };
+  hover(q, row(a), 200);
+  assert(runs === 0 && !chip.querySelector(".tdc-count"), "nothing is evaluated while the pointer passes by");
+  await waitFor(() => chip.querySelector(".tdc-count"));
+  const expected = real(T.state.nodes[q], w.getEntries(a), f.id).length;
+  const word = expected === 1 ? " match" : " matches";
+  assert(chip.querySelector(".tdc-count").textContent === expected + word, "got " + chip.textContent);
+  const before = runs;
+  w.updateTreeDrag();
+  assert(runs === before && chip.querySelector(".tdc-count"), "known counts are not evaluated again");
+  w.endTreeDrag();
+  hover(q, row(a), 200);
+  w.endTreeDrag();
+  await new Promise(res => setTimeout(res, 150));
+  assert(runs === before, "a drag that ended early evaluates nothing");
+  w.evaluateFilterCondition = real;
+
+  section("tree-drag-levels o. A new order keeps the active filter, a new parent activates the moved one");
+  select(a);
+  drag(e, z, 10);
+  assert(kids(f.id) === [a, e, z, q].join() && T.state.activeId === a, "sorted, a stays active");
+  w.undo();
+  assert(kids(f.id) === start && T.state.activeId === a, "undo keeps it too");
+  w.redo();
+  assert(T.state.activeId === a, "and redo");
+  w.undo();
+  drag(e, a, 200);
+  assert(T.state.nodes[e].parentId === a && T.state.activeId === e, "a new parent activates the moved filter");
+  w.undo();
+
+  section("tree-drag-levels p. Ctrl+Shift+arrows move filters from the keyboard");
+  const key = k => d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Arrow" + k, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+  T.state.focusRegion = "tree";
+  select(q);
+  key("Up");
+  assert(kids(f.id) === [a, q, z, e].join() && T.state.activeId === q, "up");
+  key("Down"); key("Down");
+  assert(kids(f.id) === [a, z, e, q].join(), "down twice");
+  const steps = T.undoStack.length;
+  key("Down");
+  assert(kids(f.id) === [a, z, e, q].join() && T.undoStack.length === steps, "the last one stays, without an undo step");
+  key("Up"); key("Up"); key("Right");
+  assert(kids(a) === [b, q].join(), "right: into the filter above, as its last child");
+  key("Left");
+  assert(kids(f.id) === start.replace([z, q].join(), [q, z].join()) && kids(a) === b, "left: out again, right behind the old parent");
+  key("Left");
+  assert(T.state.nodes[q].parentId === f.id, "left at the top level does nothing");
+  key("Down");
+  select(z, z, q);
+  key("Up");
+  assert(kids(f.id) === [z, q, a, e].join(), "a selection moves as a block");
+  w.undo();
+  assert(kids(f.id) === start, "in one undo step");
+  select(b, b, q);
+  key("Up");
+  assert(kids(f.id) === start && /same level/.test(d.querySelector("#copyToast").textContent), "filters on different levels are refused with a hint");
+  w.toggleBookmark(f.entries[2].id);
+  const bm = f.children[0];
+  select(a);
+  key("Up"); key("Right");
+  assert(f.children[0] === bm && f.children[1] === a, "nothing goes above or into Bookmarks");
+  T.state.focusRegion = "entries";
+  select(q);
+  key("Up");
+  assert(f.children.slice(1).join() === start, "only while the tree has the focus");
 });
