@@ -253,7 +253,8 @@ deployments possible:
   `.txt` files works the same as one of logs), plus include-subfolders — subfolders then show up as collapsible
   folder rows in the tree (collapsed at first, expanded automatically to a
   file an auto-open rule opens). Closing a watched folder (or a ZIP) with its
-  ✕ closes the files opened from it, and a file deleted on disk disappears
+  ✕ closes the files opened from it (Undo or Ctrl+Z brings them back, filters
+  included), and a file deleted on disk disappears
   from the app; a folder that couldn't be listed shows the error in its dot's
   tooltip and is retried automatically. Folders are managed in Settings →
   Watched Folders (the gear on a folder opens it there): subfolders, filename
