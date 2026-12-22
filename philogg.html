@@ -6456,7 +6456,7 @@
     body.layout-phone .tree-swatch, body.layout-compact .tree-swatch{position:relative; width:18px; height:18px;}
     body.layout-phone .tree-swatch::before, body.layout-compact .tree-swatch::before{content:""; position:absolute; inset:-13px;}
     body.layout-phone .tree-swatch{pointer-events:none;}
-    body.layout-compact .tree-row:is(.active, :hover) .tree-mute, body.layout-compact .tree-row:is(.active, :hover) .tree-del,
+    body.layout-compact .tree-row:hover .tree-mute, body.layout-compact .tree-row:hover .tree-del,
     body.layout-compact .tree-row.active .tree-mute, body.layout-compact .tree-row.active .tree-del{opacity:1; width:44px; height:44px; margin-block:-4px; padding:0; align-items:center; justify-content:center;}
     body.layout-phone .tree-mute, body.layout-phone .tree-del{display:none;}
     /* Delete x on touch: an opened folder-watch/ZIP entry row (always shows
@@ -6492,12 +6492,12 @@
     body.layout-phone #exportDialog #exportFirstN{font-size:16px; width:64px;}
     body.layout-phone .link-dialog-card .pill-toggle::before{content:""; position:absolute; inset:-12px -6px;}
     body.layout-compact .tree-mute .icon{width:18px; height:18px;}
-    body.layout-compact #findInput, body.layout-compact #findCloseBtn, body.layout-compact #findAddFilterBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{box-sizing:border-box; height:40px;}
-    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{min-width:40px;}
-    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-nav-btn{width:40px; justify-content:center;}
+    body.layout-compact #findInput, body.layout-compact #findCloseBtn, body.layout-compact #findAddFilterBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{box-sizing:border-box; height:44px;}
+    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{min-width:44px;}
+    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-nav-btn{width:44px; padding:0; display:flex; align-items:center; justify-content:center;}
     body.layout-compact .facet-value:not(.facet-link-colhead){min-height:36px;}
-    /* The burst flag keeps its size; a 40px square around it takes the finger. */
-    body.layout-phone .minimap-burst::after, body.layout-compact .minimap-burst::after{content:""; position:absolute; left:50%; top:-12px; width:max(100%, 40px); height:40px; transform:translateX(-50%);}
+    /* The burst flag keeps its size; a 44px square around it takes the finger. */
+    body.layout-phone .minimap-burst::after, body.layout-compact .minimap-burst::after{content:""; position:absolute; left:50%; top:-14px; width:max(100%, 44px); height:44px; transform:translateX(-50%);}
     body.layout-phone #settingsDialog .settings-nav-item, body.layout-compact #settingsDialog .settings-nav-item{min-height:44px;}
     body.layout-phone #settingsDialog .settings-search{height:44px;}
     body.layout-compact #settingsDialog .settings-search{height:44px;}
@@ -6525,8 +6525,8 @@
     body.layout-compact.sidebar-toolbar-labels-inline .toolbar-icon-btn.sidebar-btn,
     body.layout-compact.view-toolbar-labels-inline .toolbar-icon-btn.row-action-btn.rect:not(.sidebar-btn),
     body.layout-compact.view-toolbar-labels-inline .toolbar-icon-btn:has(.tb-hit):not(.repeat-chevron){width:auto; min-width:44px;}
-    body.layout-compact:is(.filter-toolbar-labels-inline, .level-labels-inline) #viewBar{flex-wrap:wrap; overflow:visible; row-gap:6px;}
-    body.layout-compact:is(.filter-toolbar-labels-inline, .level-labels-inline) #viewBar .vb-group-row{flex-wrap:wrap;}
+    body.layout-compact.filter-toolbar-labels-inline #viewBar, body.layout-compact.level-labels-inline #viewBar{flex-wrap:wrap; overflow:visible; row-gap:6px;}
+    body.layout-compact.filter-toolbar-labels-inline #viewBar .vb-group-row, body.layout-compact.level-labels-inline #viewBar .vb-group-row{flex-wrap:wrap;}
     body.layout-compact.level-labels-inline #levelBar{flex-wrap:wrap; justify-content:flex-start;}
   }
 
@@ -26640,6 +26640,7 @@ function renderLinkView(node) {
   if (linkNodeId !== node.id) {
     linkNodeId = node.id;
     linkSelectedPairIndex = null;
+    dropLinkShownEntry();
     linkViewUnmatched = 0;
     linkViewSort = "time";
     linkViewMode = "tree";
@@ -26913,6 +26914,7 @@ window.addEventListener("resize", () => { renderLinkVisibleBlocks(); updateLinkN
 // what the row-action buttons ("Message"/"Extract", see singleMessageActionEntry) and
 // the minimap marker act on, so both follow it (backlog #129).
 function linkSelectionChanged() {
+  if (linkSelectedPairIndex == null) dropLinkShownEntry();
   applyLinkSelectionClasses();
   updateMinimapSelectionMarkers();
   updateRowActionButtons();
@@ -26924,6 +26926,18 @@ function applyLinkSelectionClasses() {
   if (block) block.classList.add("pair-selected");
 }
 
+// The entry selection showLinkPairEntry made goes away with the pair selection
+// it came from (deselect, relayout, another link node).
+let linkShownEntryId = null;
+function dropLinkShownEntry() {
+  const id = linkShownEntryId;
+  linkShownEntryId = null;
+  if (id === null || state.selectedId !== id) return;
+  state.selectedId = null;
+  updateSelectedRowClass(id);
+  updateDetailPanel();
+  updateRowActionButtons();
+}
 // Shows `entry` (of the pair at `index`) in the entry detail while the pair
 // stays the Link view's selection, without scrolling the list away or changing
 // the view. `openSheet` (a tap/click): on phone this opens the sheet, like
@@ -26932,6 +26946,7 @@ function showLinkPairEntry(index, entry, openSheet) {
   const heightWas = linkScroll.clientHeight;
   const previousId = applySelection(entry.id); // drops the pair selection, restored below
   linkSelectedPairIndex = index;
+  linkShownEntryId = entry.id;
   state.entriesView = "filter"; // Up/Down keep moving the pair selection
   if (openSheet && currentLayoutTier === "phone") {
     phoneSheetOpen = true;
@@ -30890,7 +30905,7 @@ function cardTextColumns(word) {
 // A word no browser breaks inside: letters, digits, _ . , : ; = plus brackets
 // and quotes at its ends. Anything else ("[0.06,0.73", "J-00028", "a?b") has
 // browser-specific break opportunities that a character count cannot predict.
-const CARD_SOLID_WORD = /^[(<\[{]*["']?[A-Za-z0-9_.,:;=]*[)\]}>!%"']*$/;
+const CARD_SOLID_WORD = /^[(<\[{]*["']?[A-Za-z0-9_.,:;=]*(\(\))?[)\]}>!%"']*$/;
 // True when greedy word wrap would have to move such a word to the next line:
 // the browser might break inside it instead and use one line less.
 function cardPartNeedsAnywhere(text, cols) {
@@ -38735,8 +38750,10 @@ function phoneSheetKeepSelectionVisible() {
 })();
 el("#btnFindPhone").addEventListener("click", ev => { ev.stopPropagation(); openFindBar(); });
 el("#detailClose").addEventListener("click", closePhoneSheet);
-el("#detailPrev").addEventListener("click", () => moveSelection(-1));
-el("#detailNext").addEventListener("click", () => moveSelection(1));
+// In the Link view prev / next step through the pairs (like Up / Down).
+const detailStep = delta => linkWrap.style.display !== "none" ? moveLinkSelection(delta) : moveSelection(delta);
+el("#detailPrev").addEventListener("click", () => detailStep(-1));
+el("#detailNext").addEventListener("click", () => detailStep(1));
 el("#tourBannerMore").addEventListener("click", ev => {
   ev.stopPropagation();
   const open = tourBannerEl.classList.toggle("expanded");

@@ -58,7 +58,7 @@ await withApp(async (w, d, T) => {
   const base = find("#findBar", false).map(r => r.css).join(" ");
   assert(/display:\s*flex/.test(base) && !/grid/.test(base), "base #findBar stays a single flex row");
   const coarseFind = rules.filter(r => r.coarse && /find/.test(r.sel));
-  assert(coarseFind.length > 0 && coarseFind.every(r => r.sel.split(",").every(s => /^body\.layout-phone\s/.test(s.trim()))), "coarse find-bar rules are phone-scoped");
+  assert(coarseFind.length > 0 && coarseFind.every(r => r.sel.split(",").every(s => /^body\.layout-(phone|compact)\s/.test(s.trim()))), "coarse find-bar rules are tier-scoped (desktop untouched; compact has 44px buttons)");
 
   section("find-bar-phone-layout e. The bar still opens and closes on phone");
   w.innerWidth = 375; w.dispatchEvent(new w.Event("resize"));

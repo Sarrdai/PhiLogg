@@ -26,7 +26,7 @@ await withApp(async (w, d, T) => {
   const bad = [];
   for (const r of coarse) {
     for (const sel of r.selectorText.split(",").map(x => x.trim())) {
-      if (!/^body\.layout-(phone|compact)\s/.test(sel)) bad.push(sel);
+      if (!/^body\.layout-(phone|compact)[\s.:]/.test(sel)) bad.push(sel); // further body classes (inline labels) are fine
     }
   }
   assert(bad.length === 0, "all coarse selectors scoped to a tier class, offenders: " + bad.slice(0, 5).join(" | "));
