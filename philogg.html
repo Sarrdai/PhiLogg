@@ -5174,7 +5174,7 @@
   .plot-checkbox-row label{cursor:pointer;}
   .plot-note{font-size:10.5px; color:var(--text-tertiary); line-height:1.5;}
   #plotChartArea{flex:1 1 auto; min-width:0; display:flex; align-items:stretch; justify-content:stretch; padding:14px; position:relative;}
-  #plotSvg{width:100%; height:100%; overflow:visible; touch-action:none; cursor:crosshair;}
+  #plotSvg{width:100%; height:100%; overflow:visible; touch-action:none; cursor:crosshair; user-select:none; -webkit-user-select:none;}
   #plotSvg.hidden{display:none;}
   #plotSvg.plot-over-mark{cursor:pointer;}
   #plotMarksCanvas{position:absolute; pointer-events:none;}
@@ -36042,8 +36042,9 @@ function showMinimapDragOverlay(xa, xb) {
   timelineMinimapDragLabel.textContent = nodeIsPlainText(state.activeId)
     ? formatTsFor(state.activeId, fromTs) + " → " + formatTsFor(state.activeId, toTs)
     : formatTime(fromTs) + " → " + formatTime(toTs) + " · " + formatMs(Math.max(0, toTs - fromTs));
-  timelineMinimapDragLabel.style.left = Math.min(minimapWidth - 4, Math.max(4, (lo + hi) / 2)).toFixed(1) + "px";
-  timelineMinimapDragLabel.classList.remove("hidden");
+  timelineMinimapDragLabel.classList.remove("hidden"); // before the measuring below
+  const labelW = timelineMinimapDragLabel.offsetWidth; // centred on the band, whole inside the strip
+  timelineMinimapDragLabel.style.left = Math.max(4, Math.min(minimapWidth - labelW - 4, (lo + hi - labelW) / 2)).toFixed(1) + "px";
   timelineMinimapTooltip.classList.add("hidden"); // hover tooltip would otherwise fight the label for the same space
 }
 function hideMinimapDragOverlay() {
