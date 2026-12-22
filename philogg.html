@@ -5180,6 +5180,21 @@
   #plotChartArea{flex:1 1 auto; min-width:0; display:flex; align-items:stretch; justify-content:stretch; padding:14px; position:relative;}
   #plotSvg{width:100%; height:100%; overflow:visible; touch-action:none; cursor:crosshair; user-select:none; -webkit-user-select:none;}
   #plotSvg.hidden{display:none;}
+  /* "Split series by" legend: HTML buttons above the chart (one per series) */
+  #plotChartArea.has-split-legend{flex-direction:column;}
+  #plotChartArea.has-split-legend #plotSvg{flex:1 1 0; min-height:0; height:auto;}
+  #plotSplitLegend{display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; margin-bottom:6px;}
+  #plotSplitLegend.hidden{display:none;}
+  .plot-legend-item{
+    display:inline-flex; align-items:center; gap:5px; max-width:260px; padding:2px 6px; border:1px solid transparent;
+    border-radius:4px; background:none; color:var(--text-secondary); font-family:var(--font-mono); font-size:11px; cursor:pointer;
+  }
+  .plot-legend-item:hover{background:var(--accent-soft);}
+  .plot-legend-item[aria-pressed="false"]{opacity:.45;}
+  .plot-legend-item[aria-pressed="false"] .plot-legend-text{text-decoration:line-through;}
+  .plot-legend-swatch{width:8px; height:8px; border-radius:2px; flex:0 0 auto;}
+  .plot-legend-text{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .plot-legend-note{font-size:10.5px; color:var(--text-tertiary); padding:0 4px;}
   #plotSvg.plot-over-mark{cursor:pointer;}
   #plotMarksCanvas{position:absolute; pointer-events:none;}
   #plotMarksCanvas.hidden{display:none;}
@@ -7400,6 +7415,7 @@
           <div id="plotBody">
             <div id="plotControls"></div>
             <div id="plotChartArea">
+              <div id="plotSplitLegend" class="hidden" role="group" aria-label="Plot series"></div>
               <svg id="plotSvg" xmlns="http://www.w3.org/2000/svg"></svg>
               <canvas id="plotMarksCanvas" class="hidden"></canvas>
               <canvas id="plot3dCanvas" class="hidden"></canvas>
@@ -19729,7 +19745,12 @@ function remapColumnSettings(node, map, tally) {
   // plotConfig is edited in place: the global `plotConfig` reference may point at this very object.
   const c = node.plotConfig;
   if (c) {
-    ["xCol", "zCol", "colorCol", "arrayCol"].forEach(k => { if (c[k] != null) c[k] = one(c[k]); });
+    ["xCol", "zCol", "colorCol", "arrayCol", "splitCol"].forEach(k => { if (c[k] != null) c[k] = one(c[k]); });
+    // splitHidden keys are "<Y column>:<value>" (plotSplitKey)
+    if (Array.isArray(c.splitHidden)) c.splitHidden = c.splitHidden.map(key => {
+      const at = key.indexOf(":"), to = one(Number(key.slice(0, at)));
+      return to == null ? null : to + key.slice(at);
+    }).filter(v => v != null);
     ["yCols", "yColsMulti", "multiCols"].forEach(k => { if (Array.isArray(c[k])) c[k] = list(c[k]); });
   }
 }
@@ -21927,6 +21948,7 @@ const plotControls = el("#plotControls");
 const plotChartArea = el("#plotChartArea");
 const plotSvg = el("#plotSvg");
 const plotMarksCanvas = el("#plotMarksCanvas");
+const plotSplitLegend = el("#plotSplitLegend");
 const plot3dCanvas = el("#plot3dCanvas");
 const tableToolbar = el("#tableToolbar");
 const plot2dToolsGroup = el("#plot2dToolsGroup");
@@ -26482,14 +26504,16 @@ function plotRolesOf(ci) {
   if (t === "scatter" || t === "3d" ? c.yCols[0] === ci : c.yCols.includes(ci)) r.push("Y");
   if (t === "3d" && c.zCol === ci) r.push("Z");
   if ((t === "scatter" || t === "3d") && c.colorCol === ci) r.push("C");
+  const split = plotSplitColumn();
+  if (split && split.colIndex === ci) r.push("S");
   return r;
 }
 function fillRoleBadges(chip) {
   const ci = +chip.dataset.col;
   let box = chip.querySelector(".pattern-chip-roles");
-  if (!plotChipIsPlottable(ci)) { if (box) box.remove(); return; }
-  if (!box) { box = document.createElement("span"); box.className = "pattern-chip-roles"; chip.appendChild(box); }
   const roles = plotRolesOf(ci);
+  if (!plotChipIsPlottable(ci) && !roles.includes("S")) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("span"); box.className = "pattern-chip-roles"; chip.appendChild(box); }
   const color = columnColor(ci);
   box.innerHTML = roles.length
     ? roles.map(r => '<span class="pattern-role" style="background:' + color + '">' + r + "</span>").join("")
@@ -26508,6 +26532,7 @@ function setPlotColumnRole(role, ci) {
     c.yCols = single ? [ci].concat(c.yCols.filter(v => v !== ci)) : (c.yCols.includes(ci) ? c.yCols.filter(v => v !== ci) : c.yCols.concat(ci));
   }
   else if (role === "z") c.zCol = ci;
+  else if (role === "split") { c.splitCol = c.splitCol === ci ? null : ci; c.splitHidden = []; }
   else if (role === "color") c.colorCol = c.colorCol === ci ? null : ci;
   else if (role === "nocolor") c.colorCol = null;
   else if (role === "cols") {
@@ -26520,6 +26545,7 @@ function setPlotColumnRole(role, ci) {
     if (c.colorCol === ci) c.colorCol = null;
     if (c.multiCols.includes(ci)) { c.multiCols = c.multiCols.filter(v => v !== ci); plotParallelBrushes.delete(ci); }
   }
+  if (role === "x" || role === "y" || role === "z") c.axesChosen = true;
   plotZoom = null;
   renderPlotControls();
   renderPlotChart();
@@ -26554,12 +26580,16 @@ function plotRoleMenuItems(ci) {
     const removable = roles.some(r => r === "C") || roles.some(r => /^\d+$/.test(r)) || (roles.includes("Y") && !(t === "scatter" || t === "3d") && !valueChart);
     items.push({ t: "Not plotted", dis: !removable, note: !removable && roles.length ? "pick another column" : "", fn: () => setPlotColumnRole("none", ci) });
   }
+  if (PLOT_SPLIT_TYPES.has(t) && isSplitColumn(ec)) {
+    const on = roles.includes("S");
+    items.push({ t: on ? "Stop splitting" : "Split by " + ec.name, kb: "S", on, fn: () => setPlotColumnRole("split", ci) });
+  }
   if (ci >= 0 && lastPatternViewArgs && lastPatternViewArgs[2] && lastPatternViewArgs[2].onToggle) {
     const col = lastPatternViewArgs[1][ci];
     if (items.length) items.push({ sep: true });
     items.push({ t: col && col.ignored ? "Include column" : "Ignore column", fn: () => lastPatternViewArgs[2].onToggle(ci) });
     // A word/text column: "Keep only <value of the selected row>" turns its placeholder into that literal
-    // (the small step towards FEATURE_BACKLOG #127, a real split by value).
+    // ("Split by" above draws every value instead).
     const keep = lastPatternViewArgs[2].onKeepOnly;
     if (keep && col && (col.type === "word" || col.type === "text") && !col.ignored) {
       const selRow = state.selectedId != null ? extractRowsData.find(r => r.entry && r.entry.id === state.selectedId) : null;
@@ -27316,7 +27346,7 @@ function defaultPlotConfig() {
   // Y series and so truncate yCols down to it, see the plot-type-btn click
   // handler below — doesn't lose the rest of it; switching back to Line/Bar
   // restores yCols from here instead of staying stuck on the single column.
-  return { type: "line", xCol: null, yCols: [], yColsMulti: [], zCol: null, colorCol: null, colorMap: "default", xMin: "", xMax: "", yMin: "", yMax: "", zMin: "", zMax: "", normalize: false, axisEqual: false, axisEqual3d: "off", yColsInit: false, arrayCol: null, profileRow: -1, arraySource: "array", multiCols: [], multiColsInit: false };
+  return { type: "line", xCol: null, yCols: [], yColsMulti: [], zCol: null, colorCol: null, colorMap: "default", xMin: "", xMax: "", yMin: "", yMax: "", zMin: "", zMax: "", normalize: false, axisEqual: false, axisEqual3d: "off", yColsInit: false, arrayCol: null, profileRow: -1, arraySource: "array", multiCols: [], multiColsInit: false, splitCol: null, splitHidden: [], axesChosen: false };
 }
 const PLOT_CHART_TYPES = new Set(["line", "bar", "scatter", "3d", "heatmap", "profile", "radar", "parallel"]);
 const PLOT_AXIS_EQUAL_3D_MODES = new Set(["off", "all", "xy", "xz", "yz"]);
@@ -27346,6 +27376,9 @@ function sanitizePlotConfig(raw) {
   if (raw.arraySource === "array" || raw.arraySource === "columns") cfg.arraySource = raw.arraySource;
   if (Array.isArray(raw.multiCols)) cfg.multiCols = [...new Set(raw.multiCols.filter(Number.isInteger))];
   if (typeof raw.multiColsInit === "boolean") cfg.multiColsInit = raw.multiColsInit;
+  if (Number.isInteger(raw.splitCol)) cfg.splitCol = raw.splitCol;
+  if (Array.isArray(raw.splitHidden)) cfg.splitHidden = raw.splitHidden.filter(v => typeof v === "string");
+  if (typeof raw.axesChosen === "boolean") cfg.axesChosen = raw.axesChosen;
   return cfg;
 }
 // The full plot definition (chart type, axes, color-by, axis-equal,
@@ -27483,6 +27516,90 @@ function parseValueForPlot(raw, type) {
   return NaN;
 }
 function isPlottableType(type) { return type === "float" || type === "int" || type === "hex" || type === "time"; }
+
+/* ---------- "Split series by" ----------
+   Line/Bar/Scatter can draw one series per distinct value of a word/text
+   column (plotConfig.splitCol). The legend (#plotSplitLegend, HTML buttons)
+   hides single series: plotConfig.splitHidden holds their plotSplitKey. */
+const PLOT_SPLIT_TYPES = new Set(["line", "bar", "scatter"]);
+const PLOT_SPLIT_MAX_SERIES = 12;
+// The series colours: the column palette, extended so that all 12 series differ.
+const PLOT_SPLIT_PALETTE = ["#4fc7c3", "#c792ea", "#e8a94a", "#6fa8ff", "#f0708a", "#8bd17c",
+  "#e0553d", "#b5b83a", "#8a6fe0", "#b9835a", "#2f9e6e", "#8d99ae"];
+function isSplitColumn(c) { return !!c && (c.type === "word" || c.type === "text"); }
+// The column the current chart is split by, or null (none chosen, not a
+// Line/Bar/Scatter, or the stored column is gone / no longer a word/text one).
+function plotSplitColumn() {
+  if (plotConfig.splitCol == null || !PLOT_SPLIT_TYPES.has(plotConfig.type)) return null;
+  const c = findExtractColumn(plotConfig.splitCol);
+  return isSplitColumn(c) ? c : null;
+}
+function plotSplitKey(yCol, value) { return yCol + ":" + value; }
+// The values of column ci to draw, in order of first appearance: at most
+// `max`, the most frequent ones; `omitted` counts the others.
+function plotSplitValues(ci, max) {
+  const counts = new Map(); // insertion order = first appearance
+  for (const row of extractRowsData) {
+    const v = String(row.values[ci] == null ? "" : row.values[ci]);
+    counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  let values = [...counts.keys()];
+  if (values.length > max) {
+    const top = new Set(values.slice().sort((a, b) => counts.get(b) - counts.get(a)).slice(0, max));
+    values = values.filter(v => top.has(v));
+  }
+  return { values, omitted: counts.size - values.length };
+}
+// Shows/updates the split legend (null hides it). The buttons are only
+// rebuilt when the series change, so keyboard focus survives a toggle.
+let plotSplitLegendKey = null;
+function renderPlotSplitLegend(series, omitted) {
+  const box = plotSplitLegend;
+  box.classList.toggle("hidden", !series);
+  plotChartArea.classList.toggle("has-split-legend", !!series);
+  if (!series) { box.innerHTML = ""; plotSplitLegendKey = null; return; }
+  const key = JSON.stringify([series.map(s => [s.key, s.name, s.color]), omitted]);
+  if (key !== plotSplitLegendKey) {
+    plotSplitLegendKey = key;
+    box.innerHTML = series.map(s =>
+      '<button type="button" class="plot-legend-item" data-key="' + escapeHtml(s.key) + '" title="' + escapeHtml(s.name) + '">' +
+      '<span class="plot-legend-swatch" style="background:' + s.color + '"></span><span class="plot-legend-text">' + escapeHtml(s.name) + "</span></button>"
+    ).join("") + (omitted ? '<span class="plot-legend-note">+ ' + formatCount(omitted) + " more value" + (omitted === 1 ? "" : "s") + ", not shown</span>" : "");
+  }
+  box.querySelectorAll(".plot-legend-item").forEach((b, i) => b.setAttribute("aria-pressed", series[i].hidden ? "false" : "true"));
+}
+// The same legend painted onto the PNG export (the SVG does not contain it):
+// returns its height; draws only when `draw`.
+function paintPlotSplitLegend(ctx, width, draw) {
+  const items = [...plotSplitLegend.children];
+  if (!items.length) return 0;
+  const css = getComputedStyle(plotSplitLegend.firstElementChild);
+  ctx.font = css.fontSize + " " + css.fontFamily;
+  ctx.textBaseline = "middle";
+  const ROW = 18, PAD = 14;
+  let x = PAD, y = PAD;
+  items.forEach(it => {
+    const button = it.classList.contains("plot-legend-item");
+    const text = it.textContent;
+    const w = ctx.measureText(text).width + (button ? 13 : 0);
+    if (x > PAD && x + w > width - PAD) { x = PAD; y += ROW; }
+    if (draw) {
+      const off = it.getAttribute("aria-pressed") === "false";
+      ctx.globalAlpha = off ? 0.45 : 1;
+      if (button) {
+        ctx.fillStyle = it.querySelector(".plot-legend-swatch").style.backgroundColor;
+        ctx.fillRect(x, y + ROW / 2 - 4, 8, 8);
+      }
+      ctx.fillStyle = css.color;
+      const tx = x + (button ? 13 : 0);
+      ctx.fillText(text, tx, y + ROW / 2);
+      if (off) ctx.fillRect(tx, y + ROW / 2, w - 13, 1);
+      ctx.globalAlpha = 1;
+    }
+    x += w + 14;
+  });
+  return y + ROW;
+}
 
 // --- Color scale for the optional 3rd ("color by value") scatter/3D dimension ---
 // PLOT_COLOR_MAP_DEFAULT stays the pre-existing blue->yellow->red scale (the
@@ -27658,6 +27775,13 @@ function selectPlotEntry(entry) {
   updateSelectedRowClass(previousId); // also refreshes the plot's ring/highlight, see refreshPlotSelection
   updateDetailPanel();
 }
+el("#plotSplitLegend").addEventListener("click", ev => {
+  const b = ev.target.closest(".plot-legend-item");
+  if (!b) return;
+  const key = b.dataset.key, hidden = plotConfig.splitHidden;
+  plotConfig.splitHidden = hidden.includes(key) ? hidden.filter(k => k !== key) : hidden.concat(key);
+  renderPlotChart();
+});
 plotSvg.addEventListener("click", ev => {
   if (plotDragSuppressClick) { plotDragSuppressClick = false; return; }
   const entry = plotMarkEntry(ev);
@@ -27977,7 +28101,8 @@ function composePlotExport(ctx, width, height) {
   ctx.restore();
   return true;
 }
-function svgToPngDataUrl(svgEl, width, height, bgColor, compose) {
+// `header`: { height, paint(ctx) } drawn in a band above the SVG (the split legend).
+function svgToPngDataUrl(svgEl, width, height, bgColor, compose, header) {
   return new Promise((resolve, reject) => {
     const clone = svgEl.cloneNode(true);
     clone.setAttribute("width", width);
@@ -27990,11 +28115,13 @@ function svgToPngDataUrl(svgEl, width, height, bgColor, compose) {
     img.onload = () => {
       const scale = window.devicePixelRatio || 1;
       const canvas = document.createElement("canvas");
-      canvas.width = width * scale; canvas.height = height * scale;
+      const top = header ? header.height : 0;
+      canvas.width = width * scale; canvas.height = (height + top) * scale;
       const ctx = canvas.getContext("2d");
       ctx.scale(scale, scale);
       ctx.fillStyle = bgColor;
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(0, 0, width, height + top);
+      if (header) { header.paint(ctx); ctx.translate(0, top); }
       ctx.drawImage(img, 0, 0, width, height);
       if (compose) compose(ctx, width, height);
       URL.revokeObjectURL(url);
@@ -28026,7 +28153,14 @@ async function exportPlotImage() {
       dataUrl = canvas.toDataURL("image/png");
     } else {
       const rect = plotChartArea.getBoundingClientRect();
-      dataUrl = await svgToPngDataUrl(plotSvg, Math.round(rect.width), Math.round(rect.height), bg, composePlotExport);
+      const width = Math.round(rect.width);
+      let height = Math.round(rect.height), header = null;
+      if (!plotSplitLegend.classList.contains("hidden")) {
+        height -= Math.round(plotSplitLegend.getBoundingClientRect().height);
+        const measure = document.createElement("canvas").getContext("2d");
+        header = { height: paintPlotSplitLegend(measure, width, false), paint: ctx => paintPlotSplitLegend(ctx, width, true) };
+      }
+      dataUrl = await svgToPngDataUrl(plotSvg, width, height, bg, composePlotExport, header);
     }
   } catch (e) {
     showCopyToast("Could not save the plot image.");
@@ -28057,6 +28191,16 @@ function getPlotViewportEntries() {
   // Checking X alone previously counted such off-screen points as "visible."
   const yTypes = plotConfig.yCols.map(yCol => findExtractColumn(yCol).type);
   const out = [];
+  if (plotLastRender.split) {
+    // Split series: only what is drawn counts (hidden and left-out values do not).
+    const rows = new Set();
+    for (const p of visiblePlotPoints()) {
+      const x = isBarChart ? p.rowIndex + 0.5 : p.x;
+      if (x >= xDomainMin - 1e-9 && x <= xDomainMax + 1e-9 && p.y >= yDomainMin - 1e-9 && p.y <= yDomainMax + 1e-9) rows.add(p.rowIndex);
+    }
+    extractRowsData.forEach((row, r) => { if (rows.has(r) && row.entry) out.push(row.entry); });
+    return out;
+  }
   extractRowsData.forEach((row, r) => {
     // Bar's X is categorical row-index space (see renderPlotChart) — each
     // row occupies the pixel slot [r, r+1), so its center is what a visible
@@ -28234,6 +28378,10 @@ function plotHandleHoverMove(ev) {
   if (!row) { plotTooltip.classList.add("hidden"); return; }
   let html = plotTooltipColumnLine(hit.xCol, row) + "<br>" + plotTooltipColumnLine(hit.yCol, row, hit.seriesName);
   if (hit.colorCol != null) html += "<br>" + plotTooltipColumnLine(hit.colorCol, row);
+  if (hit.splitCol != null) {
+    const col = findExtractColumn(hit.splitCol);
+    html += "<br>" + escapeHtml(col.name) + ": <b>" + escapeHtml(String(row.values[hit.splitCol] || "(empty)")) + "</b>";
+  }
   plotTooltip.innerHTML = html;
   plotTooltip.classList.remove("hidden"); // needs to be visible (not display:none) before offsetWidth/Height below can measure it
   positionPlotTooltip(plotChartAreaPointFromEvent(ev));
@@ -28962,6 +29110,11 @@ function renderPlotControls() {
     '</select></div>';
 
   const arrayChart = isValueChartType(plotConfig.type);
+  const split = plotSplitColumn();
+  const splitColumns = PLOT_SPLIT_TYPES.has(plotConfig.type) ? extractColumns.filter(isSplitColumn) : [];
+  const splitField = !splitColumns.length ? "" :
+    '<div class="plot-field"><label>Split series by</label><select id="plotSplitSelect"><option value="">None</option>' +
+    splitColumns.map(c => '<option value="' + c.colIndex + '">' + escapeHtml(c.name) + " (" + c.type + ")</option>").join("") + "</select></div>";
   let html = '<div class="plot-field"><label>Chart type</label><div class="plot-type-row" id="plotTypeRow">';
   html += ['line', 'bar', 'scatter', '3d', 'heatmap', 'profile', 'radar', 'parallel'].map(t =>
     '<div class="plot-type-btn' + (plotConfig.type === t ? ' active' : '') + '" data-type="' + t + '">' + plotTypeIcon(t) +
@@ -29005,15 +29158,19 @@ function renderPlotControls() {
 
   if (plotConfig.type === "scatter") {
     html += '<div class="plot-field"><label>Y axis</label><select id="plotYSelectSingle">' + colOptions + '</select></div>';
-    html += '<div class="plot-field"><label>Color by (optional)</label><select id="plotColorSelect"><option value="">None</option>' + colOptions + '</select></div>';
-    html += colorMapField;
+    html += splitField;
+    html += '<div class="plot-field"><label>Color by (optional)</label><select id="plotColorSelect"' +
+      (split ? ' disabled title="Off while the series are split: each series has its own color"' : "") +
+      '><option value="">None</option>' + colOptions + '</select></div>';
+    if (!split) html += colorMapField;
   } else if (plotConfig.type !== "3d" && !arrayChart) {
     html += '<div class="plot-field"><label>Y axis (select one or more)</label><div class="plot-y-list" id="plotYList">' +
       plottable.filter(c => c.index !== plotConfig.xCol).map((c, i) =>
         '<label class="plot-y-item"><input type="checkbox" data-col="' + c.index + '"' + (plotConfig.yCols.includes(c.index) ? " checked" : "") + '>' +
         '<span class="plot-y-swatch" style="background:' + columnColor(c.index) + '"></span>' + escapeHtml(c.name) + (c.unit ? ' <span class="plot-y-unit">' + escapeHtml(c.unit) + '</span>' : '') + '</label>'
       ).join("") + '</div></div>';
-    if (plottable.length > 2) {
+    html += splitField;
+    if (plottable.length > 2 || split) {
       html += '<div class="plot-checkbox-row"><button type="button" role="switch" aria-checked="' + (plotConfig.normalize ? "true" : "false") + '" class="pill-toggle" id="plotNormalize"></button><label for="plotNormalize">Normalize each series (0\u20131)</label></div>';
     }
   }
@@ -29053,7 +29210,7 @@ function renderPlotControls() {
   // The selected values (select .value / checkbox state) are set after the
   // markup below, so they belong in the cache key too — a role chip or axis
   // menu changes plotConfig without rebuilding anything else.
-  const controlsKey = html + "\0" + JSON.stringify([plotConfig.xCol, plotConfig.yCols, plotConfig.zCol, plotConfig.colorCol, plotConfig.multiCols, plotConfig.arraySource, plotConfig.arrayCol]);
+  const controlsKey = html + "\0" + JSON.stringify([plotConfig.xCol, plotConfig.yCols, plotConfig.zCol, plotConfig.colorCol, plotConfig.multiCols, plotConfig.arraySource, plotConfig.arrayCol, plotConfig.splitCol]);
   if (controlsKey === lastPlotControlsHtml) return;
   lastPlotControlsHtml = controlsKey;
   plotControls.innerHTML = html;
@@ -29061,6 +29218,7 @@ function renderPlotControls() {
   plotControls.querySelectorAll(".plot-type-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const wasSingleYType = plotConfig.type === "scatter" || plotConfig.type === "3d";
+      const was3d = plotConfig.type === "3d";
       plotConfig.type = btn.dataset.type;
       const isSingleYType = plotConfig.type === "scatter" || plotConfig.type === "3d";
       if (isSingleYType && !wasSingleYType && plotConfig.yCols.length) {
@@ -29073,6 +29231,19 @@ function renderPlotControls() {
       } else if (!isSingleYType && wasSingleYType && plotConfig.yColsMulti.length) {
         plotConfig.yCols = plotConfig.yColsMulti.slice();
       }
+      // 3D without a chosen axis: the first three numeric pattern columns as
+      // X/Y/Z (a position). Leaving 3D again drops that X, so the other
+      // charts get their time default back.
+      if (plotConfig.type === "3d" && !plotConfig.axesChosen) {
+        const own = plottable.filter(c => c.index !== INDEX_COL && c.index !== ELAPSED_COL && c.index !== DT_COL);
+        if (own.length >= 3) {
+          plotConfig.xCol = own[0].index;
+          plotConfig.yCols = [own[1].index];
+          plotConfig.zCol = own[2].index;
+        }
+      } else if (was3d && plotConfig.type !== "3d" && !plotConfig.axesChosen) {
+        plotConfig.xCol = null;
+      }
       // A heatmap's X is a time axis first of all — the Index default
       // every other chart starts from is swapped for t(ms) on the way in.
       if (plotConfig.type === "heatmap" && plotConfig.xCol === INDEX_COL && findExtractColumn(ELAPSED_COL)) plotConfig.xCol = ELAPSED_COL;
@@ -29084,21 +29255,32 @@ function renderPlotControls() {
   });
   if (arrayChart) { wireValueChartControls(); return; }
   el("#plotXSelect").value = plotConfig.xCol;
-  el("#plotXSelect").addEventListener("change", ev => { plotConfig.xCol = +ev.target.value; plotZoom = null; renderPlotControls(); renderPlotChart(); });
+  el("#plotXSelect").addEventListener("change", ev => { plotConfig.xCol = +ev.target.value; plotConfig.axesChosen = true; plotZoom = null; renderPlotControls(); renderPlotChart(); });
+  const splitSel = el("#plotSplitSelect");
+  if (splitSel) {
+    splitSel.value = split ? split.colIndex : "";
+    splitSel.addEventListener("change", ev => {
+      plotConfig.splitCol = ev.target.value === "" ? null : +ev.target.value;
+      plotConfig.splitHidden = [];
+      plotZoom = null;
+      renderPlotControls();
+      renderPlotChart();
+    });
+  }
 
   if (plotConfig.type === "scatter" || plotConfig.type === "3d") {
     el("#plotYSelectSingle").value = plotConfig.yCols[0];
-    el("#plotYSelectSingle").addEventListener("change", ev => { plotConfig.yCols = [+ev.target.value]; plotZoom = null; renderPlotChart(); });
+    el("#plotYSelectSingle").addEventListener("change", ev => { plotConfig.yCols = [+ev.target.value]; plotConfig.axesChosen = true; plotZoom = null; renderPlotChart(); });
     el("#plotColorSelect").value = plotConfig.colorCol == null ? "" : plotConfig.colorCol;
     el("#plotColorSelect").addEventListener("change", ev => { plotConfig.colorCol = ev.target.value === "" ? null : +ev.target.value; renderPlotControls(); renderPlotChart(); });
-    if (plotConfig.colorCol != null) {
+    if (plotConfig.colorCol != null && !split) {
       el("#plotColorMapSelect").value = plotConfig.colorMap;
       el("#plotColorMapSelect").addEventListener("change", ev => { plotConfig.colorMap = ev.target.value; renderPlotChart(); });
     }
   }
   if (plotConfig.type === "3d") {
     el("#plotZSelect").value = plotConfig.zCol;
-    el("#plotZSelect").addEventListener("change", ev => { plotConfig.zCol = +ev.target.value; renderPlotChart(); });
+    el("#plotZSelect").addEventListener("change", ev => { plotConfig.zCol = +ev.target.value; plotConfig.axesChosen = true; renderPlotChart(); });
     el("#plotAxisEqual3d").value = plotConfig.axisEqual3d;
     el("#plotAxisEqual3d").addEventListener("change", ev => { plotConfig.axisEqual3d = ev.target.value; renderPlotChart(); });
     el("#plot3dResetBtn").addEventListener("click", () => { resetPlot3dView(); renderPlotChart(); });
@@ -29108,6 +29290,7 @@ function renderPlotControls() {
         const col = +cb.dataset.col;
         if (cb.checked) { if (!plotConfig.yCols.includes(col)) plotConfig.yCols.push(col); }
         else { plotConfig.yCols = plotConfig.yCols.filter(c => c !== col); }
+        plotConfig.axesChosen = true;
         plotZoom = null;
         renderPlotControls();
         renderPlotChart();
@@ -29332,6 +29515,7 @@ function renderPlotChart() {
   if (plotRedrawRaf) { cancelAnimationFrame(plotRedrawRaf); plotRedrawRaf = 0; }
   refreshPlotRoleBadges();
   clearPlotMarks();
+  if (!plotSplitColumn()) renderPlotSplitLegend(null);
   if (isValueChartType(plotConfig.type)) {
     plotSvg.classList.remove("hidden");
     plot3dCanvas.classList.add("hidden");
@@ -29362,6 +29546,7 @@ function renderPlotChart() {
   const assertNode = state.nodes[extractNodeId];
   const plottable = extractColumns.map(c => ({ ...c, index: c.colIndex })).filter(c => isPlottableType(c.type));
   if (plottable.length === 0 || plotConfig.xCol == null || plotConfig.yCols.length === 0) {
+    renderPlotSplitLegend(null);
     plotSvg.innerHTML = '<text class="plot-empty-label" x="16" y="24">Select an X and at least one Y column to plot.</text>';
     plotLastRender = null;
     plotLastSeries = null;
@@ -29373,43 +29558,80 @@ function renderPlotChart() {
     return;
   }
 
+  const split = plotSplitColumn();
+  const hasColorScale = plotConfig.type === "scatter" && plotConfig.colorCol != null && !split;
+  const xType = findExtractColumn(plotConfig.xCol).type;
+
+  // One point of one series, or null when x or y is not a number.
+  const makePoint = (row, r, x, yCol, yType) => {
+    const y = parseValueForPlot(row.values[yCol], yType);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    let colorVal = null;
+    if (hasColorScale) {
+      const cv = parseValueForPlot(row.values[plotConfig.colorCol], findExtractColumn(plotConfig.colorCol).type);
+      if (Number.isFinite(cv)) colorVal = cv;
+    }
+    // A point is flagged if EITHER axis's own column has a violated
+    // assertion — e.g. a scatter plot of "reading" vs "timestamp" should
+    // still flag a bad reading even though the violation lives on Y, not X.
+    const violated = !!assertNode && (
+      checkAssertion(assertNode, yCol, row.values[yCol], yType) === true ||
+      checkAssertion(assertNode, plotConfig.xCol, row.values[plotConfig.xCol], xType) === true
+    );
+    return { x, y, colorVal, rowIndex: r, violated };
+  };
+
+  // Build one series per selected Y column — split: per value and Y column —
+  // as [{x, y, colorVal, rowIndex}], NaNs dropped.
+  let series, omitted = 0;
+  if (split) {
+    const yCols = plotConfig.type === "scatter" ? plotConfig.yCols.slice(0, 1) : plotConfig.yCols;
+    const picked = plotSplitValues(split.colIndex, Math.max(1, Math.floor(PLOT_SPLIT_MAX_SERIES / yCols.length)));
+    omitted = picked.omitted;
+    const hidden = new Set(plotConfig.splitHidden);
+    series = [];
+    const byValue = new Map();
+    picked.values.forEach(v => {
+      byValue.set(v, yCols.map((yCol, slot) => {
+        const label = v === "" ? "(empty)" : v, key = plotSplitKey(yCol, v), name = findExtractColumn(yCol).name;
+        const s = { col: yCol, name, label: yCols.length > 1 ? label + " \u00b7 " + name : label, key, slot,
+          color: PLOT_SPLIT_PALETTE[series.length % PLOT_SPLIT_PALETTE.length], hidden: hidden.has(key), pts: [] };
+        series.push(s);
+        return s;
+      }));
+    });
+    const yTypes = yCols.map(yCol => findExtractColumn(yCol).type);
+    extractRowsData.forEach((row, r) => {
+      const own = byValue.get(String(row.values[split.colIndex] == null ? "" : row.values[split.colIndex]));
+      if (!own) return;
+      const x = parseValueForPlot(row.values[plotConfig.xCol], xType);
+      for (let i = 0; i < own.length; i++) {
+        const p = makePoint(row, r, x, yCols[i], yTypes[i]);
+        if (p) own[i].pts.push(p);
+      }
+    });
+  } else {
+    series = plotConfig.yCols.map(yCol => {
+      const yType = findExtractColumn(yCol).type;
+      const pts = [];
+      extractRowsData.forEach((row, r) => {
+        const p = makePoint(row, r, parseValueForPlot(row.values[plotConfig.xCol], xType), yCol, yType);
+        if (p) pts.push(p);
+      });
+      return { col: yCol, name: findExtractColumn(yCol).name, color: columnColor(yCol), pts };
+    });
+  }
+  // The legend takes its height from the chart, so it comes before measuring.
+  if (split) renderPlotSplitLegend(series.map(s => ({ key: s.key, name: s.label, color: s.color, hidden: s.hidden })), omitted);
+
   const W = Math.max(280, plotChartArea.clientWidth || 700);
-  const H = Math.max(200, plotChartArea.clientHeight || 380);
-  const hasColorScale = plotConfig.type === "scatter" && plotConfig.colorCol != null;
+  const H = Math.max(200, (plotChartArea.clientHeight || 380) - (split ? plotSplitLegend.offsetHeight + 6 : 0));
   const rightMargin = hasColorScale ? 88 : PLOT_MARGIN.right;
   const left = PLOT_MARGIN.left, top = PLOT_MARGIN.top;
   const plotW = W - left - rightMargin, plotH = H - top - PLOT_MARGIN.bottom;
   plotSvg.setAttribute("viewBox", "0 0 " + W + " " + H);
 
   if (plotW < 40 || plotH < 40) { plotSvg.innerHTML = ""; plotLastRender = null; plotLastSeries = null; plotHoverPoints = []; updatePlotZoomIndicator(); updatePlotFilterInfo(); return; }
-
-  const xType = findExtractColumn(plotConfig.xCol).type;
-
-  // Build one series per selected Y column: [{x, y, colorVal, rowIndex}], NaNs dropped.
-  let series = plotConfig.yCols.map(yCol => {
-    const yType = findExtractColumn(yCol).type;
-    const pts = [];
-    extractRowsData.forEach((row, r) => {
-      const x = parseValueForPlot(row.values[plotConfig.xCol], xType);
-      const y = parseValueForPlot(row.values[yCol], yType);
-      if (Number.isFinite(x) && Number.isFinite(y)) {
-        let colorVal = null;
-        if (hasColorScale) {
-          const cv = parseValueForPlot(row.values[plotConfig.colorCol], findExtractColumn(plotConfig.colorCol).type);
-          if (Number.isFinite(cv)) colorVal = cv;
-        }
-        // A point is flagged if EITHER axis's own column has a violated
-        // assertion — e.g. a scatter plot of "reading" vs "timestamp" should
-        // still flag a bad reading even though the violation lives on Y, not X.
-        const violated = !!assertNode && (
-          checkAssertion(assertNode, yCol, row.values[yCol], yType) === true ||
-          checkAssertion(assertNode, plotConfig.xCol, row.values[plotConfig.xCol], xType) === true
-        );
-        pts.push({ x, y, colorVal, rowIndex: r, violated });
-      }
-    });
-    return { col: yCol, name: findExtractColumn(yCol).name, color: columnColor(yCol), pts };
-  });
 
   if (plotConfig.type !== "scatter" && plotConfig.normalize && series.length > 1) {
     series = series.map(s => {
@@ -29434,6 +29656,8 @@ function renderPlotChart() {
 
   const allX = series.flatMap(s => s.pts.map(p => p.x));
   const allY = series.flatMap(s => s.pts.map(p => p.y));
+  // Domains come from every series; hidden ones are only not drawn, so the axes stay put.
+  const drawn = split ? series.filter(s => !s.hidden) : series;
   const isBarChart = plotConfig.type === "bar";
   const rowCount = extractRowsData.length;
 
@@ -29555,7 +29779,7 @@ function renderPlotChart() {
   // them all anyway.
   const xAxisLabel = plotXIsClock() && findExtractColumn(ELAPSED_COL).name === "t (ms)" ? "Time" : columnAxisLabel(findExtractColumn(plotConfig.xCol));
   parts.push('<text class="plot-axis-title plot-axis-clickable" data-axis="x" x="' + (left + plotW / 2) + '" y="' + (top + plotH + 34) + '" text-anchor="middle">' + escapeHtml(xAxisLabel) + "</text>");
-  if (series.length === 1) {
+  if (split ? series.every(s => s.col === series[0].col) : series.length === 1) {
     const yTitleX = 14, yTitleY = top + plotH / 2;
     parts.push('<text class="plot-axis-title plot-axis-clickable" data-axis="y" x="' + yTitleX + '" y="' + yTitleY + '" text-anchor="middle" transform="rotate(-90 ' + yTitleX + ' ' + yTitleY + ')">' + escapeHtml(columnAxisLabel(findExtractColumn(series[0].col))) + "</text>");
   }
@@ -29586,8 +29810,10 @@ function renderPlotChart() {
     if (p.violated && !rings.has(key)) rings.set(key, { kind: "ring", x: px, y: py, r: ringR, color: PLOT_ASSERT_COLOR, width: 1.6 });
   };
   let scatterColorMin = 0, scatterColorMax = 1; // set inside the scatter branch below, read afterward by its (unclipped) legend
+  // Tooltip extra of a split chart: the value's own line.
+  const splitCol = split ? split.colIndex : null;
   if (plotConfig.type === "line") {
-    series.forEach(s => {
+    drawn.forEach(s => {
       const n = s.pts.length;
       if (n === 0) return;
       const xs = new Float64Array(n), ys = new Float64Array(n);
@@ -29597,7 +29823,7 @@ function renderPlotChart() {
         const p = s.pts[i];
         const px = xPix(p.x), py = yPix(p.y);
         xs[i] = px; ys[i] = py;
-        plotHoverPoints.push({ kind: "point", px, py, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, seriesName: s.name, seriesColor: s.color });
+        plotHoverPoints.push({ kind: "point", px, py, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, splitCol, seriesName: s.name, seriesColor: s.color });
         if (!inCull(px, py)) continue;
         const key = cellKey(px, py);
         const op = cells.get(key);
@@ -29617,9 +29843,12 @@ function renderPlotChart() {
     // groupW from plotW/rowCount directly — that's what makes bar-chart X
     // zoom/pan (a subset of rows, wider) fall out for free.
     const groupW = xPix(1) - xPix(0);
-    const barW = (groupW * 0.7) / series.length;
+    // Split: a row belongs to one value only, so the slots are per Y column.
+    const slots = split ? new Set(series.map(s => s.col)).size : series.length;
+    const barW = (groupW * 0.7) / slots;
     const zeroY = yPix(0);
-    series.forEach((s, si) => {
+    drawn.forEach((s, i) => {
+      const si = split ? s.slot : i;
       // Bars of one series sharing a pixel column and width all contain the
       // zero line, so their union is one rect from the highest top to the
       // lowest bottom.
@@ -29631,7 +29860,7 @@ function renderPlotChart() {
         const h = zeroY - by;
         const w = Math.max(1, barW - 1);
         const top = Math.min(by, zeroY), bh = Math.abs(h);
-        plotHoverPoints.push({ kind: "bar", bx, by: top, bw: w, bh: bh || 1, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, seriesName: s.name, seriesColor: s.color });
+        plotHoverPoints.push({ kind: "bar", bx, by: top, bw: w, bh: bh || 1, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, splitCol, seriesName: s.name, seriesColor: s.color });
         if (bx + w < left - 2 || bx > left + plotW + 2) return;
         const key = (Math.round(bx) + 100) * 1000000 + Math.min(999999, Math.round(w));
         const op = bars.get(key);
@@ -29650,21 +29879,23 @@ function renderPlotChart() {
       for (const r of strokeOps) ops.push(r);
     });
   } else { // scatter
-    const s = series[0];
+    const list = split ? drawn : series.slice(0, 1);
     scatterColorMin = 0; scatterColorMax = 1;
     if (hasColorScale) {
-      const vals = s.pts.map(p => p.colorVal).filter(Number.isFinite);
+      const vals = series[0].pts.map(p => p.colorVal).filter(Number.isFinite);
       scatterColorMin = vals.length ? arrayMin(vals) : 0;
       scatterColorMax = vals.length ? arrayMax(vals) : 1;
     }
-    const cells = new Map(), rings = new Map();
-    s.pts.forEach(p => {
-      const px = xPix(p.x), py = yPix(p.y);
-      const fill = hasColorScale && p.colorVal != null ? plotColorScale((p.colorVal - scatterColorMin) / ((scatterColorMax - scatterColorMin) || 1), plotConfig.colorMap) : s.color;
-      addCircle(cells, rings, p, px, py, 4, 6.5, fill, 0.85);
-      plotHoverPoints.push({ kind: "point", px, py, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, colorCol: hasColorScale ? plotConfig.colorCol : null, seriesName: s.name, seriesColor: fill });
+    list.forEach(s => {
+      const cells = new Map(), rings = new Map();
+      s.pts.forEach(p => {
+        const px = xPix(p.x), py = yPix(p.y);
+        const fill = hasColorScale && p.colorVal != null ? plotColorScale((p.colorVal - scatterColorMin) / ((scatterColorMax - scatterColorMin) || 1), plotConfig.colorMap) : s.color;
+        addCircle(cells, rings, p, px, py, 4, 6.5, fill, 0.85);
+        plotHoverPoints.push({ kind: "point", px, py, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, splitCol, colorCol: hasColorScale ? plotConfig.colorCol : null, seriesName: s.name, seriesColor: fill });
+      });
+      for (const r of rings.values()) ops.push(r);
     });
-    for (const r of rings.values()) ops.push(r);
   }
   plotMarkOps = ops;
 
@@ -29682,7 +29913,7 @@ function renderPlotChart() {
   }
 
   // Legend for multi-series line/bar
-  if (plotConfig.type !== "scatter" && series.length > 1) {
+  if (!split && plotConfig.type !== "scatter" && series.length > 1) {
     let lx = left;
     series.forEach(s => {
       parts.push('<rect x="' + lx + '" y="2" width="8" height="8" fill="' + s.color + '"/>');
@@ -29699,11 +29930,11 @@ function renderPlotChart() {
   // most recent render's pixel<->data mapping from here instead of
   // recomputing the whole chart on every mouse event.
   plotLastRender = {
-    W, H, left, top, plotW, plotH, isBarChart,
+    W, H, left, top, plotW, plotH, isBarChart, split: !!split,
     xDomainMin, xDomainMax, yDomainMin, yDomainMax,
     xHomeDomainMin, xHomeDomainMax, yHomeDomainMin, yHomeDomainMax,
   };
-  plotLastSeries = series;
+  plotLastSeries = drawn;
   drawPlotMarksCanvas();
   updatePlotSelectionRing();
   updatePlotZoomIndicator();
@@ -60903,6 +61134,7 @@ function llmToolShowView(args) {
       if (ys.length) { cfg.yCols = cfg.type === "scatter" || cfg.type === "3d" ? [ys[0]] : ys; cfg.yColsMulti = ys; cfg.yColsInit = true; }
       const z = one("z", p.z);
       if (z !== undefined) cfg.zCol = z;
+      if (x !== undefined || ys.length || z !== undefined) cfg.axesChosen = true;
       if (p.color !== undefined) cfg.colorCol = p.color === null || p.color === "" || p.color === "none" ? null : one("color", p.color);
       const cols = list(p.columns).map(v => one("columns", v));
       if (cols.length) { cfg.multiCols = cols; cfg.multiColsInit = true; if (isArrayChartType(cfg.type) && p.array === undefined) cfg.arraySource = "columns"; }

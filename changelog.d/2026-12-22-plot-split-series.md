@@ -1,0 +1,3 @@
+- **feat: split plot series by a word column (2026-12-22, FEATURE_BACKLOG #127, person-requested)**
+  - Line, Bar and Scatter get "Split series by": one series per value of a word/text column (at most 12), with a legend that hides single series; also in the column chip menu ("Split by", badge S). Saved with the plot settings.
+  - 3D without chosen axes starts with the first three numeric columns as X/Y/Z.
