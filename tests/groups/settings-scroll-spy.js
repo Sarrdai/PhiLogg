@@ -14,6 +14,9 @@ if (groupSelected()) {
     assert(pick(3600) === "Shortcuts", "scrollTop 3600 (17px of Formats left at the top): Shortcuts, got " + pick(3600));
     assert(pick(3000) === "Formats", "scrollTop 3000: Formats, got " + pick(3000));
     assert(pick(0) === "Appearance", "top: Appearance, got " + pick(0));
+    const short = [{ id: "First", top: 0, height: 250 }, { id: "Last", top: 250, height: 200 }];
+    assert(w.settingsActiveSectionId(short, 0, 767, 767) === "First", "everything fits: the first section, not the last");
+    assert(w.settingsActiveSectionId([{ id: "First", top: 0, height: 200 }, { id: "Second", top: 200, height: 900 }], 0, 767, 1100) === "First", "at the top: the first section even if it is short");
     assert(pick(6872 - 767) === "License", "bottom: License, got " + pick(6872 - 767));
     assert(pick(1100) === "Behavior", "middle: Behavior, got " + pick(1100));
     for (let st = 0; st <= 6105; st += 50) assert(pick(st) !== "Ide", "hidden zero-height section never chosen at " + st);

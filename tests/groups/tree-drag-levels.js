@@ -168,3 +168,53 @@ await withApp(async (w, d, T) => {
   assert(touch(src, "touchend").defaultPrevented, "no click follows the drop");
   assert(T.state.nodes[text].parentId === level, "dropped into the filter under the finger");
 });
+
+await withApp(async (w, d, T) => {
+  const { row, chip, line, hover, drag, kids } = tdSetup(w, d, T);
+  const f = await w.addFile("a.log", makeLog(0, 12), () => {});
+  const a = w.createFilterNode(f.id, "text", "message").id, b = w.createFilterNode(a, "text", "entry").id;
+  const z = w.createFilterNode(f.id, "text", "z").id;
+  w.render();
+  const px = (el, side) => parseFloat(el.style[side]);
+
+  section("tree-drag-levels i. UI scale: line and chip stay at the pointer, one level stays one indent step");
+  hover(z, row(a), 10);
+  const at100 = { left: px(line, "left"), top: px(line, "top"), chip: px(chip, "left") };
+  w.endTreeDrag();
+  w.applyFontScale(150);
+  hover(z, row(a), 10);
+  const rowLeft = row(a).getBoundingClientRect().left;
+  assert(Math.abs(px(line, "top") - at100.top / 1.5) < 0.01, "line top in layout px, got " + line.style.top);
+  assert(Math.abs(px(line, "left") - (at100.left - rowLeft + rowLeft / 1.5)) < 0.01, "the indent is not divided, got " + line.style.left);
+  assert(Math.abs(px(chip, "left") - ((at100.chip - 14) / 1.5 + 14)) < 0.01, "chip beside the pointer, got " + chip.style.left);
+  w.endTreeDrag();
+  drag(b, b, 390, -27);
+  assert(kids(f.id) === [a, b, z].join(), "27 visual px = one level at 150%");
+  w.undo();
+  w.applyFontScale(100);
+
+  section("tree-drag-levels j. A file drawn deeper (ZIP/folder subfolder) shifts the line with its rows");
+  [f.id, a, b, z].forEach(id => { row(id).style.paddingLeft = (parseFloat(row(id).style.paddingLeft) + 36) + "px"; });
+  hover(z, row(a), 10);
+  assert(px(line, "left") === at100.left + 36, "two levels further right, got " + line.style.left);
+  w.endTreeDrag();
+
+  section("tree-drag-levels k. A move that changes nothing writes no row class");
+  hover(z, row(a), 200);
+  let writes = 0;
+  const seen = new w.MutationObserver(list => { writes += list.length; });
+  seen.observe(d.querySelector("#sidebarScroll"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+  w.updateTreeDrag();
+  writes += seen.takeRecords().length;
+  seen.disconnect();
+  assert(writes === 0 && row(a).classList.contains("drag-over") && row(z).classList.contains("dragging"), "marks kept, " + writes + " writes");
+  w.endTreeDrag();
+  assert(!d.querySelector(".drag-over, .dragging"), "and all gone at the end");
+
+  section("tree-drag-levels l. A watched-for filter (alert) with 0 matches is no warning");
+  const count = () => row(z).querySelector(".tree-count");
+  assert(count().classList.contains("zero"), "sanity: amber without an alert");
+  T.state.nodes[z].alert = true;
+  w.render();
+  assert(count().textContent === "0" && !count().classList.contains("zero"), "plain 0 with an alert");
+});

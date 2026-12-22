@@ -1,0 +1,5 @@
+- **fix: filter drag at other UI scales, Settings search jumps (2026-12-22, person-requested review)**
+  - Dragging a filter: the insertion line and chip sit at the pointer at every UI scale and at the right level for files in ZIP/folder subfolders; long trees no longer stutter.
+  - Settings: a feature's "Settings" button works during a search, "Activate" jumps to the revealed settings, short search results mark the right nav item, the theme editor switch is disabled on phone.
+  - A filter with "Alert on new matches" no longer shows its 0 as a warning.
+  - **Tests**: GROUP tree-drag-levels, settings-search, settings-features, settings-scroll-spy. Docs: docs/ui-and-views.md.

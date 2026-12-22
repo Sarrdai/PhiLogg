@@ -88,6 +88,14 @@ await withApp(async (w, d, T) => {
   fireClick(inactive(d, "themes").querySelector("button"), w);
   assert(w.localStorage.getItem("philogg-feature-themes") === "1", "Activate switches the feature on");
   assert(!inactive(d, "themes") && visibleIn(d, w, d.getElementById("customSyntaxSchemeListCard")), "the same search now shows them as normal rows");
+  assert(d.activeElement === d.getElementById("settingsCustomThemesTitle") || d.activeElement === d.getElementById("settingsSectionAppearance"), "focus moves to what Activate revealed, got #" + d.activeElement.id);
+  assert(d.querySelector(".settings-nav-item.active").dataset.navTarget === "settingsSectionAppearance", "and its nav item is active");
+
+  section("settings-search e2. 'Settings' of a feature works while a search hides its target");
+  search(d, w, "theme editor");
+  assert(!visibleIn(d, w, d.getElementById("settingsCustomThemesTitle")), "sanity: the target is no hit");
+  fireClick(d.querySelector('[data-feature-row="themes"] .settings-feature-open'), w);
+  assert(d.getElementById("settingsSearch").value === "" && visibleIn(d, w, d.getElementById("settingsCustomThemesTitle")), "the search is cleared and the target shown");
 });
 
 await withApp(async (w, d, T) => {

@@ -4410,6 +4410,8 @@
   .settings-inactive-head button{margin-left:auto;}
   .settings-inactive-row{padding:10px 18px; border-bottom:1px solid var(--hairline); opacity:.6;}
   .settings-inactive-row:last-child{border-bottom:none;}
+  /* Only a starting point for Tab after "Activate", not a control: no ring around a whole section. */
+  .settings-page-body [tabindex="-1"]:focus{outline:none;}
   .settings-page-main{flex:1 1 auto; display:flex; min-height:0;}
 
   /* Section nav — replaces the old single long scroll list with a quick-jump
@@ -24184,7 +24186,7 @@ function treeDropPlan(drag, target, clientX, clientY) {
   // Below its own parent an only child can also stay what it is, one level deeper.
   const minDepth = rows[b] ? Math.max(1, rows[b].d) : 1;
   const maxDepth = Math.max(minDepth, rows[a].d + (rows[a].id === node.parentId ? 1 : 0));
-  const depth = Math.min(maxDepth, Math.max(minDepth, drag.depth + Math.round((clientX - drag.x) / TREE_INDENT_STEP)));
+  const depth = Math.min(maxDepth, Math.max(minDepth, drag.depth + Math.round((clientX - drag.x) / (TREE_INDENT_STEP * treeDragZoom()))));
   let prevId = rows[a].id, d = rows[a].d;
   while (d > depth) { prevId = state.nodes[prevId].parentId; d--; }
   const parentId = d === depth ? state.nodes[prevId].parentId : prevId;
@@ -24203,12 +24205,27 @@ function treeDropPlan(drag, target, clientX, clientY) {
   return { rowEl, parentId, index, same, depth, lineAfter };
 }
 
+const TREE_DRAG_ROW_CLASSES = ["drag-over", "drag-parent", "drag-blocked", "drag-warn", "drag-cause", "dragging"];
+// Gives the sidebar rows exactly the classes in `want` (row -> [class]). Only differences are
+// written: this runs on every mouse move, and each class change costs a style recalculation.
+function setTreeDragClasses(want) {
+  sidebarScrollEl.querySelectorAll(TREE_DRAG_ROW_CLASSES.map(c => "." + c).join(", ")).forEach(r => {
+    if (!want.has(r)) r.classList.remove(...TREE_DRAG_ROW_CLASSES);
+  });
+  want.forEach((classes, r) => TREE_DRAG_ROW_CLASSES.forEach(c => {
+    if (r.classList.contains(c) !== classes.includes(c)) r.classList.toggle(c);
+  }));
+}
 function clearTreeDragClasses() {
-  sidebarScrollEl.querySelectorAll(".drag-over, .drag-parent, .drag-blocked, .drag-warn, .drag-cause, .dragging")
-    .forEach(r => r.classList.remove("drag-over", "drag-parent", "drag-blocked", "drag-warn", "drag-cause", "dragging"));
+  setTreeDragClasses(new Map());
   document.body.classList.remove("tree-dragging", "tree-drag-refused");
   treeDragLine.classList.add("hidden");
 }
+// Pointer coordinates and getBoundingClientRect are visual px; style lengths and
+// TREE_INDENT_STEP are layout px, which the UI scale (root zoom) multiplies by this.
+function treeDragZoom() { return fontScale / 100; }
+// The level a row is drawn at: a file in a ZIP's or folder's subfolder starts deeper than 0.
+function treeRowLevel(row) { return Math.round((parseFloat(row.style.paddingLeft) - 8) / TREE_INDENT_STEP) || 0; }
 // Recomputes the plan for the last pointer position and draws it: insertion line, target and
 // cause rows, and the chip at the pointer (name, plus the reason when it is refused or matches nothing).
 function updateTreeDrag() {
@@ -24217,25 +24234,32 @@ function updateTreeDrag() {
   if (!state.nodes[drag.id]) { endTreeDrag(); return; }
   const hit = document.elementFromPoint && document.elementFromPoint(drag.cx, drag.cy);
   const plan = drag.plan = treeDropPlan(drag, hit || drag.target, drag.cx, drag.cy);
-  clearTreeDragClasses();
-  document.body.classList.add("tree-dragging");
-  sidebarScrollEl.querySelectorAll(".tree-row[data-node-id]").forEach(r => { if (isDescendantOrSelf(drag.id, r.dataset.nodeId)) r.classList.add("dragging"); });
+  const want = new Map();
+  const mark = (r, cls) => { if (r) want.set(r, (want.get(r) || []).concat(cls)); };
+  sidebarScrollEl.querySelectorAll(".tree-row[data-node-id]").forEach(r => { if (isDescendantOrSelf(drag.id, r.dataset.nodeId)) mark(r, "dragging"); });
   const block = plan && plan.block;
   let warn = null;
   if (plan && !block && !plan.same) {
     warn = treeDragWarning(drag, plan.parentId);
     if (!warn && treeDragTrial(drag, plan.parentId)) warn = { icon: ICON_FILTER, text: "", cause: [drag.id] };
-    if (plan.into) plan.rowEl.classList.add("drag-over");
-    else { const p = treeRowOf(plan.parentId); if (p) p.classList.add("drag-parent"); }
-    if (warn) plan.rowEl.classList.add("drag-warn");
+    if (plan.into) mark(plan.rowEl, "drag-over");
+    else mark(treeRowOf(plan.parentId), "drag-parent");
+    if (warn) mark(plan.rowEl, "drag-warn");
   }
-  if (block) { plan.rowEl.classList.add("drag-blocked"); document.body.classList.add("tree-drag-refused"); }
-  ((block || warn || {}).cause || []).forEach(id => { const r = treeRowOf(id); if (r) r.classList.add("drag-cause"); });
-  if (plan && plan.lineAfter) {
+  if (block) mark(plan.rowEl, "drag-blocked");
+  ((block || warn || {}).cause || []).forEach(id => mark(treeRowOf(id), "drag-cause"));
+  setTreeDragClasses(want);
+  document.body.classList.add("tree-dragging");
+  document.body.classList.toggle("tree-drag-refused", !!block);
+  const z = treeDragZoom();
+  if (!plan || !plan.lineAfter) treeDragLine.className = "hidden";
+  else {
     const after = (treeRowOf(plan.lineAfter) || plan.rowEl).getBoundingClientRect();
-    treeDragLine.style.left = (after.left + 8 + plan.depth * TREE_INDENT_STEP + TREE_CHEVRON_CENTER) + "px";
-    treeDragLine.style.width = Math.max(0, after.right - after.left - 16 - plan.depth * TREE_INDENT_STEP - TREE_CHEVRON_CENTER) + "px";
-    treeDragLine.style.top = after.bottom + "px";
+    const parentRow = treeRowOf(plan.parentId);
+    const indent = 8 + (parentRow ? treeRowLevel(parentRow) + 1 : plan.depth) * TREE_INDENT_STEP + TREE_CHEVRON_CENTER;
+    treeDragLine.style.left = (after.left / z + indent) + "px";
+    treeDragLine.style.width = Math.max(0, (after.right - after.left) / z - 8 - indent) + "px";
+    treeDragLine.style.top = (after.bottom / z) + "px";
     treeDragLine.className = plan.same ? "same" : warn ? "warn" : "";
   }
   treeDragChip.className = block ? "blocked" : warn ? "warn" : "";
@@ -24243,8 +24267,8 @@ function updateTreeDrag() {
     (block ? '<span class="tdc-why">' + block.icon + escapeHtml(block.text) + "</span>" :
       warn ? '<span class="tdc-why">' + warn.icon + "0 matches" + (warn.text ? " · " + escapeHtml(warn.text) : "") + "</span>" : "");
   // Beside the pointer; above the finger on touch, which would cover it otherwise.
-  treeDragChip.style.left = Math.max(4, Math.min(drag.cx + 14, window.innerWidth - treeDragChip.offsetWidth - 4)) + "px";
-  treeDragChip.style.top = Math.max(4, Math.min(drag.cy + (drag.touch ? -64 : 16), window.innerHeight - treeDragChip.offsetHeight - 4)) + "px";
+  treeDragChip.style.left = Math.max(4, Math.min(drag.cx / z + 14, window.innerWidth / z - treeDragChip.offsetWidth - 4)) + "px";
+  treeDragChip.style.top = Math.max(4, Math.min(drag.cy / z + (drag.touch ? -64 : 16), window.innerHeight / z - treeDragChip.offsetHeight - 4)) + "px";
   // Resting on a collapsed node opens it.
   const springId = plan && plan.into && state.nodes[plan.parentId].collapsed && nodeHasCollapsibleChildren(state.nodes[plan.parentId]) ? plan.parentId : null;
   if (springId !== drag.springId) {
@@ -24298,8 +24322,8 @@ function endTreeDrag(refused) {
   if (!home) { treeDragChip.className = "hidden"; return; }
   const box = home.getBoundingClientRect();
   treeDragChip.classList.add("returning");
-  treeDragChip.style.left = (box.left + 24) + "px";
-  treeDragChip.style.top = box.top + "px";
+  treeDragChip.style.left = (box.left / treeDragZoom() + 24) + "px";
+  treeDragChip.style.top = (box.top / treeDragZoom()) + "px";
   const row = drag.plan.rowEl;
   row.classList.add("drag-refused");
   setTimeout(() => {
@@ -24557,9 +24581,10 @@ function renderRenameInput(id, node) {
   return input;
 }
 
-// A row's count; a filter that matches nothing gets it as an amber pill.
+// A row's count; a filter that matches nothing gets it as an amber pill, except one with
+// "Alert on new matches": there 0 is the good state.
 function setTreeCount(countEl, node, n) {
-  const zero = n === 0 && node.type === "filter" && !node.locked && !node.muted;
+  const zero = n === 0 && node.type === "filter" && !node.locked && !node.muted && !node.alert;
   countEl.textContent = n.toLocaleString("de-DE");
   countEl.classList.toggle("zero", zero);
   if (zero) countEl.title = "No matches here"; else countEl.removeAttribute("title");
@@ -38290,6 +38315,7 @@ function applyLayoutTier() {
   applyRowGrid();
   render(); // also runs phoneEnforceTab()
   if (typeof settingsEnsureNavItemVisible === "function") settingsEnsureNavItemVisible();
+  updateSettingsFeatures(); // the theme editor needs more than the phone width
 }
 window.addEventListener("resize", applyLayoutTier);
 // Card heights depend on the message track's character capacity: a resize
@@ -52321,16 +52347,19 @@ function openSettingsDialog() {
   renderShortcutBindingsList();
   if (currentLayoutTier !== "phone" && currentLayoutTier !== "compact") el("#settingsSearch").focus({ preventScroll: true });
 }
-// Scrolls to a section (or an element inside one) and marks its nav item.
+// Scrolls to a section (or an element inside one), marks its nav item and returns what it
+// scrolled to. A search that hides the target is cleared.
 function settingsJumpTo(id) {
   let target = document.getElementById(id);
   const sectionId = target.closest(".settings-section").id;
+  if (target.closest(".settings-nomatch")) clearSettingsSearch();
   settingsNavItems.forEach(b => b.classList.toggle("active", b.dataset.navTarget === sectionId));
   settingsNavPinned = true;
   const navItem = settingsNavItems.find(b => b.dataset.navTarget === sectionId);
   if (navItem && navItem.scrollIntoView) navItem.scrollIntoView({ block: "nearest", inline: "nearest" }); // phone: the tab row scrolls
   if (!settingsShownWithin(target, target.closest(".settings-section"))) target = target.closest(".settings-section");
   if (target.scrollIntoView) target.scrollIntoView({ block: "start" });
+  return target;
 }
 
 /* ---------- Optional features (Settings > Features) ----------
@@ -52347,9 +52376,9 @@ const SETTINGS_FEATURES = [
     // Never switched: on only if an IDE setting is already in use.
     fallback: () => !!(localStorage.getItem(IDE_ANCHOR_FOLDER_KEY) || localStorage.getItem(IDE_RIDER_PROJECT_KEY) ||
       localStorage.getItem(IDE_RIDER_ENABLED_KEY) === "1") },
-  // Off only hides the editing lists (noPhone: phone has none); custom themes stay selectable.
+  // Off only hides the editing lists; custom themes stay selectable. noPhone: phone has no lists, the search doesn't offer it.
   { id: "themes", label: "Theme editor", pill: "settingsFeatureThemes", target: "settingsCustomThemesTitle", key: "philogg-feature-themes",
-    needs: "", noPhone: true, available: () => true, fallback: () => customThemes.length > 0 || customSyntaxSchemes.length > 0 },
+    needs: "Needs a wider window", noPhone: true, available: () => currentLayoutTier !== "phone", fallback: () => customThemes.length > 0 || customSyntaxSchemes.length > 0 },
 ];
 function settingsFeatureIsOn(f) {
   if (!f.available()) return false;
@@ -52377,6 +52406,11 @@ function updateSettingsFeatures() {
     node.classList.toggle("hidden", !node.dataset.feature.split(" ").some(id => on.has(id))));
   settingsSearchRefresh();
 }
+// Shows a feature's settings. MCP alone is its section's first group: start at the top, where
+// the prompt-injection warning is.
+function settingsJumpToFeature(f) {
+  return settingsJumpTo(f.id === "mcp" && !llmEnabled() ? "settingsSectionLlm" : f.target);
+}
 function initSettingsFeatures() {
   SETTINGS_FEATURES.forEach(f => {
     const pill = document.getElementById(f.pill);
@@ -52385,8 +52419,7 @@ function initSettingsFeatures() {
       updateSettingsFeatures();
     });
     settingsDialog.querySelector('[data-feature-row="' + f.id + '"] .settings-feature-open')
-      .addEventListener("click", () => // MCP alone is the section's first group: start at the top, where the prompt-injection warning is
-        settingsJumpTo(f.id === "mcp" && !llmEnabled() ? "settingsSectionLlm" : f.target));
+      .addEventListener("click", () => settingsJumpToFeature(f));
   });
   updateSettingsFeatures();
 }
@@ -52431,7 +52464,12 @@ function settingsItemText(section, item) {
 }
 function settingsSearchQuery() { return el("#settingsSearch").value.trim(); }
 function settingsSearchActive() { return !settingsDialog.classList.contains("hidden") && !!el("#settingsSearch").value; }
-function clearSettingsSearch() { el("#settingsSearch").value = ""; applySettingsSearch(); }
+function clearSettingsSearch() {
+  el("#settingsSearch").value = "";
+  applySettingsSearch();
+  settingsNavPinned = false;
+  settingsUpdateActiveNav();
+}
 // Called by whatever re-renders a list inside Settings.
 function settingsSearchRefresh() {
   const input = document.getElementById("settingsSearch");
@@ -52514,7 +52552,12 @@ function settingsInactiveCard(f, terms) {
     rows.map(([label, hint]) => '<div class="settings-inactive-row"><div class="settings-row-label">' + escapeHtml(label.trim()) +
       '</div><div class="settings-row-hint">' + escapeHtml(hint.trim()) + "</div></div>").join("");
   const activate = card.querySelector("button");
-  if (activate) activate.addEventListener("click", () => pillSet(document.getElementById(f.pill), true, true));
+  if (activate) activate.addEventListener("click", () => {
+    pillSet(document.getElementById(f.pill), true, true);
+    const shown = settingsJumpToFeature(f);
+    shown.tabIndex = -1; // the button is gone: keep the keyboard focus at what it revealed
+    shown.focus({ preventScroll: true });
+  });
   return card;
 }
 el("#settingsSearch").addEventListener("input", () => {
@@ -52544,6 +52587,7 @@ const settingsPageBody = el(".settings-page-body");
 function settingsActiveSectionId(sections, scrollTop, clientHeight, scrollHeight) {
   const vis = sections.filter(s => s.height > 0);
   if (!vis.length) return null;
+  if (scrollTop <= 2) return vis[0].id; // also when everything fits (a short search result)
   if (scrollTop + clientHeight >= scrollHeight - 2) return vis[vis.length - 1].id;
   const line = scrollTop + clientHeight * 0.3;
   let pick = vis[0];
