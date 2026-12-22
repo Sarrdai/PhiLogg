@@ -1,0 +1,4 @@
+- **fix: drags and overlays follow the pointer at every UI scale (2026-12-22, person-requested)**
+  - Resizing (columns, sidebar, detail, split, phone sheet) and the timeline, plot, folder-minimap and image overlays no longer drift at a UI scale other than 100 %; plot marks lie on their axes and 3D hover/click matches the picture.
+  - The timeline drag selection covers the whole strip (it was a 2 px line above it).
+  - Column resize and plot wheel zoom redraw at most once per frame.
