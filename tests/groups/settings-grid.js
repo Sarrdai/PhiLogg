@@ -204,7 +204,8 @@ await withApp(async (w, d, T) => {
   assert(labels("settingsSectionBehavior").includes("Type indicator") && labels("settingsSectionBehavior").includes("Anchor fade time") && labels("settingsSectionBehavior").includes("Decimal separator"), "new labels are in place");
   // One desc line per section, texts from the approved mock.
   const descs = { settingsSectionAppearance: "Theme, fonts and size of the interface.", settingsSectionBehavior: "How views, panels and the filter tree react.",
-    settingsSectionIde: "Open a log entry's source line in a running IDE.", settingsSectionLlm: "Language models build filters, links and plots: a local model in the chat, or an external agent over MCP.",
+    settingsSectionIde: "Open a log entry's source line in a running IDE.", settingsSectionFeatures: "Optional features. Switched off, they stay out of the app and out of Settings.", settingsSectionFolders: "Folders whose log files PhiLogg lists and follows.",
+    settingsSectionLlm: "Language models build filters, links and plots: a local model in the chat, or an external agent over MCP.",
     settingsSectionFormats: "How lines are parsed, and which file uses which format.", settingsSectionShortcuts: "Click a key combination to change it." };
   for (const [id, text] of Object.entries(descs)) {
     const ds = d.querySelectorAll("#" + id + " .settings-section-desc");
@@ -216,7 +217,8 @@ await withApp(async (w, d, T) => {
   assert(longHints.length === 0, "hints stay within ~60 chars, too long: " + JSON.stringify(longHints));
   // IDE / Assistant wording
   const ideLabels = labels("settingsSectionIde").concat(labels("settingsSectionLlm"));
-  ["Path anchor", "Open in Rider", "Project name", "Enable assistant", "Server URL", "Model"].forEach(l => assert(ideLabels.includes(l), "label '" + l + "' present"));
+  ["Path anchor", "Open in Rider", "Project name", "Server URL", "Model"].forEach(l => assert(ideLabels.includes(l), "label '" + l + "' present"));
+  assert(labels("settingsSectionFeatures").includes("Assistant (local model)"), "the assistant switch is a Features row");
   // Phone: the column becomes the full row width (rows stack)
   const rowStyle = w.getComputedStyle(d.querySelector("#settingsSectionBehavior .settings-row"));
   assert(rowStyle.display === "grid", "rows are grids");

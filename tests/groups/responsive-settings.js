@@ -21,6 +21,7 @@ await withApp(async (w, d, T) => {
   w.render();
   setWidth(w, 1440);
   w.openSettingsDialog();
+  d.getElementById("settingsFeatureThemes").click(); // theme editor lists are an optional feature
   ["#settingsNavItemShortcuts", "#settingsSectionShortcuts", "#settingsCustomThemesTitle", "#btnThemeNew", "#btnSyntaxNew", "#btnAddFormat", "#btnAddFormatRule", "#settingsNav .settings-nav-footnote"]
     .forEach(sel => assert(shown(d, w, sel), "desktop: " + sel + " visible"));
   setWidth(w, 820);

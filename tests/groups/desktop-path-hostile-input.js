@@ -167,6 +167,8 @@ await withApp(async (w, d, T) => {
 await withApp(async (w, d, T) => {
   section("hostile-f. the Visual Studio jump is the one caller that passes { allowRemote: true } (its path comes from the IDE's own solution directory)");
 
+  w.philogg.isWindows = true;
+  w.localStorage.setItem("philogg-feature-ide", "1"); // the jump exists only while the IDE feature is on
   const calls = [];
   const opened = [];
   w.philogg.pathExists = (p, opts) => { calls.push({ p, opts }); return Promise.resolve(true); };

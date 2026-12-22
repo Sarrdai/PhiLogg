@@ -65,6 +65,7 @@ await withApp(async (w, d, T) => {
   assert(!d.querySelector("[data-action-id='bookmark'] .shortcut-rebind-btn").classList.contains("recording"),
     "recording ends once a key is captured (row re-rendered)");
 
+  d.activeElement.blur(); // Settings focuses its search field; app shortcuts are ignored while typing
   fireKeydown(d, w, "b");
   assert(!T.state.bookmarks.has(f.entries[1].id), "'B' no longer bookmarks after being rebound");
   fireKeydown(d, w, "k");

@@ -8,7 +8,7 @@
    include-subfolders + show-relative-path.
    Origin: this session (2026-09-03), person-requested. Adds a gear button
    (.folder-watch-settings) on each watched folder's header, opening
-   #folderWatchSettingsDialog (styled after #settingsDialog). See
+   Settings > Watched Folders with that folder expanded. See
    defaultFolderSettings/matchFolderPattern/scanFolderHandle/
    applyFolderAutoRules in philogg.html's "Folder watch" section.
    EXTENDED same session (person-reported follow-up): "Auto-close — keep
@@ -97,17 +97,18 @@ await withApp(async (w, d, T) => {
   const gearBtn = d.querySelector(".folder-watch-settings");
   assert(gearBtn !== null, "settings gear button rendered on the folder header");
   fireClick(gearBtn, w);
-  const dialog = d.querySelector("#folderWatchSettingsDialog");
-  assert(!dialog.classList.contains("hidden"), "clicking the gear opens the folder watch settings dialog");
-  assert(d.querySelector("#fwSettingsFolderName").textContent === "plogs", "dialog header names the folder it's editing");
+  assert(!d.querySelector("#settingsDialog").classList.contains("hidden"), "clicking the gear opens Settings");
+  const openCard = d.querySelector("#settingsFolderList .settings-folder-toggle[aria-expanded=true]").closest(".settings-folder-item");
+  assert(openCard.querySelector(".settings-folder-name").textContent === "plogs" && openCard.contains(d.querySelector("#fwEditor")),
+    "...with that folder expanded, the editor inside its card");
   assert(d.querySelectorAll(".fw-pattern-card").length === 2, "one pattern card rendered per configured pattern, got " + d.querySelectorAll(".fw-pattern-card").length);
 
   fireClick(d.querySelector("#fwBtnAddPattern"), w);
   await waitFor(() => d.querySelectorAll(".fw-pattern-card").length === 3);
   assert(pFolder.settings.patterns.length === 3 && pFolder.settings.patterns[2].pattern === "*", "\"+ Add pattern\" appends a new \"*\" pattern");
 
-  fireClick(d.querySelector("#fwSettingsClose"), w);
-  assert(d.querySelector("#folderWatchSettingsDialog").classList.contains("hidden"), "close button hides the dialog again");
+  fireClick(d.querySelector("#settingsClose"), w);
+  assert(d.querySelector("#settingsDialog").classList.contains("hidden"), "close button hides Settings again");
 
   // --- Include subfolders: recursive scan (the subfolder tree display
   // itself is GROUP 317).
@@ -124,7 +125,7 @@ await withApp(async (w, d, T) => {
   assert(d.querySelector("#fwSettingsShowRelPath") === null, "the retired \"show relative path\" switch is gone (subfolders render as a tree now)");
   fireClick(d.querySelector("#fwSettingsSubfolders"), w);
   await waitFor(() => sFolder.settings.includeSubfolders === true && sFolder.files.length === 2);
-  fireClick(d.querySelector("#fwSettingsClose"), w);
+  fireClick(d.querySelector("#settingsClose"), w);
   const nestedRec = sFolder.files.find(f => f.name === "Nested.log");
   assert(nestedRec && nestedRec.relPath === "sub/Nested.log", "the nested file's relPath includes its subfolder, got " + (nestedRec && nestedRec.relPath));
 
@@ -195,7 +196,7 @@ await withApp(async (w, d, T) => {
   numInput.value = "2";
   numInput.dispatchEvent(new w.Event("change", { bubbles: true }));
   await waitFor(() => mFolder.settings.patterns[0].autoCloseKeep === 2);
-  fireClick(d.querySelector("#fwSettingsClose"), w);
+  fireClick(d.querySelector("#settingsClose"), w);
   assert(mFolder.files.every(f => f.nodeId), "enabling keep-2 with exactly 2 already open changes nothing yet");
 
   manualFiles["M-03.log"] = makeLog(2, 1);

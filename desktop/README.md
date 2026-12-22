@@ -210,7 +210,7 @@ like any other.
   credentials — and "Open file" / "open externally" (ZIP entry) refuse
   executable and script types (`.exe`, `.bat`, `.ps1`, `.lnk`, …) with a toast
   naming the reason. See `docs/desktop.md` → "Hostile log text".
-- **IDE Integration (Settings → IDE Integration, "jump from a log entry into
+- **IDE Integration (switched on in Settings → Features; "jump from a log entry into
   Visual Studio/Rider") is Windows-only** — hidden entirely on macOS/Linux
   and in the plain browser build. See `docs/desktop.md` → "IDE Integration"
   for the mechanism (Running Object Table enumeration + `EnvDTE` COM

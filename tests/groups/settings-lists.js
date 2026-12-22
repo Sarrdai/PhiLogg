@@ -20,6 +20,7 @@ await withApp(async (w, d, T) => {
   await waitForFormatConfig(T);
   for (const f of SLOT_FORMATS) await logsimRegister(w, T, f, "fmt-sl-" + f);
   w.openSettingsDialog();
+  d.getElementById("settingsFeatureThemes").click(); // theme editor lists are an optional feature
   w.renderFormatList();
   w.renderFormatRuleList();
   const head = id => d.getElementById(id).closest(".settings-subsection-title");

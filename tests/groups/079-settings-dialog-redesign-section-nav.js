@@ -18,7 +18,8 @@ await withApp(async (w, d, T) => {
 
   fireClick(d.querySelector("#btnSettings"), w);
 
-  // 6 sections: GROUP 114 added "Shortcuts", a later follow-up (removing the
+  // 9 sections since "Features" and "Watched Folders" (GROUP settings-features).
+  // Earlier: GROUP 114 added "Shortcuts", a later follow-up (removing the
   // header's help/license buttons) added "License" as the last section, and
   // GROUP 230 added "IDE Integration" between Behavior and Log Formats — its
   // nav item/section stay in the DOM even without window.philogg (this
@@ -27,11 +28,12 @@ await withApp(async (w, d, T) => {
   // GROUP 304 added "Assistant" (the LLM assistant, desktop build only) the
   // same way — present, hidden here.
   const navItems = [...d.querySelectorAll("#settingsNav .settings-nav-item")];
-  assert(navItems.length === 7, "the section nav lists exactly the seven sections, got " + navItems.length);
+  assert(navItems.length === 9, "the section nav lists exactly the nine sections, got " + navItems.length);
   const targets = navItems.map(b => b.dataset.navTarget);
   assert(targets.includes("settingsSectionAppearance") && targets.includes("settingsSectionBehavior") &&
     targets.includes("settingsSectionIde") && targets.includes("settingsSectionLlm") && targets.includes("settingsSectionFormats") &&
-    targets.includes("settingsSectionShortcuts") && targets.includes("settingsSectionLicense"),
+    targets.includes("settingsSectionShortcuts") && targets.includes("settingsSectionLicense") &&
+    targets.includes("settingsSectionFeatures") && targets.includes("settingsSectionFolders"),
     "nav items point at Appearance/Behavior/IDE Integration/Log Formats/Shortcuts/License, got " + JSON.stringify(targets));
   assert(targets[targets.length - 1] === "settingsSectionLicense", "License is always the last section in the list");
   targets.forEach(id => assert(d.getElementById(id), "every nav target id resolves to an actual section, missing " + id));
