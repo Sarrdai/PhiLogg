@@ -453,6 +453,10 @@
 
   *{box-sizing:border-box;}
   html,body{height:100%;}
+  /* The page never gets wider than the window: an absolutely positioned (hidden)
+     button label sticking out would otherwise widen a phone/tablet viewport and
+     let the whole app pan sideways. */
+  html{overflow:hidden;}
   body{
     margin:0;
     background:var(--bg-app);
@@ -460,6 +464,7 @@
     font-family:var(--font-ui);
     font-size:13px;
     overflow:hidden;
+    overflow:clip;
   }
   button{font-family:inherit;}
   /* Native controls (design polish C3): real <select> / <input type=checkbox>
@@ -6231,6 +6236,11 @@
   }
   body.layout-phone #settingsDialog .settings-nav::-webkit-scrollbar{display:none;}
   body.layout-phone #settingsDialog .settings-nav-item{flex:0 0 auto; min-height:40px; white-space:nowrap; padding:6px 12px;}
+  /* Phone: a sideways-scrolling strip (settings nav, sheet tabs) fades the edge
+     that has more behind it (classes set by updateStripFade). */
+  body.layout-phone .has-more-left{-webkit-mask-image:linear-gradient(to right, transparent, #000 28px); mask-image:linear-gradient(to right, transparent, #000 28px);}
+  body.layout-phone .has-more-right{-webkit-mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent);}
+  body.layout-phone .has-more-left.has-more-right{-webkit-mask-image:linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);}
   body.layout-phone #settingsDialog .settings-nav-footnote{display:none;}
   body.layout-phone #settingsNavItemShortcuts, body.layout-phone #settingsSectionShortcuts,
   body.layout-phone #settingsCustomThemesTitle, body.layout-phone #customThemeListCard,
@@ -6257,6 +6267,15 @@
   /* Phone: the column is the full row width, so the stepper keeps its natural
      (44px-button) width and the pill toggle stays at the left like before. */
   body.layout-phone #settingsDialog .settings-row-control .pill-toggle{margin-left:0;}
+  /* A row whose only control is a switch (plus its feature's "Settings" button)
+     keeps it right of the label and hint; selects, segments and fields stack. */
+  body.layout-phone #settingsDialog .settings-row:has(> .settings-row-control > .pill-toggle):not(:has(select, input)){grid-template-columns:minmax(0, 1fr) auto; align-items:center;}
+  body.layout-phone #settingsDialog .settings-row:has(> .settings-row-control > .pill-toggle):not(:has(select, input)) > .settings-row-control{justify-self:end; flex-wrap:nowrap;}
+  /* Format cards: the Edit / Export buttons are hidden, so the name gets the
+     whole row and wraps, its badge after it. */
+  body.layout-phone #formatList .filter-library-row, body.layout-phone #formatRuleList .filter-library-row{grid-template-columns:minmax(0, 1fr);}
+  body.layout-phone #formatList .filter-library-row-name{flex-wrap:wrap;}
+  body.layout-phone #formatList .filter-library-row-title, body.layout-phone #formatRuleList .filter-library-row-name{white-space:normal; overflow-wrap:anywhere;}
   body.layout-phone #settingsDialog .license-holder, body.layout-phone #licenseContent{overflow-wrap:anywhere;}
   body.layout-phone #detailPanel{
     position:fixed; left:0; right:0; bottom:0; z-index:50; height:var(--sheet-h) !important; min-height:0;
@@ -6293,7 +6312,11 @@
   /* Sheet tabs "Entry | Facets" (JS: phoneSheetTab) share the first row with prev / next / close; the entry meta
      (or the facet count) and the Raw/Parsed/Pretty switch follow on their own rows. */
   body.layout-phone #detailToggle{display:none !important;}
-  body.layout-phone #lowerTabs{order:0; flex:1 1 auto; min-width:0; align-self:center;}
+  /* flex-basis 0: the tabs take what prev / next / close leave of the first row
+     and scroll sideways, so the three buttons never wrap. */
+  body.layout-phone #lowerTabs{order:0; flex:1 1 0; min-width:0; align-self:center; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;}
+  body.layout-phone #lowerTabs::-webkit-scrollbar{display:none;}
+  body.layout-phone .lower-tab{flex:0 0 auto;}
   body.layout-phone .lt-full{display:none;}
   body.layout-phone .lt-short{display:inline-block;}
   body.layout-phone .lower-tab{min-height:40px; padding:0 12px; font-size:12px;}
@@ -6477,6 +6500,17 @@
     body.layout-phone #settingsDialog .pill-toggle[aria-checked="true"]::after, body.layout-compact #settingsDialog .pill-toggle[aria-checked="true"]::after{transform:translate(24px,-50%);}
     body.layout-phone #settingsDialog .accent-swatch, body.layout-compact #settingsDialog .accent-swatch{width:32px; height:32px;}
     body.layout-phone #settingsDialog .accent-picker, body.layout-compact #settingsDialog .accent-picker{gap:12px;}
+    /* Tablet with "Inline" button labels: the 44px squares above must grow to
+       their label again, and the filter toolbar's groups wrap inside the bar
+       instead of widening the page. */
+    body.layout-compact.level-labels-inline .level-btn, body.layout-compact.level-labels-inline .level-apply,
+    body.layout-compact.filter-toolbar-labels-inline .row-action-btn:not(.rect):not(.level-btn):not(.level-apply),
+    body.layout-compact.sidebar-toolbar-labels-inline .toolbar-icon-btn.sidebar-btn,
+    body.layout-compact.view-toolbar-labels-inline .toolbar-icon-btn.row-action-btn.rect:not(.sidebar-btn),
+    body.layout-compact.view-toolbar-labels-inline .toolbar-icon-btn:has(.tb-hit):not(.repeat-chevron){width:auto; min-width:44px;}
+    body.layout-compact:is(.filter-toolbar-labels-inline, .level-labels-inline) #viewBar{flex-wrap:wrap; overflow:visible; row-gap:6px;}
+    body.layout-compact:is(.filter-toolbar-labels-inline, .level-labels-inline) #viewBar .vb-group-row{flex-wrap:wrap;}
+    body.layout-compact.level-labels-inline #levelBar{flex-wrap:wrap; justify-content:flex-start;}
   }
 
   /* ---------- Picture-in-picture (desktop build) ----------
@@ -38479,6 +38513,27 @@ function toggleAnalyzeSheet(tab) {
 // Keeps the shared bottom-panel chrome (#lowerTabs state, lower-facets class, facet body) and the
 // Analyze button's pressed state in step with the phone sheet. Re-applies the panel only when the
 // open/tab/selection signature changed, so selection moves on the Entry tab never re-render the facets.
+// Sideways-scrolling strips on phone: mark the edge(s) with more content (CSS
+// fades them) and bring the active item into view. Only the strip scrolls,
+// never the page (no scrollIntoView).
+function updateStripFade(strip) {
+  strip.classList.toggle("has-more-left", strip.scrollLeft > 1);
+  strip.classList.toggle("has-more-right", strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1);
+}
+function revealInStrip(strip, item) {
+  if (item && strip.clientWidth) {
+    const s = strip.getBoundingClientRect(), r = item.getBoundingClientRect(), pad = 30; // clear of the fade
+    if (r.left < s.left + pad) strip.scrollLeft -= s.left + pad - r.left;
+    else if (r.right > s.right - pad) strip.scrollLeft += r.right - (s.right - pad);
+  }
+  updateStripFade(strip);
+}
+function setupStripFade(strip) {
+  strip.addEventListener("scroll", () => updateStripFade(strip), { passive: true });
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => updateStripFade(strip)).observe(strip);
+}
+setupStripFade(document.getElementById("lowerTabs"));
+setupStripFade(document.getElementById("settingsNav"));
 function syncPhoneSheetPanel(hasEntry) {
   const analyze = phoneSheetOpen && PHONE_ANALYZE_TABS.includes(phoneSheetTab);
   document.getElementById("btnAnalyzePhone").setAttribute("aria-pressed", analyze ? "true" : "false");
@@ -38486,6 +38541,8 @@ function syncPhoneSheetPanel(hasEntry) {
   if (sig === phonePanelSig) return;
   phonePanelSig = sig;
   applyLowerPanel();
+  const tabs = document.getElementById("lowerTabs");
+  revealInStrip(tabs, tabs.querySelector('[aria-selected="true"]'));
 }
 // Phone + extraction node: one hint line above the cards (Table/Plot need a wider screen). Gone elsewhere.
 // Only for a deliberate extraction, i.e. a pattern with typed placeholders ([*:int], as Extract creates):
@@ -47275,6 +47332,18 @@ function clampLabelOffset(rect, viewportWidth) {
   if (rect.right > viewportWidth - EDGE_MARGIN) return (viewportWidth - EDGE_MARGIN) - rect.right; // overflowing the right edge -> shift left
   return 0; // already fits, no correction needed
 }
+// The CSS-:hover pills (#levelBar, #libraryPresetBar) get the same clamp: the
+// pill is centred on its button, so the offset follows from the button's centre
+// and the pill's width (no need to wait for it to be shown; touch long-press
+// reaches this through pointerdown).
+function clampHoverLabel(btn) {
+  const label = btn.querySelector(".row-action-label");
+  if (!label || !label.offsetWidth || getComputedStyle(label).position !== "absolute") return;
+  const r = btn.getBoundingClientRect(), mid = r.left + r.width / 2, half = label.offsetWidth / 2;
+  const dx = clampLabelOffset({ left: mid - half, right: mid + half }, document.documentElement.clientWidth);
+  if (dx) label.style.setProperty("--label-dx", dx + "px");
+  else label.style.removeProperty("--label-dx");
+}
 // Hover hand-over state of one toolbar group (container): `hover(btn)` is
 // called whenever a button is under the pointer, `leave()` when the pointer
 // leaves the container. The first button of a session fades its pill in as
@@ -47301,10 +47370,15 @@ function labelHandoverTracker(container) {
 function setupLabelHandoverHover(container) {
   if (!container) return;
   const handover = labelHandoverTracker(container);
-  container.addEventListener("mouseover", ev => {
+  const btnOf = ev => {
     const btn = ev.target.closest && ev.target.closest(".row-action-btn");
-    if (btn && container.contains(btn)) handover.hover(btn);
+    return btn && container.contains(btn) ? btn : null;
+  };
+  container.addEventListener("mouseover", ev => {
+    const btn = btnOf(ev);
+    if (btn) { clampHoverLabel(btn); handover.hover(btn); }
   });
+  container.addEventListener("pointerdown", ev => { const btn = btnOf(ev); if (btn) clampHoverLabel(btn); });
   container.addEventListener("mouseleave", () => handover.leave());
 }
 setupLabelHandoverHover(document.getElementById("levelBar"));
@@ -52440,6 +52514,7 @@ function openSettingsDialog() {
   settingsEnsureNavItemVisible();
   settingsNavPinned = false;
   settingsUpdateActiveNav();
+  settingsRevealNavItem();
   renderFormatList();
   renderFormatRuleList();
   renderShortcutBindingsList();
@@ -52454,7 +52529,7 @@ function settingsJumpTo(id) {
   settingsNavItems.forEach(b => b.classList.toggle("active", b.dataset.navTarget === sectionId));
   settingsNavPinned = true;
   const navItem = settingsNavItems.find(b => b.dataset.navTarget === sectionId);
-  if (navItem && navItem.scrollIntoView) navItem.scrollIntoView({ block: "nearest", inline: "nearest" }); // phone: the tab row scrolls
+  settingsRevealNavItem(); // phone: the tab row scrolls
   if (!settingsShownWithin(target, target.closest(".settings-section"))) target = target.closest(".settings-section");
   if (target.scrollIntoView) target.scrollIntoView({ block: "start" });
   return target;
@@ -52701,7 +52776,10 @@ function settingsUpdateActiveNav() {
   }));
   const id = settingsActiveSectionId(sections, settingsPageBody.scrollTop, settingsPageBody.clientHeight, settingsPageBody.scrollHeight);
   const item = id && settingsNavItems.find(b => b.dataset.navTarget === id);
-  if (item && !item.classList.contains("active")) { settingsNavItems.forEach(b => b.classList.remove("active")); item.classList.add("active"); }
+  if (item && !item.classList.contains("active")) { settingsNavItems.forEach(b => b.classList.remove("active")); item.classList.add("active"); settingsRevealNavItem(); }
+}
+function settingsRevealNavItem() {
+  if (currentLayoutTier === "phone") revealInStrip(el("#settingsNav"), settingsNavItems.find(b => b.classList.contains("active")));
 }
 let settingsSpyRaf = 0;
 settingsPageBody.addEventListener("scroll", () => {
