@@ -84,7 +84,8 @@ deployments possible:
   into another filter or into any other open file; dragging sideways picks the level
   (on touch: hold, then drag). Dragging a selected filter moves the whole selection. The label at
   the pointer says how many entries the filter would match there, or why the target can't take it.
-  `Ctrl+Shift+Arrow` does the same from the keyboard.  The Files & Filters sidebar has its own icon
+  `Ctrl+Shift+Arrow` does the same from the keyboard. The tree is one `Tab` stop, and `Shift+F10` (or the menu key) opens the selected
+  row's menu.  The Files & Filters sidebar has its own icon
   toolbar (same icon+hover-label style as the log view's own toolbars) with a
   fixed set of buttons — Rename, Edit filter, Invert (NOT), Mute, Adjust clock and
   Add to library — that enable or disable with the current selection.
