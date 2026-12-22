@@ -34642,8 +34642,14 @@ function toggleDetailCollapsed(collapsed) {
 
 detailToggleBtn.addEventListener("click", () => toggleDetailCollapsed());
 detailViewTabBtns.forEach(btn => btn.addEventListener("click", () => setDetailView(btn.dataset.detailView)));
+// Hover only: a finger tap also fires mouseenter, between the touch and the
+// click. Peeking there moves the panel up under the finger, so the click lands
+// on the newly shown content (a facet row got filtered) instead of the tapped
+// tab, and the collapsed panel does not open.
+let detailPointerIsTouch = false;
+["pointerenter", "pointerdown"].forEach(t => detailPanel.addEventListener(t, ev => { detailPointerIsTouch = !!ev.pointerType && ev.pointerType !== "mouse"; }));
 detailPanel.addEventListener("mouseenter", () => {
-  if (!isDetailCollapsed() || !hoverExpandDetail || detailPanel.classList.contains("detail-strip-only")) return;
+  if (detailPointerIsTouch || !isDetailCollapsed() || !hoverExpandDetail || detailPanel.classList.contains("detail-strip-only")) return;
   detailPanel.classList.add("peeking");
   updateDetailToggleIcon();
   updateDetailPanel(); // header swaps from the truncated line to the full field set — see its own isDetailPeeking() branch
