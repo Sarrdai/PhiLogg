@@ -19328,7 +19328,7 @@ function snapshotSubtree(nodeId) {
   };
   if (node.type === "file") {
     // Files are never structurally nested (always root-level), so this
-    // branch only ever runs for the top-level node of a "deleteFile" action
+    // branch only ever runs for the top-level node of a file-removing action
     // — its filter-type children still go through the branch below. Entries
     // and the live tail handle are kept by reference (not cloned) — the
     // same objects just get unplugged from entryIndex/rootIds on delete and
@@ -19342,13 +19342,17 @@ function snapshotSubtree(nodeId) {
     // formatId decides how the level bar is built (formatLevels), how tailed
     // text is parsed (appendTailText) and how the session cache reparses the
     // file on restore — losing it across an undo silently reverted a
-    // custom-format file to the builtin default. folderId rides along for the
-    // same reason (a folder-owned file never reaches this branch today, since
-    // deleteFilterNodeWithUndo routes it to closeFolderFile, but the snapshot
-    // shouldn't be the thing that makes that true).
+    // custom-format file to the builtin default. folderId / zipId put a
+    // closed watched-folder or ZIP file back into its section (see
+    // restoreFileSnapshot), localPath / sourceUrl keep "Open File Location"
+    // and the desktop wrapper's cache record working.
     if (node.formatId) copy.formatId = node.formatId;
     if (node.folderId) copy.folderId = node.folderId;
     if (node.folderRelPath) copy.folderRelPath = node.folderRelPath;
+    if (node.zipId) copy.zipId = node.zipId;
+    if (node.localPath) copy.localPath = node.localPath;
+    if (node.sourceUrl) copy.sourceUrl = node.sourceUrl;
+    if (node.collapsed) copy.collapsed = true;
     // A text file (.txt/.json/.xml) keeps its syntax and, for JSON, the
     // layout and the file's own text a layout switch re-parses from.
     if (node.textSyntax !== undefined) copy.textSyntax = node.textSyntax;
@@ -19419,6 +19423,10 @@ function restoreSubtree(snap) {
     if (snap.formatId) node.formatId = snap.formatId;
     if (snap.folderId) node.folderId = snap.folderId;
     if (snap.folderRelPath) node.folderRelPath = snap.folderRelPath;
+    if (snap.zipId) node.zipId = snap.zipId;
+    if (snap.localPath) node.localPath = snap.localPath;
+    if (snap.sourceUrl) node.sourceUrl = snap.sourceUrl;
+    if (snap.collapsed) node.collapsed = true;
     if (snap.textSyntax !== undefined) node.textSyntax = snap.textSyntax;
     if (snap.textLayout) node.textLayout = snap.textLayout;
     if (typeof snap.textRaw === "string") node.textRaw = snap.textRaw;
@@ -19457,6 +19465,34 @@ function restoreSubtree(snap) {
   return node;
 }
 
+// Puts a removed file node back at its old root position, with its filters.
+// A file whose watched folder / ZIP source no longer exists comes back as a
+// plain top-level file (inside the section it would be an invisible orphan).
+function restoreFileSnapshot(snapshot, index) {
+  const restored = restoreSubtree(snapshot);
+  if (restored.folderId && !state.folders.some(f => f.id === restored.folderId)) { delete restored.folderId; delete restored.folderRelPath; }
+  if (restored.zipId && !state.zips.some(z => z.id === restored.zipId)) delete restored.zipId;
+  const idx = index === -1 || index == null ? state.rootIds.length : Math.min(index, state.rootIds.length);
+  state.rootIds.splice(idx, 0, restored.id);
+  // Cascade-restored hidden sources (see snapshotSubtree/restoreSubtree)
+  // aren't structural children — restoreSubtree already recreated them
+  // in state.nodes, but every file node must live in state.rootIds too
+  // (deleteNode's own invariant), so splice each one in right after the
+  // merge itself.
+  if (restored.hiddenSourceIds) {
+    const at = state.rootIds.indexOf(restored.id);
+    restored.hiddenSourceIds.forEach((hid, i) => {
+      if (state.nodes[hid]) state.rootIds.splice(at + 1 + i, 0, hid);
+    });
+    restored.hiddenSourceIds.forEach(hid => {
+      if (state.nodes[hid]) persistFileNode(state.nodes[hid]);
+    });
+    delete restored.hiddenSourceIds;
+  }
+  persistFileNode(restored); // fire-and-forget — re-adds the cache record deleteNode dropped
+  return restored;
+}
+
 // The only function that pushes a NEW action — always clears the redo stack,
 // since a fresh action makes any previously-undone branch unreachable (same
 // as every standard undo/redo implementation). undo()/redo() below move
@@ -19483,8 +19519,8 @@ function deleteFilterNodeWithUndo(nodeId) {
   // A file loaded from a watched folder (node.folderId) doesn't get fully
   // removed on close — it returns to the folder's grayed listing instead of
   // vanishing, per FEATURE_BACKLOG.md "Folder watch + lazy loading". See
-  // closeFolderFile in the "Folder watch" section.
-  if (node.type === "file" && node.folderId) { closeFolderFile(nodeId); maybeQuitOnLastFileClosed(); return; }
+  // closeFolderFileWithUndo in the "Folder watch" section.
+  if (node.type === "file" && node.folderId) { closeFolderFileWithUndo(nodeId); maybeQuitOnLastFileClosed(); return; }
   if (node.type === "file") {
     const index = state.rootIds.indexOf(nodeId);
     const snapshot = snapshotSubtree(nodeId);
@@ -19847,6 +19883,7 @@ function insertAt(parent, nodeId, index) {
 const UNDO_KIND_LABELS = {
   delete: "delete", deleteFile: "file delete", move: "move", edit: "edit",
   clockOffset: "clock adjust", create: "filter creation", batch: "assistant round", annotate: "annotation",
+  closeFolderFile: "file close", removeContainer: "close",
 };
 
 function undo() {
@@ -19862,17 +19899,21 @@ function undo() {
   // or a whole batch of them, and undo is rare enough that the trivially-correct sweep is fine.
   invalidateAllCaches();
   render();
+  // A folder file the person has opened again meanwhile is not restored a second time.
+  if (action.kind === "closeFolderFile" && action.skipped) { showCopyToast(action.snapshot.name + " is already open, nothing restored"); return; }
   showCopyToast((action.label || UNDO_KIND_LABELS[action.kind] || action.kind) + " undone");
 }
 
 // A removal shows a toast with an Undo button on every layout (phone has no visible Undo button
 // and no keyboard; elsewhere the toast is the quick way back). prevTop = undoStack's top before
-// the removal; nothing to offer when no new action was pushed (folder-watch file close).
+// the removal; nothing to offer when no new action was pushed.
 // The button only undoes while that very action is still on top.
 function offerUndoToast(prevTop, text) {
   const action = undoStack[undoStack.length - 1];
   if (!action || action === prevTop) return;
-  showCopyToast(text || (action.kind === "deleteFile" ? "File removed" : "Filter removed"), {
+  // A closed watched-folder file stays listed, so it is "closed", not "removed".
+  const fallback = action.kind === "deleteFile" ? "File removed" : action.kind === "closeFolderFile" ? "File closed" : "Filter removed";
+  showCopyToast(text || fallback, {
     label: "Undo",
     onClick: () => { if (undoStack[undoStack.length - 1] === action) undo(); },
   });
@@ -19900,30 +19941,17 @@ function undoAction(action) {
   } else if (action.kind === "annotate") {
     applyAnnotateChanges(action.changes, false);
   } else if (action.kind === "delete") {
+    // The parent can be gone for good (its file was auto-closed, or reopened as a new node).
+    if (!state.nodes[action.parentId]) return;
     const restored = restoreSubtree(action.snapshot);
     insertAt(state.nodes[action.parentId], restored.id, action.index);
     state.activeId = restored.id;
   } else if (action.kind === "deleteFile") {
-    const restored = restoreSubtree(action.snapshot);
-    const idx = action.index === -1 || action.index == null ? state.rootIds.length : Math.min(action.index, state.rootIds.length);
-    state.rootIds.splice(idx, 0, restored.id);
-    // Cascade-restored hidden sources (see snapshotSubtree/restoreSubtree)
-    // aren't structural children — restoreSubtree already recreated them
-    // in state.nodes, but every file node must live in state.rootIds too
-    // (deleteNode's own invariant), so splice each one in right after the
-    // merge itself.
-    if (restored.hiddenSourceIds) {
-      const at = state.rootIds.indexOf(restored.id);
-      restored.hiddenSourceIds.forEach((hid, i) => {
-        if (state.nodes[hid]) state.rootIds.splice(at + 1 + i, 0, hid);
-      });
-      restored.hiddenSourceIds.forEach(hid => {
-        if (state.nodes[hid]) persistFileNode(state.nodes[hid]);
-      });
-      delete restored.hiddenSourceIds;
-    }
-    state.activeId = restored.id;
-    persistFileNode(restored); // fire-and-forget — re-adds the cache record deleteNode dropped
+    state.activeId = restoreFileSnapshot(action.snapshot, action.index).id;
+  } else if (action.kind === "closeFolderFile") {
+    reopenFolderFile(action);
+  } else if (action.kind === "removeContainer") {
+    restoreContainer(action);
   } else if (action.kind === "move") {
     const node = state.nodes[action.nodeId];
     if (node) {
@@ -19972,6 +20000,7 @@ function redo() {
   updateUndoRedoButtons();
   invalidateAllCaches(); // global sweep on purpose, same reasoning as undo()
   render();
+  if (action.kind === "closeFolderFile" && action.skipped) return;
   showCopyToast((action.label || UNDO_KIND_LABELS[action.kind] || action.kind) + " redone");
 }
 
@@ -19987,6 +20016,12 @@ function redoAction(action) {
     state.activeId = action.parentId;
   } else if (action.kind === "deleteFile") {
     if (state.nodes[action.snapshot.id]) deleteNode(action.snapshot.id); // sets state.activeId itself
+  } else if (action.kind === "closeFolderFile") {
+    // Nothing to close again when the undo restored nothing (see reopenFolderFile).
+    const node = !action.skipped && state.nodes[action.snapshot.id];
+    if (node) Object.assign(action, captureFolderFileClose(node.id));
+  } else if (action.kind === "removeContainer") {
+    if (containerList(action.ownerKind).includes(action.owner)) Object.assign(action, takeContainer(action.ownerKind, action.owner));
   } else if (action.kind === "move") {
     if (state.nodes[action.nodeId]) {
       moveNode(action.nodeId, action.newParentId, action.newIndex);
@@ -39729,15 +39764,13 @@ async function openZipSource(source, name, info) {
 }
 
 // The ZIP's ✕: closes every entry opened from it (log nodes, inline viewers,
-// their "Filter lines" text versions — closeContainerFiles, no undo) — an
-// opened entry's row only ever renders inside its ZIP's section, so one left
-// in state.rootIds would be an invisible orphan that could still be the
-// displayed active file.
+// their "Filter lines" text versions) — an opened entry's row only ever renders
+// inside its ZIP's section, so one left in state.rootIds would be an invisible
+// orphan that could still be the displayed active file. One undo step
+// (removeContainerWithUndo).
 function removeZipSource(zipId) {
   const zip = state.zips.find(z => z.id === zipId);
-  if (zip) closeContainerFiles("zip", zip);
-  state.zips = state.zips.filter(z => z.id !== zipId);
-  render();
+  if (zip) removeContainerWithUndo("zip", zip);
 }
 
 // Mirrors openFilesPicker/openFolderPickerFlow's shape, but deliberately
@@ -42778,7 +42811,8 @@ async function addWatchedFolder(handle, settings) {
   await rescanFolder(folder);
 }
 
-// Called from deleteFilterNodeWithUndo instead of a plain deleteNode for any
+// Called (through closeFolderFileWithUndo, or directly by the automatic closes,
+// which get no undo step) instead of a plain deleteNode for any
 // file node carrying a folderId: releases the node/entries exactly like a
 // normal close (deleteNode), but leaves the folder's file record with its
 // handle intact and nodeId cleared, so it renders as a grayed listing entry
@@ -42794,35 +42828,142 @@ function closeFolderFile(nodeId) {
   }
 }
 
+// What deleteNode takes out of a merge's `sources` when one of its source files
+// goes: kept with the file's snapshot so an undo can put it back.
+function captureMergeOwner(node) {
+  const owner = node.mergeOwnerId && state.nodes[node.mergeOwnerId];
+  return owner && Array.isArray(owner.sources) ? { id: owner.id, sources: owner.sources } : null;
+}
+function restoreMergeOwner(saved) {
+  const owner = saved && state.nodes[saved.id];
+  if (owner) owner.sources = saved.sources.filter(s => state.nodes[s.id]);
+}
+
+// A person closing one watched-folder file (✕, middle click, menu, keys — all
+// through deleteFilterNodeWithUndo). The automatic closes (auto rules, file
+// deleted on disk) use closeFolderFile and leave no undo step.
+function captureFolderFileClose(nodeId) {
+  const node = state.nodes[nodeId];
+  const folder = state.folders.find(f => f.id === node.folderId);
+  const rec = folder && folder.files.find(f => f.nodeId === nodeId);
+  const data = {
+    snapshot: snapshotSubtree(nodeId), index: state.rootIds.indexOf(nodeId),
+    rec: rec || null, mergeOwner: captureMergeOwner(node),
+  };
+  closeFolderFile(nodeId);
+  return data;
+}
+function closeFolderFileWithUndo(nodeId) {
+  if (!state.nodes[nodeId]) return;
+  pushUndo(Object.assign({ kind: "closeFolderFile" }, captureFolderFileClose(nodeId)));
+}
+
+// Undo of the above. Sets action.skipped (nothing restored) when the file has
+// been opened again meanwhile: the open copy wins, no duplicate.
+function reopenFolderFile(action) {
+  const snap = action.snapshot;
+  const folder = state.folders.find(f => f.id === snap.folderId);
+  const key = action.rec && folderFileKey(action.rec);
+  const rec = folder && key ? folder.files.find(f => folderFileKey(f) === key) : null;
+  action.skipped = !!(state.nodes[snap.id] || (rec && rec.nodeId && state.nodes[rec.nodeId]));
+  if (action.skipped) { if (rec && state.nodes[rec.nodeId]) state.activeId = rec.nodeId; return; }
+  // A listing entry dropped meanwhile ("Show newest M") is listed again while
+  // the file is still on disk; otherwise the file comes back as a plain one.
+  let listed = rec;
+  if (folder && !listed && action.rec && (!folder._lastScanKeys || folder._lastScanKeys.has(key))) {
+    listed = action.rec;
+    folder.files.push(listed);
+    folder.files.sort((a, b) => folderFileKey(a).localeCompare(folderFileKey(b)));
+  }
+  const restored = restoreFileSnapshot(folder && !listed ? Object.assign({}, snap, { folderId: null, folderRelPath: null }) : snap, action.index);
+  if (listed) { listed.nodeId = restored.id; expandPathTreeTo(folder, folderFileKey(listed)); }
+  restoreMergeOwner(action.mergeOwner);
+  state.activeId = restored.id;
+  state.inlineViewer = null;
+  state.folderView = null;
+}
+
 // The folder's ✕: stops watching AND closes every file opened from it (log
-// nodes, inline viewers, their "Filter lines" text versions) — no undo, and
-// nothing of the folder is left behind as a plain top-level file (the old
-// behavior detached them, which left rows with no container to explain them).
+// nodes, inline viewers, their "Filter lines" text versions) — nothing of the
+// folder is left behind as a plain top-level file (the old behavior detached
+// them, which left rows with no container to explain them). One undo step.
 function removeWatchedFolder(folderId) {
   const folder = state.folders.find(f => f.id === folderId);
-  if (!folder) return;
-  closeContainerFiles("folder", folder);
-  state.folders = state.folders.filter(f => f.id !== folderId);
-  cacheDeleteFolder(folderId);
+  if (folder) removeContainerWithUndo("folder", folder);
+}
+
+function containerList(ownerKind) { return ownerKind === "zip" ? state.zips : state.folders; }
+// Removes a watched folder / ZIP source with everything opened from it and
+// returns what restoreContainer needs to bring it all back.
+function takeContainer(ownerKind, owner) {
+  const view = { activeId: state.activeId, inlineViewer: state.inlineViewer, folderView: state.folderView, selectedId: state.selectedId };
+  const ownerIndex = containerList(ownerKind).indexOf(owner);
+  const closed = closeContainerFiles(ownerKind, owner);
+  if (ownerKind === "zip") {
+    state.zips = state.zips.filter(z => z !== owner);
+  } else {
+    state.folders = state.folders.filter(f => f.id !== owner.id); // by id: a boot restore can have registered it twice
+    cacheDeleteFolder(owner.id);
+  }
+  return Object.assign({ ownerKind, owner, ownerIndex, view }, closed);
+}
+function removeContainerWithUndo(ownerKind, owner) {
+  const prevTop = undoStack[undoStack.length - 1];
+  const taken = takeContainer(ownerKind, owner);
+  const lead = (ownerKind === "zip" ? "Closed " : "Stopped watching ") + owner.name;
+  pushUndo(Object.assign({ kind: "removeContainer", label: ownerKind === "zip" ? "ZIP close" : "stop watching" }, taken));
   render();
+  const n = taken.count;
+  offerUndoToast(prevTop, lead + (n ? ", " + n + (n === 1 ? " file closed" : " files closed") : ""));
+}
+function restoreContainer(action) {
+  const { owner, ownerKind, view } = action;
+  const list = containerList(ownerKind);
+  if (list.includes(owner)) return;
+  list.splice(Math.min(action.ownerIndex, list.length), 0, owner);
+  // Ascending root order, so every file lands on its old position again.
+  action.files.forEach(f => restoreFileSnapshot(f.snapshot, f.index));
+  action.files.forEach(f => restoreMergeOwner(f.mergeOwner));
+  if (ownerKind === "folder") {
+    // A file that was still loading has no snapshot: it stays listed, not open.
+    owner.files.forEach(rec => { if (rec.nodeId && !state.nodes[rec.nodeId]) rec.nodeId = null; });
+    persistFolder(owner).catch(() => {});
+  }
+  action.viewers.forEach(([key, viewer]) => {
+    owner.inlineViewers.set(key, viewer);
+    const bytes = Uint8Array.from(atob(viewer.dataUrl.slice(viewer.dataUrl.indexOf(",") + 1)), c => c.charCodeAt(0));
+    persistViewer(viewer, { localPath: viewer.localPath }, bytes);
+  });
+  state.activeId = view.activeId && state.nodes[view.activeId] ? view.activeId : state.activeId;
+  state.inlineViewer = view.inlineViewer;
+  state.folderView = view.folderView;
+  state.selectedId = view.selectedId;
 }
 
 // Closes everything a container (watched folder / ZIP source, `ownerKind`
 // "folder"|"zip") has open, for its ✕: silent preload jobs, every file node
 // opened from it (node.folderId / node.zipId — also one still loading or a
 // hidden merge source) and every inline viewer with its persisted record. Clears the main view if it
-// showed the container's viewer or (folder) its minimap. No undo, no render.
+// showed the container's viewer or (folder) its minimap. No render. Returns
+// { files: [{ snapshot, index, mergeOwner }] in root order, viewers: [[mapKey,
+// viewer]], count } for the undo step (a still-loading file has no snapshot).
 function closeContainerFiles(ownerKind, owner) {
   const isZip = ownerKind === "zip";
   for (const job of [...folderPreloads.values()]) {
     if (isZip ? job.zip === owner : job.folder === owner) abortFolderPreload(job);
   }
   const opened = n => isZip ? n.zipId === owner.id : n.folderId === owner.id;
-  Object.values(state.nodes).filter(n => n.type === "file" && opened(n)).forEach(n => deleteNode(n.id));
-  [...owner.inlineViewers.keys()].forEach(key => closeInlineViewerEntry(ownerKind, owner.id, key));
+  const nodes = state.rootIds.map(id => state.nodes[id]).filter(n => n && n.type === "file" && opened(n));
+  // All snapshots before the first deleteNode, which rewrites merge sources.
+  const files = nodes.filter(n => n.loadFraction === undefined && !n.queued)
+    .map(n => ({ snapshot: snapshotSubtree(n.id), index: state.rootIds.indexOf(n.id), mergeOwner: captureMergeOwner(n) }));
+  const viewers = [...owner.inlineViewers];
+  nodes.forEach(n => deleteNode(n.id));
+  viewers.forEach(([key]) => closeInlineViewerEntry(ownerKind, owner.id, key));
   const shown = state.inlineViewer;
   if (shown && shown.ownerKind === ownerKind && shown.ownerId === owner.id) state.inlineViewer = null;
   if (!isZip && state.folderView === owner.id) state.folderView = null;
+  return { files, viewers, count: nodes.length + viewers.length };
 }
 
 // Reads+parses one listed-but-not-yet-opened file, turning it into a normal

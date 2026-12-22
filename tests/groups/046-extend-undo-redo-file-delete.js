@@ -12,8 +12,8 @@
    extended to file nodes, entries/tail kept by reference), and a new
    generic "edit" kind (captureNodeFields/applyNodeFields before/after)
    backing value/pattern edits (F2 popup + time-range dialog), the invert
-   toggle, and assertion add/clear. Folder-file close and node creation
-   stay deliberately out of scope — see the undo/redo module comment in
+   toggle, and assertion add/clear. Node creation
+   stays deliberately out of scope — see the undo/redo module comment in
    philogg.html.
    ============================================================ */
 group(46);
@@ -48,17 +48,20 @@ await withApp(async (w, d, T) => {
   w.undo(); // leave the file restored for the rest of this group
   assert(T.state.nodes[fa.id], "sanity: file restored again for the rest of the group");
 
-  // ---------- Folder-loaded file close is STILL not undoable ----------
+  // ---------- Folder-loaded file close (GROUP folder-undo has the full case) ----------
   // Setting .folderId directly (no full watched-folder setup needed) is
-  // enough to route deleteFilterNodeWithUndo into its folder branch, which
-  // closeFolderFile handles gracefully even with no matching state.folders
-  // record (the "if (folder)" guard there).
+  // enough to route deleteFilterNodeWithUndo into its folder branch; with no
+  // matching state.folders record the undo brings the file back as a plain one.
   const folderFile = await w.addFile("watched.log", makeLog(0, 3), () => {});
   folderFile.folderId = "not-a-real-folder";
   const stackLenBeforeFolder = T.undoStack.length;
   w.deleteFilterNodeWithUndo(folderFile.id);
-  assert(!T.state.nodes[folderFile.id], "folder-file close still fully removes the node in this test (no folder record to return it to)");
-  assert(T.undoStack.length === stackLenBeforeFolder, "folder-file close still does not push an undo action");
+  assert(!T.state.nodes[folderFile.id], "folder-file close fully removes the node");
+  assert(T.undoStack.length === stackLenBeforeFolder + 1, "folder-file close pushes an undo action");
+  w.undo();
+  assert(T.state.nodes[folderFile.id] && !T.state.nodes[folderFile.id].folderId, "with its folder unknown, undo restores it as a plain top-level file");
+  w.redo();
+  assert(!T.state.nodes[folderFile.id], "redo closes it again");
 
   // ---------- Value/pattern edit: Ctrl+E popup (text filter) ----------
   // (Edit's shortcut moved from F2 to Ctrl+E this session, FEATURE_BACKLOG.md

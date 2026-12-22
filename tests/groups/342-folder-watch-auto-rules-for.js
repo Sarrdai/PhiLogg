@@ -16,7 +16,8 @@
    behind as orphans. Decided by the person: the rules apply to every file
    type the folder lists (never restricted to *.log); only a failing LISTING
    marks a folder failed, it is retried every poll and heals, the dot's
-   tooltip names the error; deletions and both ✕ close the files (no undo).
+   tooltip names the error; deletions and both ✕ close the files (the ✕ is one
+   undo step, see GROUP folder-undo; an automatic close has none).
    Start filters stay log-only (filter-library records for a log node).
    ============================================================ */
 group(342);
@@ -289,7 +290,7 @@ if (groupSelected()) {
     }, { philogg: bridge });
   }
 
-  section("342g. the folder's ✕ closes its open log, viewers and text files (no undo, nothing left in #tree), drops the viewer records and the folder view");
+  section("342g. the folder's ✕ closes its open log, viewers and text files (nothing left in #tree), drops the viewer records and the folder view");
   {
     const dirs = { "/data": { "a.log": simLog(1), "v1.png": jsonBody(1), "v2.png": jsonBody(2), "t.txt": "a\nb" } };
     const bridge = mkBridge(dirs, {});
@@ -317,7 +318,7 @@ if (groupSelected()) {
       assert(T.state.nodes[textNode.id] === undefined, "the text file node is closed");
       assert(T.state.inlineViewer === null && folder.inlineViewers.size === 0, "the viewers are closed, none is shown");
       assert(d.querySelectorAll("#tree .tree-row").length === 1, "#tree shows just the plain file's row, got " + d.querySelectorAll("#tree .tree-row").length);
-      assert(T.undoStack.length === undoBefore, "no undo entries");
+      assert(T.undoStack.length === undoBefore + 1, "the ✕ is one undo step");
       const gone = await waitFor(async () => !(await w.cacheStoreOp("files", "readonly", st => st.get(v1.cacheKey))) && !(await w.cacheStoreOp("files", "readonly", st => st.get(v2.cacheKey))));
       assert(gone, "the viewers' persisted records are deleted");
       assert(w.persistedViewerList().length === 0, "the session meta no longer lists them");
@@ -378,7 +379,7 @@ if (groupSelected()) {
       assert(zip.inlineViewers.size === 0 && T.state.inlineViewer === null, "the viewer is closed");
       assert(T.state.rootIds.join() === plain.id, "only the unrelated plain file remains, got " + T.state.rootIds.length + " roots");
       assert(T.state.activeId === plain.id, "state.activeId no longer points at the removed ZIP's node, got " + T.state.activeId);
-      assert(T.undoStack.length === undoBefore, "no undo entries");
+      assert(T.undoStack.length === undoBefore + 1, "the ✕ is one undo step");
     });
     // A shown viewer of the ZIP is cleared too.
     await withApp(async (w, d, T) => {
