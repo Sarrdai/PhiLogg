@@ -6456,15 +6456,14 @@
     body.layout-phone .tree-swatch, body.layout-compact .tree-swatch{position:relative; width:18px; height:18px;}
     body.layout-phone .tree-swatch::before, body.layout-compact .tree-swatch::before{content:""; position:absolute; inset:-13px;}
     body.layout-phone .tree-swatch{pointer-events:none;}
+    body.layout-compact .tree-row:is(.active, :hover) .tree-mute, body.layout-compact .tree-row:is(.active, :hover) .tree-del,
     body.layout-compact .tree-row.active .tree-mute, body.layout-compact .tree-row.active .tree-del{opacity:1; width:44px; height:44px; margin-block:-4px; padding:0; align-items:center; justify-content:center;}
     body.layout-phone .tree-mute, body.layout-phone .tree-del{display:none;}
-    /* Delete x on touch: every row that shows it gets a >=44px hit area. The
-       active tree row grows the button itself (rule above); a hovered tree
-       row and an opened folder-watch/ZIP entry row (always shows it) get an
-       invisible ::before instead, so the row layout is untouched. Hidden
-       (opacity 0) buttons get none, so a stray tap can't delete. */
-    body.layout-compact .tree-row:not(.active):hover .tree-del, body.layout-compact .folder-watch-file .tree-del{position:relative;}
-    body.layout-compact .tree-row:not(.active):hover .tree-del::before, body.layout-compact .folder-watch-file .tree-del::before{content:""; position:absolute; inset:-12px;}
+    /* Delete x on touch: an opened folder-watch/ZIP entry row (always shows
+       it, and is no .tree-row) gets an invisible ::before as its hit area. Tree
+       rows that show mute/delete (active or hovered) grow the buttons (above). */
+    body.layout-compact .folder-watch-file .tree-del{position:relative;}
+    body.layout-compact .folder-watch-file .tree-del::before{content:""; position:absolute; inset:-12px;}
     body.layout-compact .folder-watch-file .tree-del{opacity:1;}
     body.layout-phone #findInput, body.layout-phone #findCloseBtn, body.layout-phone #findAddFilterBtn, body.layout-phone #findBar .find-opt, body.layout-phone #findBar .find-nav-btn{height:44px;}
     body.layout-phone #findCloseBtn, body.layout-phone #findBar .find-opt, body.layout-phone #findBar .find-nav-btn{min-width:44px;}
@@ -6493,6 +6492,12 @@
     body.layout-phone #exportDialog #exportFirstN{font-size:16px; width:64px;}
     body.layout-phone .link-dialog-card .pill-toggle::before{content:""; position:absolute; inset:-12px -6px;}
     body.layout-compact .tree-mute .icon{width:18px; height:18px;}
+    body.layout-compact #findInput, body.layout-compact #findCloseBtn, body.layout-compact #findAddFilterBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{box-sizing:border-box; height:40px;}
+    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{min-width:40px;}
+    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-nav-btn{width:40px; justify-content:center;}
+    body.layout-compact .facet-value:not(.facet-link-colhead){min-height:36px;}
+    /* The burst flag keeps its size; a 40px square around it takes the finger. */
+    body.layout-phone .minimap-burst::after, body.layout-compact .minimap-burst::after{content:""; position:absolute; left:50%; top:-12px; width:max(100%, 40px); height:40px; transform:translateX(-50%);}
     body.layout-phone #settingsDialog .settings-nav-item, body.layout-compact #settingsDialog .settings-nav-item{min-height:44px;}
     body.layout-phone #settingsDialog .settings-search{height:44px;}
     body.layout-compact #settingsDialog .settings-search{height:44px;}
