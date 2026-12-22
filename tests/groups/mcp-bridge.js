@@ -5,7 +5,7 @@
 /* GROUP mcp-bridge — MCP server in the desktop app, page side (backlog #119):
    window.philoggMcpCall (queue behind the assistant's round, one undo step
    per call, ✦ marking, answers through philogg.mcpToolResult) and
-   Settings → Assistant → "External agents (MCP)" (toggle, port, token,
+   Settings → Assistant & MCP → "External agents (MCP)" (toggle in Features, port, token,
    Claude Code command, status line). The browser build shows none of it.
    The Rust half is covered by `cargo test -p philogg-mcp`. Data: log simulator. */
 group("mcp-bridge");
@@ -25,7 +25,7 @@ await withApp(async (w, d, T) => {
   section("mcp-bridge b. Desktop build: group, toggle, port, token, command");
   const stub = w.philogg;
   w.openSettingsDialog();
-  assert(isVisible(d.getElementById("settingsMcpCard"), w) && isVisible(d.getElementById("settingsMcpGroupTitle"), w), "MCP group shown");
+  assert(!isVisible(d.getElementById("settingsMcpCard"), w), "off by default: no MCP group");
   assert(isVisible(d.getElementById("settingsLlmGroupTitle"), w) && d.getElementById("settingsLlmGroupTitle").textContent === "Local model", "'Local model' title above the existing card");
   assert(d.getElementById("settingsMcpGroupTitle").textContent === "External agents (MCP)", "group title text");
   assert(!stub.calls.some(c => c[0] === "mcpConfigure"), "off by default: the server is not configured at boot");
@@ -33,6 +33,7 @@ await withApp(async (w, d, T) => {
   assert(d.getElementById("settingsMcpPort").value === "7337", "default port 7337");
 
   d.getElementById("settingsMcpEnabled").click();
+  assert(isVisible(d.getElementById("settingsMcpCard"), w) && isVisible(d.getElementById("settingsMcpGroupTitle"), w), "MCP group shown once switched on");
   assert(await waitFor(() => stub.calls.some(c => c[0] === "mcpConfigure")), "enabling configures the server");
   let cfg = stub.calls.filter(c => c[0] === "mcpConfigure").pop()[1];
   assert(cfg.enabled === true && cfg.port === 7337 && /^[0-9a-f]{64}$/.test(cfg.token), "enabled, port 7337, 64-hex token");

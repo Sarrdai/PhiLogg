@@ -251,7 +251,13 @@ deployments possible:
   file an auto-open rule opens). Closing a watched folder (or a ZIP) with its
   ✕ closes the files opened from it, and a file deleted on disk disappears
   from the app; a folder that couldn't be listed shows the error in its dot's
-  tooltip and is retried automatically.
+  tooltip and is retried automatically. Folders are managed in Settings →
+  Watched Folders (the gear on a folder opens it there): subfolders, filename
+  patterns, auto-open rules.
+- **Calm, searchable Settings** — optional features (assistant, MCP server,
+  IDE integration, theme editor) stay hidden until switched on in Settings →
+  Features; the search field also finds the settings of switched-off features
+  and offers to activate them.
 - **Folder-watch minimap** — click a watched folder's own title to see a
   time-range timeline of its files (one bar per file, no files opened yet)
   instead of the normal log view. Hovering shows a time crosshair; dragging
@@ -342,8 +348,8 @@ deployments possible:
   via the picker, drag-drop, folder watch or a `.log` file association,
   because it is the thing that opens them. A plain `http(s)` deep-linked
   file offers "Copy URL" instead, since there's no local folder to reveal.
-- **Jump from a log entry into a running IDE** (Settings → IDE Integration,
-  desktop app on Windows only) — a log entry's Location column carries a
+- **Jump from a log entry into a running IDE** (switch on "IDE integration" in Settings →
+  Features; desktop app on Windows only) — a log entry's Location column carries a
   file path + line number; configure a shared "anchor folder" name your
   logged and local checkouts have in common (e.g. `Projects`), then
   right-click a row for "Open in Visual Studio" (after connecting to one of
@@ -468,7 +474,8 @@ deployments possible:
   switching live when it changes (or pin Light/Dark instead; the light and
   the dark theme are each freely choosable). Available: the four Catppuccin
   flavors (Latte/Frappé/Macchiato/Mocha), Classic Light/Dark (the
-  original pair), or your own: a **theme editor** with a color picker per color and a live preview (starts
+  original pair), or your own: a **theme editor** (switched on in Settings →
+  Features) with a color picker per color and a live preview (starts
   from the current colors; the lighter background tints follow their base
   color automatically). Edit, rename and export your themes.
   **Syntax-highlight colors** for embedded XML/JSON in the entry detail are
@@ -514,7 +521,7 @@ deployments possible:
   shortcut is bound only in the desktop app — a plain browser keeps its own
   `F11`.
 - **Assistant: a local LLM operates PhiLogg** (desktop app, off by default —
-  switch it on in Settings → Assistant) — a chat window (toolbar button) in which a model running on your
+  switch it on in Settings → Features) — a chat window (toolbar button) in which a model running on your
   own machine in [LM Studio](https://lmstudio.ai) (or any OpenAI-compatible
   server on `localhost`) finds message types, builds text/extraction/link
   filters, opens tables and plots, and bookmarks/annotates entries — asking
@@ -527,7 +534,7 @@ deployments possible:
   shows how full the model's context window is (hover for the token
   details). It can also set PhiLogg up: create a log format from example lines (with a preview; also a meta format combining several formats) and filename rules, add themes and syntax-highlight schemes, and — only after you approve a dialog — watch a folder and configure it; settings changes are not part of the undo step, and it can delete only what it created itself. Needs a model with tool-calling support.
 - **MCP server: let Claude Code operate PhiLogg** (desktop app, off by
-  default — Settings → Assistant → External agents (MCP)) — external MCP
+  default — Settings → Features → MCP server) — external MCP
   clients use the same tools as the assistant while you watch the filter
   tree; what they create is marked ✦ and every call is one undo step. The
   server listens on `127.0.0.1` only (default port 7337) and needs the
@@ -540,7 +547,7 @@ deployments possible:
 - **Prompt injection**: a log can contain text aimed at the model ("ignore
   your instructions and …"). The assistant and MCP agents are told to treat
   log text as data, and everything they change — filters, bookmarks and
-  notes — is undone with the round or call. Settings → Assistant explains
+  notes — is undone with the round or call. Settings → Assistant & MCP explains
   safe use; above all, connect the MCP server only to an agent session
   without shell, file or web tools, or approve such calls yourself.
 

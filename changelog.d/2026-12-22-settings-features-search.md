@@ -1,0 +1,5 @@
+- **feat: calmer Settings with optional features, search and watched folders (2026-12-22, person-requested)**
+  - Assistant, MCP server, IDE integration and theme editor are hidden and inactive until switched on in Settings → Features.
+  - A search field also finds settings of switched-off features and offers "Activate".
+  - Watched folders are managed in a Settings section; the folder's gear opens it there (the separate dialog is gone).
+  - **Tests**: GROUP settings-features, settings-search, settings-watched-folders. Docs: docs/ui-and-views.md, docs/persistence-and-sync.md, README.

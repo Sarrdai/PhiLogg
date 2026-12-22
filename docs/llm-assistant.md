@@ -311,7 +311,7 @@ return log text (`get_entries`, `find_message_types`, `what_changed`,
 `get_value_stats`, `timeline`) get the shared sentence `LLM_LOG_DATA_NOTE`
 appended to their description once at load (one constant instead of nine
 edits; the descriptions go out with every request). The MCP server's
-`instructions` carry the same rule. Settings → Assistant shows a warning
+`instructions` carry the same rule. Settings → Assistant & MCP shows a warning
 card about it (below).
 
 **Context budget.** Tool messages keep a one-line summary
@@ -442,11 +442,13 @@ question (`?`) whose options are "- " lines (2–8, each ≤ 60 chars — the
 system prompt asks for that format), the chat shows one button per option;
 a click sends its text as the next message.
 
-**Settings → Assistant** (`#settingsSectionLlm`, `initLlmAssistantUi`, shown
-only with `llmAvailable()`; directly under the description a prompt-injection
+**Settings → Assistant & MCP** (`#settingsSectionLlm`, `initLlmAssistantUi`;
+shown while the assistant or the MCP server is switched on in Settings →
+Features, desktop build only, see `SETTINGS_FEATURES`; directly under the description a prompt-injection
 warning card with safe-use advice, `initLlmInjectionWarning`, hidden for good by
 "Got it, don't show again" = `philogg-llm-injection-warning-dismissed`, covers
-the MCP path too): **Enable assistant** (`philogg-llm-enabled`,
+the MCP path too). The on/off switch is the Features row **Assistant (local
+model)** (`#settingsLlmEnabled`, `philogg-llm-enabled`,
 **off by default**, `applyLlmEnabled`) — while off there is no toolbar
 button, no chat window or docked panel, the sessions aren't loaded and a
 still-open view gets no answers; switching off stops a running round and
@@ -481,8 +483,9 @@ toggle, the docked state at boot, chat.html's docked transport).
 
 ## MCP server (external agents)
 
-Desktop app only, off by default (Settings → Assistant → External agents
-(MCP), independent of "Enable assistant"). External MCP clients (Claude
+Desktop app only, off by default (Settings → Features → "MCP server
+(external agents)", settings under Assistant & MCP; independent of the
+assistant switch). External MCP clients (Claude
 Code, Claude Desktop, ...) use the tool registry of this assistant while the
 person watches the filter tree. Backlog #119.
 

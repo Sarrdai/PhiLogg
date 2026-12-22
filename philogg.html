@@ -3792,7 +3792,7 @@
   .link-dialog-card-wide{width:min(460px, 92%);}
   .link-hops-hint{font-weight:400; text-transform:none; letter-spacing:0; color:var(--text-tertiary);}
   /* Exclusive matches / Enforce chronological order rows — same pill switch
-     (.settings-switch) as the Settings dialog, laid out label-left/switch-
+     (.pill-toggle) as the Settings dialog, laid out label-left/switch-
      right like .settings-row but lighter-weight for this small dialog. */
   .link-toggle-row{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;}
   .link-toggle-row:last-child{margin-bottom:0;}
@@ -4289,17 +4289,34 @@
      another dialog on top (.settings-inline-panel). ---------- */
   /* Dialog cards size in % of their fixed overlay (not vh/vw): viewport units ignore
      the root `zoom` of UI scale, so a card sized in vh outgrew the window at >100%. */
-  #settingsDialog, #folderWatchSettingsDialog{
+  #settingsDialog{
     position:fixed; inset:0; z-index:75; background:rgba(16,19,26,.72); backdrop-filter:blur(2px);
     display:flex; align-items:center; justify-content:center;
   }
-  #settingsDialog.hidden, #folderWatchSettingsDialog.hidden{display:none;}
-  /* Per-folder settings dialog (gear icon on a .folder-watch-header) — same
-     page-card/row/switch classes as the app Settings dialog above so it
-     looks like one more section of it, just narrower and without the nav
-     column (it has only one topic: this one folder). */
-  .fw-settings-card{width:min(560px, 94%); max-height:min(760px, 90%);}
-  .fw-settings-body{padding:16px 22px 22px; overflow-y:auto;}
+  #settingsDialog.hidden{display:none;}
+  /* Settings > Watched Folders: one card per folder; the single editor node
+     (#fwEditor) is moved into the expanded one. */
+  .settings-folder-item + .settings-folder-item{margin-top:8px;}
+  .settings-folder-head{display:flex; align-items:center; gap:8px; padding:6px 10px 6px 6px;}
+  .settings-folder-toggle{
+    flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px; padding:6px 10px; min-height:32px;
+    background:none; border:none; border-radius:6px; color:var(--text-primary); font:inherit; font-size:13.5px;
+    font-weight:550; text-align:left; cursor:pointer;
+  }
+  .settings-folder-toggle:hover{background:var(--bg-elevated-2);}
+  .settings-folder-toggle svg{flex:0 0 auto; color:var(--text-tertiary);}
+  .settings-folder-toggle[aria-expanded="false"] .settings-folder-chev{transform:rotate(-90deg);}
+  .settings-folder-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .settings-folder-status{flex:0 0 auto; margin-left:auto; font-size:12px; font-weight:400; color:var(--text-tertiary);}
+  #fwEditor{border-top:1px solid var(--hairline); padding:0 0 14px;}
+  #fwEditorHome.hidden, #settingsFolderEmptyCard.hidden, #btnSettingsAddFolder.hidden{display:none;}
+  #settingsDialog #fwEditor .settings-subsection-title{margin:14px 18px 4px;}
+  #fwEditor .settings-group-note{margin:0 18px 4px;}
+  #fwPatternList{padding:0 18px;}
+  #settingsDialog #fwEditor .settings-row-control input[type="number"]{
+    width:100%; min-width:0; height:32px; box-sizing:border-box; background:var(--bg-app); border:1px solid var(--border);
+    color:var(--text-primary); border-radius:6px; padding:0 10px; font-family:var(--font-ui); font-size:12.5px;
+  }
   .fw-pattern-card{margin-top:12px;}
   .fw-pattern-card:first-child{margin-top:0;}
   .fw-pattern-header{
@@ -4314,9 +4331,8 @@
   /* "Start filters" (FEATURE_BACKLOG.md #71) — a checkbox list of saved
      Filter Library presets plus a "Primary" radio among the checked ones,
      reusing .filter-library-row for each item's layout. */
-  .fw-startfilter-block{padding:12px 18px; border-bottom:1px solid var(--hairline);}
-  .fw-startfilter-block:last-child{border-bottom:none;}
-  .fw-startfilter-list{margin-top:8px; max-height:180px; overflow-y:auto; border:1px solid var(--border-soft); border-radius:8px; padding:0 10px;}
+  .fw-startfilter-list{width:100%; max-height:180px; overflow-y:auto; border:1px solid var(--border-soft); border-radius:8px; padding:0 10px; box-sizing:border-box;}
+  #settingsDialog .fw-startfilter-list .filter-library-empty{padding:8px 0;}
   .fw-startfilter-item{padding:7px 0;}
   .fw-startfilter-item input[type="checkbox"]{flex:0 0 auto;}
   .fw-startfilter-primary{
@@ -4334,7 +4350,33 @@
     display:flex; align-items:center; justify-content:space-between; flex:0 0 auto;
     padding:16px 22px; border-bottom:1px solid var(--hairline);
   }
-  .settings-page-title{font-size:14.5px; font-weight:650; color:var(--text-primary);}
+  .settings-page-title{font-size:14.5px; font-weight:650; color:var(--text-primary); min-width:0; overflow:hidden; white-space:nowrap;}
+  .settings-search{
+    flex:0 1 320px; min-width:0; margin:0 12px 0 auto; display:flex; align-items:center; gap:8px; height:30px; padding:0 8px;
+    background:var(--bg-app); border:1px solid var(--border); border-radius:8px; color:var(--text-tertiary);
+  }
+  .settings-search:focus-within{border-color:var(--accent);}
+  .settings-search > svg{flex:0 0 auto;}
+  #settingsSearch{flex:1 1 auto; min-width:0; width:0; background:transparent; border:none; outline:none; color:var(--text-primary); font-family:var(--font-ui); font-size:12.5px;}
+  #settingsSearchClear{flex:0 0 auto; width:22px; height:22px; padding:0;}
+  #settingsDialog .btn-icon{display:inline-flex; align-items:center; justify-content:center;}
+  #settingsDialog #settingsSearchClear.hidden{display:none;}
+  /* Search: non-hits are hidden with their own class, never .hidden. */
+  #settingsDialog .settings-nomatch{display:none !important;}
+  .settings-nav-item.settings-nav-nohit{opacity:.4;}
+  .settings-nav-item.active.settings-nav-nohit{background:none; color:var(--text-secondary); font-weight:500;}
+  /* Fixed height: the search field must not move while the hits change. */
+  #settingsDialog .settings-page-card{height:min(1080px, 92%);}
+  #settingsSearchInactive{padding:20px 0 0;}
+  #settingsSearchInactive.hidden, #settingsSearchEmpty.hidden{display:none;}
+  #settingsSearchEmpty{padding:20px 0; font-size:13px; color:var(--text-secondary);}
+  #settingsSearchInactive .settings-card{margin-top:10px;}
+  .settings-inactive-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--hairline);}
+  .settings-inactive-name{font-size:13.5px; font-weight:650; color:var(--text-primary);}
+  .settings-inactive-badge{font-size:11px; color:var(--text-secondary); border:1px solid var(--border); border-radius:999px; padding:1px 8px;}
+  .settings-inactive-head button{margin-left:auto;}
+  .settings-inactive-row{padding:10px 18px; border-bottom:1px solid var(--hairline); opacity:.6;}
+  .settings-inactive-row:last-child{border-bottom:none;}
   .settings-page-main{flex:1 1 auto; display:flex; min-height:0;}
 
   /* Section nav — replaces the old single long scroll list with a quick-jump
@@ -4449,13 +4491,15 @@
   /* Hidden outside the Windows desktop build (window.philogg.isWindows) —
      see initIdeIntegration. Own scoped rules, per this file's no-bare-.hidden
      convention (see the #settingsAccentRow.hidden comment above). */
-  #settingsNavItemIde.hidden, #settingsSectionIde.hidden, #settingsIdeVsPickerRow.hidden{display:none;}
+  #settingsIdeVsPickerRow.hidden{display:none;}
+  /* Optional features (Settings > Features): everything of a switched-off
+     feature carries data-feature and gets .hidden (updateSettingsFeatures). */
+  #settingsDialog [data-feature].hidden, #settingsDialog .settings-feature-open.hidden{display:none;}
   /* LLM assistant (desktop build only, window.philogg.llmChat — see
      initLlmAssistantUi): toolbar button with an activity dot while a round
      runs, and the Settings → Assistant section. */
-  #btnAssistant.hidden, #settingsNavItemLlm.hidden, #settingsSectionLlm.hidden{display:none;}
-  /* Settings → Assistant → External agents (MCP): desktop build only (initMcpUi). */
-  #settingsLlmGroupTitle.hidden, #settingsMcpGroupTitle.hidden, #settingsMcpCard.hidden{display:none;}
+  #btnAssistant.hidden{display:none;}
+  /* Settings → Assistant & MCP → External agents (MCP). */
   #settingsDialog .settings-mcp-token{flex:1 1 auto; min-width:0; box-sizing:border-box; height:30px; display:flex; align-items:center; padding:0 10px; background:var(--bg-app); border:1px solid var(--border); border-radius:6px; color:var(--text-primary); font-family:var(--font-mono, monospace); font-size:11.5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;}
   #settingsDialog .settings-mcp-ib{width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex:0 0 30px;}
   #settingsDialog .settings-row.settings-mcp-full{grid-template-columns:minmax(0,1fr); gap:10px;}
@@ -4642,30 +4686,6 @@
   .stepper.stepper-nav .toolbar-icon-btn:hover{background:var(--bg-elevated-2);}
   .stepper.stepper-nav .toolbar-icon-btn:disabled{background:transparent;}
   .settings-row-label[for]{cursor:pointer;}
-  /* Boolean settings render as an on/off switch (#settingsQuitOnLastClose)
-     rather than the plain accent-colored checkbox used for filter/plot
-     checkboxes elsewhere — visually separates "app preference" from "filter
-     option" at a glance, per the design reference. The real <input> stays in
-     the DOM and keeps working exactly as before (checked/change event); only
-     its default appearance is replaced. */
-  .settings-switch{position:relative; display:inline-flex; width:38px; height:22px; cursor:pointer; flex:0 0 auto;}
-  .settings-switch input{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer;}
-  .settings-switch-track{
-    position:absolute; inset:0; border-radius:11px; background:var(--border);
-    transition:background .15s;
-  }
-  .settings-switch-track::after{
-    content:""; position:absolute; top:2px; left:2px; width:18px; height:18px;
-    border-radius:9px; background:var(--text-tertiary); transition:left .15s, background .15s;
-  }
-  .settings-switch input:checked + .settings-switch-track{background:var(--accent-soft);}
-  .settings-switch input:checked + .settings-switch-track::after{left:18px; background:var(--accent);}
-  /* Compact variant of the exact same switch, for dense option rows where a
-     full-size 38x22 switch would dominate. */
-  .settings-switch.settings-switch-sm{width:30px; height:18px;}
-  .settings-switch.settings-switch-sm .settings-switch-track{border-radius:9px;}
-  .settings-switch.settings-switch-sm .settings-switch-track::after{width:14px; height:14px; border-radius:7px;}
-  .settings-switch.settings-switch-sm input:checked + .settings-switch-track::after{left:14px;}
   /* Boolean pill toggle (docs/ui-standard.md #69) — the standard on/off
      control for a single boolean, replacing the native-checkbox switches
      above across every dialog. A real <button role="switch" aria-checked>
@@ -4687,6 +4707,7 @@
   .pill-toggle:focus-visible{outline:2px solid var(--accent-strong); outline-offset:2px;}
   /* Settings: right-aligned in the control column (after the base rule above). */
   #settingsDialog .settings-row-control .pill-toggle{margin-left:auto;}
+  #settingsDialog .settings-row-control .settings-feature-open + .pill-toggle{margin-left:0;}
   .settings-inline-panel{
     margin-top:10px; padding:16px 16px 14px; border-radius:10px;
     background:var(--accent-soft); border:1px solid var(--accent);
@@ -6162,6 +6183,9 @@
   }
   body.layout-phone #settingsDialog .settings-page-header{padding:6px 8px 6px 14px;}
   body.layout-phone #settingsClose{width:40px; height:40px;} /* 44 under pointer:coarse, see Touch targets */
+  body.layout-phone #settingsDialog .settings-search{flex:1 1 auto; height:40px; margin:0 6px 0 10px;}
+  body.layout-phone #settingsSearch{font-size:16px;} /* no iOS zoom on focus */
+  body.layout-phone #btnSettingsAddFolder{display:none !important;} /* like the Open menu: no folder picking on phone */
   body.layout-phone #settingsDialog .settings-page-main{flex-direction:column;}
   body.layout-phone #settingsDialog .settings-nav{
     flex:0 0 auto; flex-direction:row; gap:4px; padding:4px 8px; overflow-x:auto; overflow-y:hidden;
@@ -6397,6 +6421,11 @@
     body.layout-phone .link-dialog-card .pill-toggle::before{content:""; position:absolute; inset:-12px -6px;}
     body.layout-compact .tree-mute .icon{width:18px; height:18px;}
     body.layout-phone #settingsDialog .settings-nav-item, body.layout-compact #settingsDialog .settings-nav-item{min-height:44px;}
+    body.layout-phone #settingsDialog .settings-search{height:44px;}
+    body.layout-compact #settingsDialog .settings-search{height:44px;}
+    body.layout-phone #settingsDialog #settingsSearchClear, body.layout-compact #settingsDialog #settingsSearchClear{width:44px; height:44px;}
+    body.layout-phone #settingsDialog .settings-folder-toggle, body.layout-compact #settingsDialog .settings-folder-toggle{min-height:44px;}
+    body.layout-phone #settingsDialog .settings-folder-remove, body.layout-compact #settingsDialog .settings-folder-remove{width:44px; height:44px;}
     body.layout-phone #settingsDialog .assert-mode-btn, body.layout-compact #settingsDialog .assert-mode-btn, body.layout-phone #settingsDialog .btn-mini, body.layout-compact #settingsDialog .btn-mini, body.layout-phone #settingsDialog .btn-mini-outline, body.layout-compact #settingsDialog .btn-mini-outline, body.layout-phone #settingsDialog .btn-mini-secondary, body.layout-compact #settingsDialog .btn-mini-secondary, body.layout-phone #settingsDialog .settings-row-control select, body.layout-compact #settingsDialog .settings-row-control select, body.layout-phone #settingsDialog .settings-row-control input[type="text"], body.layout-compact #settingsDialog .settings-row-control input[type="text"], body.layout-phone #settingsDialog .settings-row-control input[type="number"], body.layout-compact #settingsDialog .settings-row-control input[type="number"]{box-sizing:border-box; height:44px;}
     body.layout-phone #settingsDialog .stepper, body.layout-compact #settingsDialog .stepper{height:44px; flex:0 0 auto; width:auto;}
     body.layout-phone #settingsDialog .stepper .stepper-value, body.layout-compact #settingsDialog .stepper .stepper-value{min-width:56px;}
@@ -8203,6 +8232,11 @@
     <div class="settings-page-card">
       <div class="settings-page-header">
         <div class="settings-page-title">Settings</div>
+        <div class="settings-search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="text" id="settingsSearch" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">
+          <button type="button" id="settingsSearchClear" class="btn-icon hidden" title="Clear search" aria-label="Clear search"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
         <button type="button" id="settingsClose" class="btn-icon" title="Close">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 3l10 10M13 3 3 13"/></svg>
         </button>
@@ -8217,17 +8251,25 @@
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h3.2M10.3 8h3.2"/><circle cx="8" cy="8" r="2.3"/></svg>
             Behavior
           </button>
-          <button type="button" class="settings-nav-item" id="settingsNavItemIde" data-nav-target="settingsSectionIde">
+          <button type="button" class="settings-nav-item" id="settingsNavItemFeatures" data-nav-target="settingsSectionFeatures">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="4.5" width="13" height="7" rx="3.5"/><circle cx="11" cy="8" r="1.8"/></svg>
+            Features
+          </button>
+          <button type="button" class="settings-nav-item hidden" id="settingsNavItemIde" data-nav-target="settingsSectionIde" data-feature="ide">
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5 2.6 8l2.9 3M10.5 5l2.9 3-2.9 3"/></svg>
             IDE Integration
           </button>
-          <button type="button" class="settings-nav-item hidden" id="settingsNavItemLlm" data-nav-target="settingsSectionLlm">
+          <button type="button" class="settings-nav-item hidden" id="settingsNavItemLlm" data-nav-target="settingsSectionLlm" data-feature="assistant mcp">
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>
-            Assistant
+            Assistant &amp; MCP
           </button>
           <button type="button" class="settings-nav-item" data-nav-target="settingsSectionFormats">
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.6" width="12" height="10.8" rx="1.4"/><path d="M2 6.2h12M5.6 6.2v7.2"/></svg>
             Log Formats
+          </button>
+          <button type="button" class="settings-nav-item" id="settingsNavItemFolders" data-nav-target="settingsSectionFolders">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg>
+            Watched Folders
           </button>
           <button type="button" class="settings-nav-item" id="settingsNavItemShortcuts" data-nav-target="settingsSectionShortcuts">
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.6" y="4" width="12.8" height="8" rx="1.4"/><path d="M4 7h.01M6.4 7h.01M8.8 7h.01M11.2 7h.01M4.8 9.4h6.4"/></svg>
@@ -8246,7 +8288,7 @@
           <div class="settings-section-desc">Theme, fonts and size of the interface.</div>
           <div class="settings-subsection-title">Theme</div>
           <div class="settings-card">
-            <div class="settings-row">
+            <div class="settings-row" data-keywords="accent color">
               <div class="settings-row-text">
                 <div class="settings-row-label">Theme</div>
                 <div class="settings-row-hint">System follows the OS light/dark setting.</div>
@@ -8257,7 +8299,7 @@
                 <button type="button" class="assert-mode-btn" id="settingsThemeModeDark" data-theme-mode="dark">Dark</button>
               </div>
             </div>
-            <div class="settings-row settings-row-sub">
+            <div class="settings-row settings-row-sub" data-keywords="accent color">
               <div class="settings-row-text">
                 <label class="settings-row-label" for="settingsThemeLightSelect">Light theme</label>
                 <div class="settings-row-hint">Used in light mode.</div>
@@ -8266,7 +8308,7 @@
                 <select id="settingsThemeLightSelect"></select>
               </div>
             </div>
-            <div class="settings-row settings-row-sub">
+            <div class="settings-row settings-row-sub" data-keywords="accent color">
               <div class="settings-row-text">
                 <label class="settings-row-label" for="settingsThemeDarkSelect">Dark theme</label>
                 <div class="settings-row-hint">Used in dark mode.</div>
@@ -8347,13 +8389,13 @@
             </div>
           </div>
 
-          <div class="settings-subsection-title" id="settingsCustomThemesTitle"><span>Custom themes</span><button type="button" class="btn-mini-dashed" id="btnThemeNew">+ New theme</button></div>
-          <div class="settings-card" id="customThemeListCard">
+          <div class="settings-subsection-title hidden" id="settingsCustomThemesTitle" data-feature="themes"><span>Custom themes</span><button type="button" class="btn-mini-dashed" id="btnThemeNew">+ New theme</button></div>
+          <div class="settings-card hidden" id="customThemeListCard" data-feature="themes">
             <div id="customThemeList"></div>
           </div>
 
-          <div class="settings-subsection-title" id="settingsCustomSyntaxTitle"><span>Custom syntax schemes</span><button type="button" class="btn-mini-dashed" id="btnSyntaxNew">+ New scheme</button></div>
-          <div class="settings-card" id="customSyntaxSchemeListCard">
+          <div class="settings-subsection-title hidden" id="settingsCustomSyntaxTitle" data-feature="themes"><span>Custom syntax schemes</span><button type="button" class="btn-mini-dashed" id="btnSyntaxNew">+ New scheme</button></div>
+          <div class="settings-card hidden" id="customSyntaxSchemeListCard" data-feature="themes">
             <div id="customSyntaxSchemeList"></div>
           </div>
         </section>
@@ -8518,7 +8560,7 @@
                 </select>
               </div>
             </div>
-            <div class="settings-row">
+            <div class="settings-row" data-keywords="lines per step time per step">
               <div class="settings-row-text">
                 <div class="settings-row-label">Step unit</div>
                 <div class="settings-row-hint">Unit of one “Show more” step and the auto-expand.</div>
@@ -8596,7 +8638,7 @@
 
           <div class="settings-subsection-title">Filter tree</div>
           <div class="settings-card">
-            <div class="settings-row">
+            <div class="settings-row" data-keywords="anchor fade time">
               <div class="settings-row-text">
                 <div class="settings-row-label">Temporary anchor</div>
                 <div class="settings-row-hint">Marks where the current row would sit in a non-matching filter.</div>
@@ -8729,7 +8771,54 @@
           </div>
         </section>
 
-        <section class="settings-section" id="settingsSectionIde">
+        <section class="settings-section" id="settingsSectionFeatures">
+          <div class="settings-section-title">Features</div>
+          <div class="settings-section-desc">Optional features. Switched off, they stay out of the app and out of Settings.</div>
+          <div class="settings-card">
+            <div class="settings-row" data-feature-row="assistant">
+              <div class="settings-row-text">
+                <label class="settings-row-label" for="settingsLlmEnabled">Assistant (local model)</label>
+                <div class="settings-row-hint">Chat with a local model that builds filters and plots.</div>
+              </div>
+              <div class="settings-row-control">
+                <button type="button" class="btn-mini-outline settings-feature-open hidden">Settings</button>
+                <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="settingsLlmEnabled"></button>
+              </div>
+            </div>
+            <div class="settings-row" data-feature-row="mcp">
+              <div class="settings-row-text">
+                <label class="settings-row-label" for="settingsMcpEnabled">MCP server (external agents)</label>
+                <div class="settings-row-hint">Lets Claude Code and other MCP clients use PhiLogg's tools.</div>
+              </div>
+              <div class="settings-row-control">
+                <button type="button" class="btn-mini-outline settings-feature-open hidden">Settings</button>
+                <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="settingsMcpEnabled"></button>
+              </div>
+            </div>
+            <div class="settings-row" data-feature-row="ide">
+              <div class="settings-row-text">
+                <label class="settings-row-label" for="settingsFeatureIde">IDE integration</label>
+                <div class="settings-row-hint">Open a log entry's source line in Visual Studio or Rider.</div>
+              </div>
+              <div class="settings-row-control">
+                <button type="button" class="btn-mini-outline settings-feature-open hidden">Settings</button>
+                <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="settingsFeatureIde"></button>
+              </div>
+            </div>
+            <div class="settings-row" data-feature-row="themes">
+              <div class="settings-row-text">
+                <label class="settings-row-label" for="settingsFeatureThemes">Theme editor</label>
+                <div class="settings-row-hint">Create and edit your own themes and syntax schemes.</div>
+              </div>
+              <div class="settings-row-control">
+                <button type="button" class="btn-mini-outline settings-feature-open hidden">Settings</button>
+                <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="settingsFeatureThemes"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section hidden" id="settingsSectionIde" data-feature="ide">
           <div class="settings-section-title">IDE Integration</div>
           <div class="settings-section-desc">Open a log entry's source line in a running IDE.</div>
 
@@ -8792,8 +8881,8 @@
           </div>
         </section>
 
-        <section class="settings-section hidden" id="settingsSectionLlm">
-          <div class="settings-section-title">Assistant</div>
+        <section class="settings-section hidden" id="settingsSectionLlm" data-feature="assistant mcp">
+          <div class="settings-section-title">Assistant &amp; MCP</div>
           <div class="settings-section-desc">Language models build filters, links and plots: a local model in the chat, or an external agent over MCP.</div>
           <div class="settings-warning" id="settingsLlmInjectionWarning" role="note">
             <div class="settings-warning-title">Logs can contain instructions (prompt injection)</div>
@@ -8806,17 +8895,8 @@
             </ul>
             <button type="button" class="btn-mini-outline" id="settingsLlmInjectionDismiss">Got it, don't show again</button>
           </div>
-          <div class="settings-subsection-title hidden" id="settingsLlmGroupTitle"><span>Local model</span></div>
-          <div class="settings-card" id="settingsLlmCard">
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <label class="settings-row-label" for="settingsLlmEnabled">Enable assistant</label>
-                <div class="settings-row-hint">Shows the chat button in the toolbar.</div>
-              </div>
-              <div class="settings-row-control">
-                <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="settingsLlmEnabled"></button>
-              </div>
-            </div>
+          <div class="settings-subsection-title hidden" id="settingsLlmGroupTitle" data-feature="assistant"><span>Local model</span></div>
+          <div class="settings-card hidden" id="settingsLlmCard" data-feature="assistant">
             <div class="settings-row">
               <div class="settings-row-text">
                 <label class="settings-row-label" for="settingsLlmEndpoint">Server URL</label>
@@ -8865,17 +8945,8 @@
             </div>
           </div>
 
-          <div class="settings-subsection-title hidden" id="settingsMcpGroupTitle"><span>External agents (MCP)</span></div>
-          <div class="settings-card hidden" id="settingsMcpCard">
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <label class="settings-row-label" for="settingsMcpEnabled">Enable MCP server</label>
-                <div class="settings-row-hint">Lets Claude Code and other MCP clients use PhiLogg's tools.</div>
-              </div>
-              <div class="settings-row-control">
-                <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="settingsMcpEnabled"></button>
-              </div>
-            </div>
+          <div class="settings-subsection-title hidden" id="settingsMcpGroupTitle" data-feature="mcp"><span>External agents (MCP)</span></div>
+          <div class="settings-card hidden" id="settingsMcpCard" data-feature="mcp">
             <div class="settings-row">
               <div class="settings-row-text">
                 <label class="settings-row-label" for="settingsMcpPort">Port</label>
@@ -8948,6 +9019,33 @@
           </div>
         </section>
 
+        <section class="settings-section" id="settingsSectionFolders">
+          <div class="settings-section-title">Watched Folders</div>
+          <div class="settings-section-desc">Folders whose log files PhiLogg lists and follows.</div>
+          <div class="settings-subsection-title"><span>Folders<span class="settings-group-count" id="settingsFolderCount"></span></span><button type="button" id="btnSettingsAddFolder" class="btn-mini-dashed">+ Watch folder</button></div>
+          <div id="settingsFolderList"></div>
+          <div class="settings-card" id="settingsFolderEmptyCard">
+            <div class="filter-library-empty" id="settingsFolderEmpty" data-keywords="auto-open auto-close newest start filters filename pattern subfolders"></div>
+          </div>
+          <!-- The one editor, moved into the expanded folder's card (see syncSettingsFolders). -->
+          <div id="fwEditorHome" class="hidden">
+            <div id="fwEditor">
+              <div class="settings-row">
+                <div class="settings-row-text">
+                  <label class="settings-row-label" for="fwSettingsSubfolders">Include subfolders</label>
+                  <div class="settings-row-hint">Also list files from subfolders.</div>
+                </div>
+                <div class="settings-row-control">
+                  <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="fwSettingsSubfolders"></button>
+                </div>
+              </div>
+              <div class="settings-subsection-title"><span>Filename patterns</span><button type="button" id="fwBtnAddPattern" class="btn-mini-dashed">+ Add pattern…</button></div>
+              <div class="settings-group-note">A file must match at least one to be listed.</div>
+              <div id="fwPatternList"></div>
+            </div>
+          </div>
+        </section>
+
         <section class="settings-section" id="settingsSectionShortcuts">
           <div class="settings-section-head">
             <div>
@@ -8961,7 +9059,7 @@
           <div class="shortcut-conflict-note hidden" id="shortcutConflictNote"></div>
         </section>
 
-        <section class="settings-section" id="settingsSectionLicense">
+        <section class="settings-section" id="settingsSectionLicense" data-keywords="license copyright terms third-party version build about">
           <div class="settings-section-title">License</div>
           <div id="licenseContent">
             <p class="license-holder">Copyright © Philipp Klein<br>philogg@kleinphilipp.de</p>
@@ -9122,6 +9220,9 @@ SOFTWARE.</pre>
             <div class="license-build" id="licenseBuild"></div>
           </div>
         </section>
+
+        <div id="settingsSearchInactive" class="hidden"></div>
+        <div id="settingsSearchEmpty" class="hidden" role="status"></div>
 
         </div>
       </div>
@@ -9359,41 +9460,6 @@ SOFTWARE.</pre>
         <div class="time-range-error hidden" id="themeEditorError"></div>
         <button type="button" id="themeEditorCancel" class="btn-mini-secondary">Cancel</button>
         <button type="button" id="themeEditorSave" class="btn-mini">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Per-folder Folder-watch settings (gear icon on a .folder-watch-header —
-       see openFolderWatchSettingsDialog). Reuses the same settings-page-card/
-       settings-row/settings-switch classes as #settingsDialog above so it
-       looks like one more piece of the same Settings UI, just scoped to one
-       watched folder and without the section nav. -->
-  <div id="folderWatchSettingsDialog" class="hidden">
-    <div class="settings-page-card fw-settings-card">
-      <div class="settings-page-header">
-        <div class="settings-page-title">Folder watch settings — <span id="fwSettingsFolderName"></span></div>
-        <button type="button" id="fwSettingsClose" class="btn-icon" title="Close">
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 3l10 10M13 3 3 13"/></svg>
-        </button>
-      </div>
-      <div class="fw-settings-body">
-        <div class="settings-card">
-          <div class="settings-row">
-            <div class="settings-row-text">
-              <div class="settings-row-label">Include subfolders</div>
-              <div class="settings-row-hint">Also list compatible files from this folder's subfolders, not just its own entries.</div>
-            </div>
-            <div class="settings-row-control">
-              <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="fwSettingsSubfolders"></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="settings-subsection-title">Filename patterns — a file must match at least one to be listed</div>
-        <div class="settings-card" id="fwPatternListCard">
-          <div id="fwPatternList"></div>
-          <div class="settings-card-footer"><button type="button" id="fwBtnAddPattern" class="btn-mini-dashed">+ Add pattern…</button></div>
-        </div>
       </div>
     </div>
   </div>
@@ -10289,6 +10355,7 @@ function renderCustomThemeList() {
   container.innerHTML = "";
   if (!customThemes.length) {
     container.innerHTML = '<div class="filter-library-empty">No custom themes yet. Create one, or drop a theme file onto the app.</div>';
+    settingsSearchRefresh();
     return;
   }
   const frag = document.createDocumentFragment();
@@ -10319,6 +10386,7 @@ function renderCustomThemeList() {
     frag.appendChild(row);
   });
   container.appendChild(frag);
+  settingsSearchRefresh();
 }
 
 function removeCustomTheme(id) {
@@ -10500,6 +10568,7 @@ function renderCustomSyntaxSchemeList() {
   container.innerHTML = "";
   if (!customSyntaxSchemes.length) {
     container.innerHTML = '<div class="filter-library-empty">No custom schemes yet.</div>';
+    settingsSearchRefresh();
     return;
   }
   const frag = document.createDocumentFragment();
@@ -10530,6 +10599,7 @@ function renderCustomSyntaxSchemeList() {
     frag.appendChild(row);
   });
   container.appendChild(frag);
+  settingsSearchRefresh();
 }
 
 function removeCustomSyntaxScheme(id) {
@@ -17936,8 +18006,8 @@ let filePathLinksEnabled = true;
 
 /* ===================== IDE Integration (Settings) =====================
    Jump from a log entry's Location straight into a running IDE. Desktop
-   (Tauri) + Windows only — the whole Settings section is hidden otherwise
-   (see initIdeIntegration). Visual Studio uses COM automation via the
+   (Tauri) + Windows only, and only while the "IDE integration" feature is on
+   (Settings > Features, see ideFeatureOn). Visual Studio uses COM automation via the
    Running Object Table (window.philogg.vsListInstances/vsOpenFile, see
    desktop/src-tauri/src/vs_integration.rs); Rider instead uses JetBrains'
    own jetbrains:// deep-link protocol (buildRiderUri, near the context-menu
@@ -17971,12 +18041,8 @@ function initIdeIntegration() {
   ideRiderEnabled = localStorage.getItem(IDE_RIDER_ENABLED_KEY) === "1";
   ideRiderProject = localStorage.getItem(IDE_RIDER_PROJECT_KEY) || "";
 
-  const supported = !!(window.philogg && window.philogg.isWindows);
-  const navItem = document.getElementById("settingsNavItemIde");
-  const section = document.getElementById("settingsSectionIde");
-  if (navItem) navItem.classList.toggle("hidden", !supported);
-  if (section) section.classList.toggle("hidden", !supported);
-  if (!supported) return;
+  // Visibility of the section follows the "IDE integration" feature switch (updateSettingsFeatures).
+  if (!(window.philogg && window.philogg.isWindows)) return;
 
   const anchorInput = document.getElementById("settingsIdeAnchorFolder");
   if (anchorInput) {
@@ -34072,6 +34138,7 @@ function closeEscapeOverlays() {
     if (!colorPickerPopup.classList.contains("hidden")) closeColorPicker(); else closeThemeEditor();
     return;
   }
+  if (settingsSearchActive()) { clearSettingsSearch(); return; } // first Esc empties the Settings search
   cancelPairPick();
   setDrawerOpen(false);
   closePlotFullscreen();
@@ -34116,7 +34183,7 @@ function closeEscapeOverlays() {
 // itself closes.
 function anyEscapeOverlayOpen() {
   const overlayIds = [
-    "filterPopup", "settingsDialog", "formatDialog", "folderWatchSettingsDialog", "linkDialog", "andOrDialog", "gapDialog",
+    "filterPopup", "settingsDialog", "formatDialog", "linkDialog", "andOrDialog", "gapDialog",
     "contextDialog", "timeRangeDialog", "assertDialog", "noteDialog", "substDialog", "pruneDialog",
     "csvExportDialog", "exportDialog", "sessionExportDialog", "filterLibrarySaveDialog",
     "filterLibraryDialog", "libraryMenu", "helpMenu", "themeEditorDialog", "columnsPanel", "repeatMenu", "colorPickerPopup", "contextMenu",
@@ -42579,6 +42646,7 @@ const folderWatchListEl = el("#folderWatchList");
 function renderFolderWatchList() {
   folderWatchListEl.innerHTML = "";
   state.folders.forEach(folder => folderWatchListEl.appendChild(renderFolderSection(folder)));
+  syncSettingsFolders();
 }
 
 // Renders folder.files IN ORDER, mixing real tree rows (renderNode, for
@@ -42639,8 +42707,8 @@ function renderFolderSection(folder) {
   settingsBtn.type = "button";
   settingsBtn.className = "folder-watch-settings";
   settingsBtn.innerHTML = ICON_COG;
-  settingsBtn.title = "Folder watch settings";
-  settingsBtn.addEventListener("click", () => openFolderWatchSettingsDialog(folder));
+  settingsBtn.title = "Folder settings";
+  settingsBtn.addEventListener("click", () => openFolderWatchSettings(folder));
   header.appendChild(settingsBtn);
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
@@ -43493,35 +43561,101 @@ folderMinimapMergeWindowBtn.addEventListener("click", () => {
   if (folder) folderMinimapMergeWindow(folder);
 });
 
-/* ===================== Folder watch settings dialog (gear icon on a
-   .folder-watch-header) — per-folder: include-subfolders/show-relative-path,
-   and a list of filename patterns each with its own auto-open/auto-close/
-   show-newest rules (see defaultFolderSettings/applyFolderAutoRules above).
-   Styled with the same settings-page-card/settings-row/settings-switch
-   classes as the app-wide #settingsDialog (see CLAUDE.md's styling note),
-   just narrower and scoped to one folder — no section nav needed. Every
-   change re-persists the folder and triggers an immediate rescan, same
-   one-action-one-effect immediacy as the rest of Settings (no separate
-   Save button). ===================== */
-const folderWatchSettingsDialog = el("#folderWatchSettingsDialog");
-const fwSettingsFolderName = el("#fwSettingsFolderName");
+/* ===================== Folder watch settings (Settings > Watched Folders,
+   also the gear on a .folder-watch-header) — one card per watched folder; the
+   expanded one holds the editor: include-subfolders and a list of filename
+   patterns each with its own auto-open/auto-close/show-newest rules (see
+   defaultFolderSettings/applyFolderAutoRules above). Every change re-persists
+   the folder and triggers an immediate rescan (no Save button). The editor is
+   a single node that is moved, never recreated, and the cards are updated in
+   place: render() runs while someone is typing in it. ===================== */
+const fwEditor = el("#fwEditor");
+const fwEditorHome = el("#fwEditorHome");
 const fwSettingsSubfolders = el("#fwSettingsSubfolders");
 const fwPatternList = el("#fwPatternList");
 const fwBtnAddPattern = el("#fwBtnAddPattern");
-let fwSettingsFolder = null; // the folder currently open in the dialog
+const settingsFolderList = el("#settingsFolderList");
+let fwSettingsFolder = null; // the folder expanded in Settings
+let settingsFolderSig = "";
 
-function openFolderWatchSettingsDialog(folder) {
+function expandSettingsFolder(folder) {
   fwSettingsFolder = folder;
-  if (!folder.settings) folder.settings = defaultFolderSettings();
-  fwSettingsFolderName.textContent = folder.name;
-  pillSet(fwSettingsSubfolders, !!folder.settings.includeSubfolders);
-  renderFwPatternList();
-  folderWatchSettingsDialog.classList.remove("hidden");
+  if (folder) {
+    if (!folder.settings) folder.settings = defaultFolderSettings();
+    pillSet(fwSettingsSubfolders, !!folder.settings.includeSubfolders);
+    renderFwPatternList();
+  }
+  syncSettingsFolders();
 }
-function closeFolderWatchSettingsDialog() {
-  folderWatchSettingsDialog.classList.add("hidden");
-  fwSettingsFolder = null;
+function openFolderWatchSettings(folder) {
+  openSettingsDialog();
+  expandSettingsFolder(folder);
+  settingsJumpTo("settingsSectionFolders");
+  const card = settingsFolderList.querySelector('[data-folder-id="' + folder.id + '"]');
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: "nearest" });
 }
+function settingsFolderStatus(folder) {
+  if (folder.needsPermission) return "Permission needed";
+  if (folder.failed) return "Can't be read";
+  return folder.files.length + (folder.files.length === 1 ? " file" : " files");
+}
+function createSettingsFolderCard(folderId) {
+  const card = document.createElement("div");
+  card.className = "settings-card settings-folder-item";
+  card.dataset.folderId = folderId;
+  card.dataset.keywords = "auto-open auto-close newest start filters filename pattern subfolders";
+  card.innerHTML = '<div class="settings-folder-head"><button type="button" class="settings-folder-toggle" aria-expanded="false">' +
+    '<svg class="icon settings-folder-chev" aria-hidden="true"><use href="#i-chev"/></svg><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>' +
+    '<span class="settings-folder-name"></span><span class="settings-folder-status"></span></button>' +
+    '<button type="button" class="btn-icon settings-folder-remove" title="Stop watching (closes its files)" aria-label="Stop watching"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>';
+  const folderOf = () => state.folders.find(f => f.id === folderId);
+  card.querySelector(".settings-folder-toggle").addEventListener("click", () => {
+    const folder = folderOf();
+    if (folder) expandSettingsFolder(fwSettingsFolder === folder ? null : folder);
+  });
+  card.querySelector(".settings-folder-remove").addEventListener("click", () => removeWatchedFolder(folderId));
+  return card;
+}
+function syncSettingsFolders() {
+  if (fwSettingsFolder && !state.folders.includes(fwSettingsFolder)) fwSettingsFolder = null;
+  if (!fwSettingsFolder && fwEditor.parentNode !== fwEditorHome) fwEditorHome.appendChild(fwEditor);
+  if (settingsDialog.classList.contains("hidden")) return;
+  const sig = JSON.stringify([fwSettingsFolder && fwSettingsFolder.id,
+    state.folders.map(f => [f.id, f.name, settingsFolderStatus(f)])]);
+  if (sig === settingsFolderSig) return;
+  settingsFolderSig = sig;
+  const cards = new Map(Array.from(settingsFolderList.children, c => [c.dataset.folderId, c]));
+  cards.forEach((card, id) => {
+    if (state.folders.some(f => String(f.id) === id)) return;
+    if (card.contains(fwEditor)) fwEditorHome.appendChild(fwEditor);
+    card.remove();
+  });
+  state.folders.forEach((folder, i) => {
+    const card = cards.get(String(folder.id)) || createSettingsFolderCard(folder.id);
+    if (settingsFolderList.children[i] !== card) settingsFolderList.insertBefore(card, settingsFolderList.children[i] || null);
+    card.querySelector(".settings-folder-name").textContent = folder.name;
+    card.querySelector(".settings-folder-status").textContent = settingsFolderStatus(folder);
+    let reconnect = card.querySelector(".settings-folder-reconnect");
+    if (folder.needsPermission && !reconnect) {
+      reconnect = document.createElement("button");
+      reconnect.type = "button";
+      reconnect.className = "btn-mini-outline settings-folder-reconnect";
+      reconnect.textContent = "Reconnect";
+      reconnect.addEventListener("click", () => reconnectFolder(folder));
+      card.querySelector(".settings-folder-remove").before(reconnect);
+    } else if (!folder.needsPermission && reconnect) reconnect.remove();
+    const expanded = folder === fwSettingsFolder;
+    card.querySelector(".settings-folder-toggle").setAttribute("aria-expanded", expanded ? "true" : "false");
+    if (expanded && fwEditor.parentNode !== card) card.appendChild(fwEditor);
+  });
+  el("#settingsFolderCount").textContent = state.folders.length || "";
+  el("#settingsFolderEmptyCard").classList.toggle("hidden", state.folders.length > 0);
+  el("#settingsFolderEmpty").textContent = FOLDER_WATCH_SUPPORTED ? "No watched folders yet." : FOLDER_WATCH_UNSUPPORTED_MSG;
+  el("#btnSettingsAddFolder").classList.toggle("hidden", !FOLDER_WATCH_SUPPORTED);
+  settingsSearchRefresh();
+}
+el("#btnSettingsAddFolder").addEventListener("click", () => openFolderPickerFlow());
+
 async function commitFolderWatchSettings() {
   if (!fwSettingsFolder) return;
   persistFolder(fwSettingsFolder);
@@ -43540,15 +43674,10 @@ fwBtnAddPattern.addEventListener("click", () => {
   renderFwPatternList();
   commitFolderWatchSettings();
 });
-el("#fwSettingsClose").addEventListener("click", closeFolderWatchSettingsDialog);
-folderWatchSettingsDialog.addEventListener("click", ev => {
-  if (ev.target === folderWatchSettingsDialog) closeFolderWatchSettingsDialog();
-});
-
 // One .fw-pattern-card per pattern: an editable glob + remove button as its
 // header, then the four per-pattern rules as .settings-row's, matching the
 // app Settings' row/switch/number-input look throughout. Stays synchronous
-// (the dialog has always opened and rendered its cards in one tick) by
+// (the folder expands with its cards in one tick) by
 // reading the "Start filter" row's options off filterLibraryCache rather
 // than awaiting listFilterLibrary() directly.
 function renderFwPatternList() {
@@ -43588,15 +43717,15 @@ function renderFwPatternList() {
     card.appendChild(header);
 
     card.appendChild(fwPatternRuleRow(
-      "Auto-open newest file", "Automatically load and select this pattern's most recently added matching file — tailing/auto-scroll starts the same as opening it by hand.",
+      "Auto-open newest file", "Load and select the newest matching file as it arrives.",
       switchControl(!!p.autoOpenNewest, checked => { p.autoOpenNewest = checked; commitFolderWatchSettings(); })
     ));
     card.appendChild(fwPatternRuleRow(
-      "Auto-close — keep only N open", "Keeps the N newest matching files open: a newer file arriving is opened automatically, closing the oldest of the currently open ones to make room (it stays listed, grayed out, like a manual close). Empty = no limit.",
+      "Auto-close — keep only N open", "Open new files, keep only N open. Empty: no limit.",
       numberControl(p.autoCloseKeep, v => { p.autoCloseKeep = v; commitFolderWatchSettings(); })
     ));
     card.appendChild(fwPatternRuleRow(
-      "Show M newest files", "Files older than the M most recent matches are dropped from the listing entirely once closed. Empty = no limit.",
+      "Show M newest files", "List only the M newest matches. Empty: no limit.",
       numberControl(p.showNewest, v => { p.showNewest = v; commitFolderWatchSettings(); })
     ));
     card.appendChild(fwPatternStartFiltersBlock(p, idx, libraryRecords));
@@ -43615,17 +43744,13 @@ function fwPatternRuleRow(label, hint, control) {
   return row;
 }
 function switchControl(checked, onChange) {
-  const label = document.createElement("label");
-  label.className = "settings-switch";
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  input.addEventListener("change", () => onChange(input.checked));
-  label.appendChild(input);
-  const track = document.createElement("span");
-  track.className = "settings-switch-track";
-  label.appendChild(track);
-  return label;
+  const pill = document.createElement("button");
+  pill.type = "button";
+  pill.className = "pill-toggle";
+  pill.setAttribute("role", "switch");
+  pillSet(pill, checked);
+  pill.addEventListener("change", () => onChange(pillGet(pill)));
+  return pill;
 }
 function numberControl(value, onChange) {
   const input = document.createElement("input");
@@ -43649,10 +43774,8 @@ function numberControl(value, onChange) {
 // current primary auto-promotes another still-checked preset (or clears it
 // if none are left) so a non-empty selection always has exactly one primary.
 function fwPatternStartFiltersBlock(p, idx, libraryRecords) {
-  const wrap = document.createElement("div");
-  wrap.className = "fw-startfilter-block";
-  wrap.innerHTML = '<div class="settings-row-text"><div class="settings-row-label">Start filters</div>' +
-    '<div class="settings-row-hint">Applied automatically to a file this pattern opens on its own (auto-open newest / auto-close keep-N-open) — never for a file opened by hand. The view jumps into the Primary one. Sourced from the filter library (Files &amp; Filters sidebar toolbar → "Add to library…").</div></div>';
+  const wrap = fwPatternRuleRow("Start filters", "Library filters for auto-opened files; opens the Primary.", document.createElement("div"));
+  wrap.classList.add("fw-startfilter-block");
   const list = document.createElement("div");
   list.className = "fw-startfilter-list";
   if (!libraryRecords.length) {
@@ -43699,7 +43822,7 @@ function fwPatternStartFiltersBlock(p, idx, libraryRecords) {
       list.appendChild(row);
     });
   }
-  wrap.appendChild(list);
+  wrap.querySelector(".settings-row-control").replaceChildren(list);
   return wrap;
 }
 
@@ -45198,6 +45321,13 @@ function handleFindShortcut(ev) {
   const isNext = matchesShortcut(ev, "findNext") || (gAlias && !c.shift);
   const isPrev = matchesShortcut(ev, "findPrev") || (gAlias && c.shift);
   if (!isGo && !isNext && !isPrev) return false;
+  // Ctrl+F on top of Settings searches the settings.
+  if (isGo && !settingsDialog.classList.contains("hidden") && !formatDialogOpen() && !themeEditorOpen()) {
+    ev.preventDefault();
+    el("#settingsSearch").focus();
+    el("#settingsSearch").select();
+    return true;
+  }
   const active = document.activeElement;
   const inFind = active === findInput;
   // Any OTHER text field keeps its keys (a regex being typed into the
@@ -45410,11 +45540,11 @@ function openContextMenu(ev, entry) {
   // so gating strictly on which column was clicked would make these items
   // disappear when right-clicking Method for no good reason. Both items
   // just need the row's own Location to resolve.
-  const ctxVsTarget = ideVsConnection
+  const ctxVsTarget = ideFeatureOn() && ideVsConnection
     ? resolveIdeSourcePath(entry.location, ideAnchorFolder, ideVsConnection.solutionDir)
     : null;
   ctxOpenInVs.style.display = ctxVsTarget && !ctxVsTarget.error ? "" : "none";
-  const ctxRiderTarget = (ideRiderEnabled && ideRiderProject)
+  const ctxRiderTarget = (ideFeatureOn() && ideRiderEnabled && ideRiderProject)
     ? resolveIdeSourcePath(entry.location, ideAnchorFolder, "")
     : null;
   ctxOpenInRider.style.display = ctxRiderTarget && !ctxRiderTarget.error ? "" : "none";
@@ -46044,7 +46174,7 @@ document.addEventListener("click", ev => {
 // then asks the connected instance to open it. Every failure surfaces
 // through the existing showCopyToast — no new notification UI needed.
 function openEntryInVisualStudio(entry) {
-  if (!ideVsConnection) return;
+  if (!ideFeatureOn() || !ideVsConnection) return;
   const target = resolveIdeSourcePath(entry.location, ideAnchorFolder, ideVsConnection.solutionDir);
   if (target.error === "anchor-not-found") {
     showCopyToast('Anchor pattern "' + ideAnchorFolder + '" not found in this entry\'s path');
@@ -46078,7 +46208,7 @@ function buildRiderUri(projectName, relativePath, line) {
 }
 
 function openEntryInRider(entry) {
-  if (!ideRiderEnabled || !ideRiderProject) return;
+  if (!ideFeatureOn() || !ideRiderEnabled || !ideRiderProject) return;
   // solutionDir "" makes resolveIdeSourcePath hand back a plain
   // project-relative path — Rider's own path resolution wants exactly that,
   // forward-slashed like the protocol's own documented examples.
@@ -51843,16 +51973,234 @@ const settingsDialog = el("#settingsDialog");
 const formatList = el("#formatList");
 const formatRuleList = el("#formatRuleList");
 
-function closeSettingsDialog() { settingsDialog.classList.add("hidden"); stopShortcutRecording(); setAccentPopoverOpen(false); }
+function closeSettingsDialog() {
+  // A field still being typed into commits its "change" before the folder editor lets go of its folder.
+  if (settingsDialog.contains(document.activeElement)) document.activeElement.blur();
+  settingsDialog.classList.add("hidden");
+  stopShortcutRecording();
+  setAccentPopoverOpen(false);
+  fwSettingsFolder = null;
+  syncSettingsFolders();
+}
 function openSettingsDialog() {
   settingsDialog.classList.remove("hidden");
+  clearSettingsSearch();
+  updateSettingsFeatures();
+  settingsFolderSig = "";
+  syncSettingsFolders();
   settingsEnsureNavItemVisible();
   settingsNavPinned = false;
   settingsUpdateActiveNav();
   renderFormatList();
   renderFormatRuleList();
   renderShortcutBindingsList();
+  if (currentLayoutTier !== "phone" && currentLayoutTier !== "compact") el("#settingsSearch").focus({ preventScroll: true });
 }
+// Scrolls to a section (or an element inside one) and marks its nav item.
+function settingsJumpTo(id) {
+  let target = document.getElementById(id);
+  const sectionId = target.closest(".settings-section").id;
+  settingsNavItems.forEach(b => b.classList.toggle("active", b.dataset.navTarget === sectionId));
+  settingsNavPinned = true;
+  const navItem = settingsNavItems.find(b => b.dataset.navTarget === sectionId);
+  if (navItem && navItem.scrollIntoView) navItem.scrollIntoView({ block: "nearest", inline: "nearest" }); // phone: the tab row scrolls
+  if (!settingsShownWithin(target, target.closest(".settings-section"))) target = target.closest(".settings-section");
+  if (target.scrollIntoView) target.scrollIntoView({ block: "start" });
+}
+
+/* ---------- Optional features (Settings > Features) ----------
+   This table and updateSettingsFeatures own the visibility of everything a
+   feature adds to Settings: elements with data-feature="id [id2]" show while
+   one of those features is on. "llm"/"mcp" keep their own switch keys. */
+const SETTINGS_FEATURES = [
+  { id: "assistant", label: "Assistant (local model)", pill: "settingsLlmEnabled", target: "settingsSectionLlm",
+    needs: "Desktop app only", available: () => llmAvailable(), isOn: () => llmEnabled() },
+  { id: "mcp", label: "MCP server (external agents)", pill: "settingsMcpEnabled", target: "settingsMcpGroupTitle",
+    needs: "Desktop app only", available: () => mcpAvailable(), isOn: () => mcpEnabled() },
+  { id: "ide", label: "IDE integration", pill: "settingsFeatureIde", target: "settingsSectionIde", key: "philogg-feature-ide",
+    needs: "Windows desktop app only", available: () => !!(window.philogg && window.philogg.isWindows),
+    // Never switched: on only if an IDE setting is already in use.
+    fallback: () => !!(localStorage.getItem(IDE_ANCHOR_FOLDER_KEY) || localStorage.getItem(IDE_RIDER_PROJECT_KEY) ||
+      localStorage.getItem(IDE_RIDER_ENABLED_KEY) === "1") },
+  // Off only hides the editing lists (noPhone: phone has none); custom themes stay selectable.
+  { id: "themes", label: "Theme editor", pill: "settingsFeatureThemes", target: "settingsCustomThemesTitle", key: "philogg-feature-themes",
+    needs: "", noPhone: true, available: () => true, fallback: () => customThemes.length > 0 || customSyntaxSchemes.length > 0 },
+];
+function settingsFeatureIsOn(f) {
+  if (!f.available()) return false;
+  if (!f.key) return f.isOn();
+  const stored = localStorage.getItem(f.key);
+  return stored === null ? f.fallback() : stored === "1";
+}
+function ideFeatureOn() { return settingsFeatureIsOn(SETTINGS_FEATURES.find(f => f.id === "ide")); }
+function updateSettingsFeatures() {
+  const on = new Set();
+  SETTINGS_FEATURES.forEach(f => {
+    const available = f.available();
+    const isOn = settingsFeatureIsOn(f);
+    if (isOn) on.add(f.id);
+    const row = settingsDialog.querySelector('[data-feature-row="' + f.id + '"]');
+    const hint = row.querySelector(".settings-row-hint");
+    if (hint.dataset.hint === undefined) hint.dataset.hint = hint.textContent;
+    hint.textContent = available ? hint.dataset.hint : f.needs;
+    const pill = document.getElementById(f.pill);
+    pill.disabled = !available;
+    pillSet(pill, isOn);
+    row.querySelector(".settings-feature-open").classList.toggle("hidden", !isOn);
+  });
+  settingsDialog.querySelectorAll("[data-feature]").forEach(node =>
+    node.classList.toggle("hidden", !node.dataset.feature.split(" ").some(id => on.has(id))));
+  settingsSearchRefresh();
+}
+function initSettingsFeatures() {
+  SETTINGS_FEATURES.forEach(f => {
+    const pill = document.getElementById(f.pill);
+    pill.addEventListener("change", () => {
+      if (f.key) localStorage.setItem(f.key, pillGet(pill) ? "1" : "0");
+      updateSettingsFeatures();
+    });
+    settingsDialog.querySelector('[data-feature-row="' + f.id + '"] .settings-feature-open')
+      .addEventListener("click", () => // MCP alone is the section's first group: start at the top, where the prompt-injection warning is
+        settingsJumpTo(f.id === "mcp" && !llmEnabled() ? "settingsSectionLlm" : f.target));
+  });
+  updateSettingsFeatures();
+}
+
+/* ---------- Settings search ----------
+   Filters the page in place: non-hits get .settings-nomatch (never .hidden,
+   which belongs to whoever hid the element). Settings of switched-off
+   features are listed below the hits, read from their hidden rows. */
+const SETTINGS_ITEM_SELECTOR = ".settings-row, .filter-library-row, .settings-folder-item, .filter-library-empty";
+function settingsItems(root) {
+  return Array.from(root.querySelectorAll(SETTINGS_ITEM_SELECTOR))
+    .filter(n => !n.parentElement.closest(SETTINGS_ITEM_SELECTOR) && n.textContent.trim());
+}
+// No layout-based check (offsetParent): jsdom has none, the cascade answers in both.
+function settingsShownWithin(node, root) {
+  for (let n = node; n; n = n.parentElement) {
+    if (getComputedStyle(n).display === "none") return false;
+    if (n === root) break;
+  }
+  return true;
+}
+// The .settings-subsection-title an item's card stands under, or null.
+function settingsGroupTitle(item) {
+  const section = item.closest(".settings-section");
+  let n = item.classList.contains("settings-folder-item") ? item.parentElement : item.closest(".settings-card") || item;
+  for (; n && n !== section; n = n.parentElement) {
+    for (let s = n.previousElementSibling; s; s = s.previousElementSibling) {
+      if (s.classList.contains("settings-subsection-title")) return s;
+      if (s.classList.contains("settings-card")) return null;
+    }
+  }
+  return null;
+}
+function settingsMatches(terms, ...texts) {
+  const hay = texts.join(" ").toLowerCase();
+  return terms.every(t => hay.includes(t));
+}
+function settingsItemText(section, item) {
+  const title = settingsGroupTitle(item);
+  return [section.querySelector(".settings-section-title").textContent, title ? title.textContent : "",
+    item.dataset.keywords || "", item.textContent].join(" ");
+}
+function settingsSearchQuery() { return el("#settingsSearch").value.trim(); }
+function settingsSearchActive() { return !settingsDialog.classList.contains("hidden") && !!el("#settingsSearch").value; }
+function clearSettingsSearch() { el("#settingsSearch").value = ""; applySettingsSearch(); }
+// Called by whatever re-renders a list inside Settings.
+function settingsSearchRefresh() {
+  const input = document.getElementById("settingsSearch");
+  if (input && input.value && !document.getElementById("settingsDialog").classList.contains("hidden")) applySettingsSearch();
+}
+function applySettingsSearch() {
+  const input = el("#settingsSearch"), inactive = el("#settingsSearchInactive"), none = el("#settingsSearchEmpty");
+  el("#settingsSearchClear").classList.toggle("hidden", !input.value);
+  settingsDialog.querySelectorAll(".settings-nomatch").forEach(n => n.classList.remove("settings-nomatch"));
+  inactive.textContent = "";
+  inactive.classList.add("hidden");
+  none.classList.add("hidden");
+  const terms = settingsSearchQuery().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) {
+    settingsNavItems.forEach(b => b.classList.remove("settings-nav-nohit"));
+    return;
+  }
+  const hitSections = new Set();
+  const sections = Array.from(settingsDialog.querySelectorAll(".settings-section")).filter(s => settingsShownWithin(s, s));
+  // All visibility is read before the first .settings-nomatch is written.
+  const found = sections.map(section => {
+    if (section.id === "settingsSectionLicense") { // one item, found by its topic: its prose would match unrelated queries
+      return { section, hits: settingsMatches(terms, section.dataset.keywords) ? [section] : [], misses: [] };
+    }
+    const hits = [], misses = [];
+    settingsItems(section).filter(item => settingsShownWithin(item, section))
+      .forEach(item => (settingsMatches(terms, settingsItemText(section, item)) ? hits : misses).push(item));
+    return { section, hits, misses };
+  });
+  found.forEach(({ section, hits, misses }) => {
+    if (!hits.length) { section.classList.add("settings-nomatch"); return; }
+    hitSections.add(section.id);
+    if (section.id === "settingsSectionLicense") return;
+    misses.forEach(n => n.classList.add("settings-nomatch"));
+    const outsideItems = sel => Array.from(section.querySelectorAll(sel)).filter(n => !n.closest(SETTINGS_ITEM_SELECTOR));
+    outsideItems(".settings-card").forEach(card => card.classList.toggle("settings-nomatch", !hits.some(h => card.contains(h))));
+    const titles = new Set(hits.map(settingsGroupTitle));
+    outsideItems(".settings-subsection-title").forEach(t => t.classList.toggle("settings-nomatch", !titles.has(t)));
+    outsideItems(".settings-group-note").forEach(n => n.classList.toggle("settings-nomatch", !titles.has(n.previousElementSibling)));
+    outsideItems(".settings-warning").forEach(n => n.classList.add("settings-nomatch"));
+  });
+  settingsNavItems.forEach(b => b.classList.toggle("settings-nav-nohit", !hitSections.has(b.dataset.navTarget)));
+  const inactiveCards = SETTINGS_FEATURES.filter(f => !settingsFeatureIsOn(f) && !(f.noPhone && currentLayoutTier === "phone"))
+    .map(f => settingsInactiveCard(f, terms)).filter(Boolean);
+  if (inactiveCards.length) {
+    const title = document.createElement("div");
+    title.className = "settings-section-title";
+    title.textContent = "In inactive features";
+    inactive.append(title, ...inactiveCards);
+    inactive.classList.remove("hidden");
+  } else if (!hitSections.size) {
+    none.textContent = "No settings match \u201c" + settingsSearchQuery() + "\u201d.";
+    none.classList.remove("hidden");
+  }
+}
+function settingsInactiveCard(f, terms) {
+  const rows = [];
+  settingsDialog.querySelectorAll('.settings-card[data-feature="' + f.id + '"], .settings-section[data-feature="' + f.id + '"]').forEach(box => {
+    const section = box.closest(".settings-section");
+    settingsItems(box).forEach(item => {
+      const hiddenPart = item.closest(".hidden");
+      if (hiddenPart && hiddenPart !== box && box.contains(hiddenPart)) return; // e.g. the instance picker row
+      if (!settingsMatches(terms, f.label, settingsItemText(section, item))) return;
+      const label = item.querySelector(".settings-row-label, .filter-library-row-main");
+      const hint = item.querySelector(".settings-row-hint");
+      const group = settingsGroupTitle(item);
+      rows.push(label
+        ? [label.textContent, hint ? hint.textContent : ""]
+        : [group ? (group.querySelector("span") || group).textContent : f.label, item.textContent]);
+    });
+  });
+  if (!rows.length) return null;
+  const card = document.createElement("div");
+  card.className = "settings-card";
+  card.dataset.inactiveFeature = f.id;
+  const available = f.available();
+  card.innerHTML = '<div class="settings-inactive-head"><span class="settings-inactive-name">' + escapeHtml(f.label) +
+    '</span><span class="settings-inactive-badge">' + escapeHtml(available ? "Off" : f.needs) + "</span>" +
+    (available ? '<button type="button" class="btn-mini-outline">Activate</button>' : "") + "</div>" +
+    rows.map(([label, hint]) => '<div class="settings-inactive-row"><div class="settings-row-label">' + escapeHtml(label.trim()) +
+      '</div><div class="settings-row-hint">' + escapeHtml(hint.trim()) + "</div></div>").join("");
+  const activate = card.querySelector("button");
+  if (activate) activate.addEventListener("click", () => pillSet(document.getElementById(f.pill), true, true));
+  return card;
+}
+el("#settingsSearch").addEventListener("input", () => {
+  applySettingsSearch();
+  settingsPageBody.scrollTop = 0;
+  settingsNavPinned = false;
+  settingsUpdateActiveNav();
+});
+el("#settingsSearchClear").addEventListener("click", () => { clearSettingsSearch(); el("#settingsSearch").focus(); });
+// A changed setting can reveal or hide rows (e.g. Step unit).
+el(".settings-page-body").addEventListener("change", () => settingsSearchRefresh());
 settingsDialog.addEventListener("click", ev => { if (ev.target === settingsDialog) closeSettingsDialog(); });
 el("#settingsClose").addEventListener("click", closeSettingsDialog);
 
@@ -51899,11 +52247,8 @@ settingsNavItems.forEach(btn => {
   btn.addEventListener("click", () => {
     // Set .active directly: when a section is short enough that scrollIntoView
     // is a no-op, no scroll event follows and a click would show no feedback.
-    settingsNavItems.forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    settingsNavPinned = true;
-    const target = document.getElementById(btn.dataset.navTarget);
-    if (target && target.scrollIntoView) target.scrollIntoView({ block: "start" });
+    if (btn.classList.contains("settings-nav-nohit")) clearSettingsSearch();
+    settingsJumpTo(btn.dataset.navTarget);
   });
 });
 // Phone: the Shortcuts section is hidden (no keyboard) — if it was the active
@@ -52181,6 +52526,7 @@ function renderShortcutBindingsList() {
       card.appendChild(row);
     });
   });
+  settingsSearchRefresh();
 }
 function stopShortcutRecording() {
   if (shortcutRecordingId === null) return;
@@ -52300,6 +52646,7 @@ function renderFormatList() {
   const skipped = state.providedSkipped || [];
   el("#formatProvidedNotice").innerHTML = skipped.map(s =>
     '<div>Provided format file "' + escapeHtml(s.name) + '" skipped: ' + escapeHtml(s.reason) + '</div>').join("");
+  settingsSearchRefresh();
 }
 
 // Reverts the builtin default back to its original pattern/tsFormat/name
@@ -52561,6 +52908,7 @@ function renderFormatRuleList() {
   el("#formatRuleCount").textContent = rules.length || "";
   if (!rules.length) {
     formatRuleList.innerHTML = '<div class="filter-library-empty">No filename rules yet — every file uses the default format.</div>';
+    settingsSearchRefresh();
     return;
   }
   const frag = document.createDocumentFragment();
@@ -52606,6 +52954,7 @@ function renderFormatRuleList() {
     frag.appendChild(row);
   });
   formatRuleList.appendChild(frag);
+  settingsSearchRefresh();
 }
 
 async function moveFormatRuleOrder(id, delta) {
@@ -55803,7 +56152,7 @@ document.addEventListener("keydown", ev => {
     // both closes it AND leaves focus mode.
     // The format setup wizard sits on top of Settings: Esc closes just the
     // wizard, leaving Settings (and its unsaved format editor) open.
-    if (formatDialogOpen() || themeEditorOpen()) { closeEscapeOverlays(); return; }
+    if (formatDialogOpen() || themeEditorOpen() || settingsSearchActive()) { closeEscapeOverlays(); return; }
     if (minimapDraft && !inInput && !anyEscapeOverlayOpen()) { minimapDiscardDraft(); return; }
     const escExitsFocus = isFocusMode() && !anyEscapeOverlayOpen();
     closeEscapeOverlays();
@@ -61422,7 +61771,7 @@ async function llmSend(text) {
     }
     if (!answered && !running.stopped) {
       round.status = "limit";
-      round.error = "Stopped after " + s.maxTurns + " model turns (Settings → Assistant → turn limit).";
+      round.error = "Stopped after " + s.maxTurns + " model turns (Settings → Assistant & MCP → turn limit).";
     }
   } catch (e) {
     if (!running.stopped) {
@@ -61777,9 +62126,9 @@ function llmToggleChat() {
   } else llmOpenChat();
 }
 
-// On/off switch (Settings → Assistant → "Enable assistant"), off by
-// default: the Settings section is there in every desktop build, the
-// toolbar button, the chat and the docked panel only while it is on.
+// On/off switch (Settings → Features → "Assistant (local model)"), off by
+// default: the toolbar button, the chat, the docked panel and the assistant's
+// settings only while it is on.
 const LLM_ENABLED_KEY = "philogg-llm-enabled";
 function llmEnabled() {
   try { return localStorage.getItem(LLM_ENABLED_KEY) === "1"; } catch (e) { return false; }
@@ -61801,14 +62150,9 @@ function applyLlmEnabled() {
   document.getElementById("llmDockPanel").classList.add("hidden");
 }
 
-// Toolbar button + Settings → Assistant, desktop build only.
+// Toolbar button + Settings → Assistant & MCP, desktop build only.
 function initLlmAssistantUi() {
-  const available = llmAvailable();
-  ["btnAssistant", "settingsNavItemLlm", "settingsSectionLlm"].forEach(id => {
-    const node = document.getElementById(id);
-    if (node) node.classList.toggle("hidden", !available);
-  });
-  if (!available) return;
+  if (!llmAvailable()) { document.getElementById("btnAssistant").classList.add("hidden"); return; }
   llm.views.add(llmWindowView);
   document.getElementById("btnAssistant").addEventListener("click", ev => { ev.stopPropagation(); llmToggleChat(); });
   const enabledToggle = document.getElementById("settingsLlmEnabled");
@@ -61860,7 +62204,7 @@ function initLlmAssistantUi() {
   document.getElementById("settingsLlmTest").addEventListener("click", refresh);
 }
 
-// Settings → Assistant → External agents (MCP), desktop build only.
+// Settings → Assistant & MCP → External agents (MCP), desktop build only.
 const MCP_KEYS = { enabled: "philogg-mcp-enabled", port: "philogg-mcp-port", token: "philogg-mcp-token" };
 const MCP_DEFAULT_PORT = 7337;
 const mcp = { status: null, showToken: false, timer: null, copyTimer: null };
@@ -61962,12 +62306,6 @@ function initLlmInjectionWarning() {
 function initMcpUi() {
   if (!mcpAvailable()) return;
   const q = id => document.getElementById(id);
-  ["settingsNavItemLlm", "settingsSectionLlm", "settingsMcpGroupTitle", "settingsMcpCard"].forEach(id => q(id).classList.remove("hidden"));
-  // "Local model" title only when the section holds both groups; without the
-  // chat bridge the local-model card has nothing to configure.
-  const llmThere = llmAvailable();
-  q("settingsLlmGroupTitle").classList.toggle("hidden", !llmThere);
-  q("settingsLlmCard").classList.toggle("hidden", !llmThere);
   const toggle = q("settingsMcpEnabled");
   const port = q("settingsMcpPort");
   pillSet(toggle, mcpEnabled());
@@ -62162,6 +62500,7 @@ bootRestore.catch(() => {}).then(() => new URLSearchParams(bootSearch).has("url"
 initLlmAssistantUi();
 initMcpUi();
 initLlmInjectionWarning();
+initSettingsFeatures(); // after the two above: their switch listeners store the value first
 </script>
 </body>
 </html>

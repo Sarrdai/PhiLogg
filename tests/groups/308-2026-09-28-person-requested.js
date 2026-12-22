@@ -15,7 +15,8 @@ await withApp(async (w, d, T) => {
   const stub = w.philogg;
   const btn = d.getElementById("btnAssistant"), toggle = d.getElementById("settingsLlmEnabled"), panel = d.getElementById("llmDockPanel");
   assert(!isVisible(btn, w) && toggle.getAttribute("aria-checked") === "false", "default: off, no chat button");
-  assert(isVisible(d.getElementById("settingsSectionLlm"), w), "the Settings section is there to switch it on");
+  assert(!isVisible(d.getElementById("settingsSectionLlm"), w) && toggle.closest(".settings-section").id === "settingsSectionFeatures",
+    "off: no Assistant section; the switch is in Settings > Features");
   assert(T.llm.ready === null && !isVisible(panel, w), "off: no sessions loaded, no docked panel (despite the docked preference)");
   const replies = [];
   w.llmHandleViewMessage({ type: "getSnapshot" }, m => replies.push(m));

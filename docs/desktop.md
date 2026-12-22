@@ -954,7 +954,10 @@ both.
 `philogg.html`'s Location/Method columns already carry a parsed file path +
 line number (`entry.location`, split by `parseIdeLocation`), but the log's path is
 almost never the path on the machine reading it later (different drive,
-worktree, clone location). The Settings → IDE Integration section lets a
+worktree, clone location). The feature is off until "IDE integration" is switched on in Settings →
+Features (on by default only if an IDE setting is already stored; while off
+the context-menu entries are gone and the entered values are kept). The
+Settings → IDE Integration section then lets a
 person configure a shared **anchor pattern** (e.g. `Code\Projects`) both
 paths are assumed to have in common; `compileIdeAnchorPattern` compiles it
 using the exact same `*`/`?` convention `compileGlob` already uses for

@@ -79,7 +79,7 @@ await withApp(async (w, d, T) => {
   assert(d.querySelector("#fwPatternList .filter-library-empty") && d.querySelector("#fwPatternList .filter-library-empty").textContent.includes("No saved filters yet"),
     "with nothing saved to the Filter Library yet, the Start filters block shows the empty-library message");
   assert(d.querySelectorAll("#fwPatternList .fw-startfilter-item").length === 0, "...and no checkbox rows");
-  fireClick(d.querySelector("#fwSettingsClose"), w);
+  fireClick(d.querySelector("#settingsClose"), w);
 
   // Two saved presets to select from (same save flow as GROUP 59).
   const src = await w.addFile("src.log", makeLog(0, 20), () => {});
@@ -138,7 +138,7 @@ await withApp(async (w, d, T) => {
   await waitFor(() => folder.settings.patterns[0].startFilterKeys.includes(recWarnings.key));
   fireClick(rowFor("Warnings").querySelector('input[type="radio"]'), w);
   await waitFor(() => folder.settings.patterns[0].startPrimaryFilterKey === recWarnings.key);
-  fireClick(d.querySelector("#fwSettingsClose"), w);
+  fireClick(d.querySelector("#settingsClose"), w);
   assert(folder.settings.patterns[0].startFilterKeys.slice().sort().join(",") === [recErrors.key, recWarnings.key].sort().join(","),
     "both presets stay selected after closing the dialog");
 
