@@ -94,7 +94,8 @@ await withApp(async (w, d, T) => {
   // Mouse-event drag (not HTML5 DnD — see treeDrag in philogg.html; Tauri's
   // native drag-drop handler swallows HTML5 dragover/drop on Windows).
   const plainNodeId = plainRow.dataset.nodeId;
-  const mouse = (el, type, x, buttons) => el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons, clientX: x, clientY: 10 }));
+  // clientY 200 = the middle of the harness's stubbed 400px row box: a drop INTO the row.
+  const mouse = (el, type, x, buttons) => el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons, clientX: x, clientY: 200 }));
   assert(plainRow.classList.contains("tree-draggable") && !plainRow.hasAttribute("draggable"),
     "a filter row is mouse-draggable, not an HTML5 draggable");
   const dropOverlayBefore = d.querySelector("#dropOverlay").classList.contains("hidden");

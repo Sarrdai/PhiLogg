@@ -145,7 +145,7 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("responsive-phone e. Editing off: no tree drag, no column resize handles, Open… menu, format editor notice");
+  section("responsive-phone e. Editing off: no column resize handles, Open… menu, format editor notice");
   const f = await w.addFile("a.log", makeLog(0, 30), () => {});
   const flt = w.createFilterNode(f.id, "text", f.entries[0].message.split(/\s+/)[0]);
   const flt2 = w.createFilterNode(f.id, "text", "zzz-none");
@@ -165,7 +165,7 @@ await withApp(async (w, d, T) => {
   assert(drag(flt.id) === true, "sanity: desktop starts a tree drag");
   w.render();
   phoneWidth(w, 390);
-  assert(drag(flt.id) === false, "phone: a tree drag never starts");
+  assert(drag(flt.id) === true, "phone: filters can be dragged too (touch: GROUP tree-drag-levels)");
 
   assert(!vis(d, w, ".col-resize-handle"), "phone: column resize handles hidden");
   assert(!vis(d, w, '#openMenu .ctx-item[data-action="folder"]') && !vis(d, w, '#openMenu .ctx-item[data-action="zip"]'), "phone: Open… has no Folder…/ZIP…");

@@ -904,6 +904,37 @@
   body.tree-dragging, body.tree-dragging *{cursor:grabbing !important; user-select:none;}
   .tree-row.dragging{opacity:.4;}
   .tree-row.drag-over{background:var(--accent-soft); box-shadow:inset 0 0 0 1.5px var(--accent);}
+  /* Drop feedback (updateTreeDrag). Refused = red dashed, matches nothing = amber; .drag-parent
+     is the filter a drop at the insertion line would go under, .drag-cause the row that is why. */
+  body.tree-drag-refused, body.tree-drag-refused *{cursor:not-allowed !important;}
+  .tree-row.drag-parent{background:var(--accent-soft);}
+  .tree-row.drag-over.drag-warn{background:color-mix(in srgb, var(--level-warn) 14%, transparent); box-shadow:inset 0 0 0 1.5px var(--level-warn);}
+  .drag-blocked{background:color-mix(in srgb, var(--level-error) 12%, transparent); outline:1.5px dashed var(--level-error); outline-offset:-2px; opacity:1 !important;}
+  .tree-row.drag-cause{opacity:1;}
+  .tree-row.drag-cause .tree-label{color:var(--level-warn); font-weight:650;}
+  body.tree-drag-refused .tree-row.drag-cause .tree-label{color:var(--level-error);}
+  /* The hover buttons would cover the row that is being aimed at. */
+  body.tree-dragging .tree-row .tree-actions{display:none !important;}
+  body.tree-dragging .tree-row .tree-count{visibility:visible !important;}
+  .drag-refused{animation:tree-drag-refused .3s;}
+  @keyframes tree-drag-refused{25%{transform:translateX(-5px);} 50%{transform:translateX(5px);} 75%{transform:translateX(-3px);}}
+  #treeDragLine{position:fixed; z-index:200; height:0; border-top:2px solid var(--accent); margin-top:-1px; pointer-events:none;}
+  #treeDragLine::before{content:""; position:absolute; left:-4px; top:-5px; width:8px; height:8px; box-sizing:border-box; border:2px solid var(--accent); border-radius:50%; background:var(--bg-panel);}
+  #treeDragLine.warn, #treeDragLine.warn::before{border-color:var(--level-warn);}
+  #treeDragLine.same, #treeDragLine.same::before{border-color:var(--text-tertiary);}
+  #treeDragLine.same{border-top-style:dashed;}
+  #treeDragChip{
+    position:fixed; z-index:201; display:flex; align-items:center; gap:8px; max-width:min(360px, calc(100vw - 8px));
+    padding:5px 10px; border:1.5px solid var(--accent); border-radius:8px; background:var(--bg-elevated); color:var(--text-primary);
+    font-size:12.5px; white-space:nowrap; box-shadow:0 6px 18px rgba(0,0,0,.3); pointer-events:none;
+  }
+  #treeDragChip .tdc-name{overflow:hidden; text-overflow:ellipsis;}
+  #treeDragChip .tdc-why{display:flex; align-items:center; gap:5px; flex:none; font-weight:650;}
+  #treeDragChip.blocked{border-color:var(--level-error);} #treeDragChip.blocked .icon{color:var(--level-error);}
+  #treeDragChip.warn{border-color:var(--level-warn);} #treeDragChip.warn .icon{color:var(--level-warn);}
+  #treeDragChip.returning{transition:left .22s, top .22s, opacity .3s; opacity:0;}
+  #treeDragLine.hidden, #treeDragChip.hidden{display:none;}
+  @media (prefers-reduced-motion:reduce){ .drag-refused{animation:none;} #treeDragChip.returning{transition:none;} }
   /* Tree connector lines (design polish B4): each row carries absolutely
      positioned .tree-guide segments built by decorateTreeGuides after
      renderNode: only vertical rails at each ancestor's chevron center (the
@@ -1033,6 +1064,8 @@
     flex:0 0 auto; font-size:10.5px; color:var(--text-tertiary);
     font-variant-numeric:tabular-nums; padding:1px 5px;
   }
+  /* A filter without any match (setTreeCount). */
+  .tree-count.zero{color:var(--text-primary); border-radius:8px; box-shadow:inset 0 0 0 1px var(--level-warn); background:color-mix(in srgb, var(--level-warn) 16%, transparent);}
   /* Find bar cross-file hit count (FEATURE_BACKLOG #30), before .tree-count. */
   .tree-hit-badge{
     /* 14px line + 2px border = 16px = the .tree-row content height, so a
@@ -6540,6 +6573,7 @@
     <symbol id="i-file-pruned" viewBox="0 0 16 16"><use href="#i-file"/><path d="M1.5 9.25h13" stroke-dasharray="1.8 1.4" style="stroke:var(--warn)"/></symbol>
     <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4a1 1 0 0 1 1-1h3l1.25 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/></symbol>
     <symbol id="i-zip" viewBox="0 0 16 16"><rect x="2" y="2.25" width="12" height="11.5" rx="1.25"/><path d="M8 2.25v1.5M8 5.25v1.5M8 8.25v1"/><rect x="6.75" y="9.5" width="2.5" height="2.5" rx=".5"/></symbol>
+    <symbol id="i-cycle" viewBox="0 0 16 16"><path d="M12.5 5.5A5.2 5.2 0 1 0 13.2 9M13 2.5v3.3H9.7"/></symbol>
     <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.25" y="7.25" width="9.5" height="6.25" rx="1.25"/><path d="M5.25 7.25V5a2.75 2.75 0 0 1 5.5 0v2.25"/></symbol>
     <symbol id="i-message-extract" viewBox="0 0 16 16"><path d="M2.5 3.25h11v7.5H7.25L4.5 13v-2.25h-2Z"/><path d="M6 6.5l-1.25 1 1.25 1M10 6.5l1.25 1-1.25 1"/></symbol>
     <symbol id="i-bookmark-filled" viewBox="0 0 16 16"><path d="M4 2.5h8v11l-4-2.6-4 2.6Z" fill="currentColor" stroke="none"/></symbol>
@@ -7398,6 +7432,9 @@
       </div>
 
       <div id="copyToast" class="hidden"></div>
+      <!-- Tree filter drag: insertion line and the chip at the pointer (updateTreeDrag). -->
+      <div id="treeDragLine" class="hidden"></div>
+      <div id="treeDragChip" class="hidden" aria-hidden="true"></div>
 
       <!-- "Where is what" overlay + its first-start hint — built by showWhereIsWhat()/maybeShowWhereHint(). -->
       <div id="whereIsWhat" class="hidden" role="dialog" aria-label="Where is what" tabindex="-1"></div>
@@ -9615,6 +9652,7 @@ const ICON_ZIP = icon("zip");
 // viewBox, stroke-width 2 set on the symbol in the sprite).
 const ICON_COG = icon("cog");
 const ICON_LOCK = icon("lock");
+const ICON_CYCLE = icon("cycle");
 const ICON_FILTER = icon("filter");
 const ICON_BOOK = icon("book");
 // "Filter for this message" row-action's own icon (distinct from the plain
@@ -17711,7 +17749,8 @@ function pasteClipboard() {
       state.activeId = movedId; // cross-file: a fresh id, reconstructed — see moveFilterNodeWithUndo
       state.clipboard = null;
     } else {
-      showCopyToast("Can't move here — would create a circular reference");
+      const block = moveBlockReason(clip.id, state.activeId);
+      showCopyToast(block ? "Can't move here: " + block.text.toLowerCase() : "It is already here");
     }
     return;
   }
@@ -17727,16 +17766,18 @@ function pasteClipboard() {
   // clipboard stays active: the same filter can be pasted again elsewhere
 }
 
-function moveNode(nodeId, newParentId) {
+// Makes a filter a child of newParentId, at `index` among the other children (default: last).
+// Without an index, a node that already is a child stays where it is (false).
+function moveNode(nodeId, newParentId, index) {
   const node = state.nodes[nodeId];
   const newParent = state.nodes[newParentId];
   if (!node || !newParent || node.type !== "filter") return false;
-  if (node.parentId === newParentId) return false;
+  if (node.parentId === newParentId && (index == null || newParent.children.indexOf(nodeId) === index)) return false;
   if (isDescendantOrSelf(nodeId, newParentId)) return false; // avoid cycles
 
   const oldParent = state.nodes[node.parentId];
   if (oldParent) oldParent.children = oldParent.children.filter(id => id !== nodeId);
-  newParent.children.push(nodeId);
+  insertAt(newParent, nodeId, index);
   node.parentId = newParentId;
   // Only the moved subtree gets a new parent chain; the old and new parent
   // and everything else keep their caches.
@@ -19748,17 +19789,16 @@ function renameFilterNodeWithUndo(nodeId, rawLabel) {
 // getEntries(node.parentId), same as any other filter; an and/or/link
 // node's bakedA/bakedB are untouched by a move, see the "Core data model"
 // note above createAndOrNode), or false on failure.
-function moveFilterNodeWithUndo(nodeId, newParentId) {
+function moveFilterNodeWithUndo(nodeId, newParentId, index) {
   const node = state.nodes[nodeId];
   if (!node || node.locked) return false; // restricted node — see deleteFilterNodeWithUndo's comment
-  const newParent = state.nodes[newParentId];
-  if (!newParent) return false;
+  if (moveBlockReason(nodeId, newParentId)) return false;
 
   const oldParentId = node.parentId;
   const oldParent = state.nodes[oldParentId];
   const oldIndex = oldParent ? oldParent.children.indexOf(nodeId) : -1;
-  const moved = moveNode(nodeId, newParentId);
-  if (moved) pushUndo({ kind: "move", nodeId, oldParentId, oldIndex, newParentId });
+  const moved = moveNode(nodeId, newParentId, index);
+  if (moved) pushUndo({ kind: "move", nodeId, oldParentId, oldIndex, newParentId, newIndex: state.nodes[newParentId].children.indexOf(nodeId) });
   return moved ? nodeId : false;
 }
 
@@ -19915,7 +19955,7 @@ function redoAction(action) {
     if (state.nodes[action.snapshot.id]) deleteNode(action.snapshot.id); // sets state.activeId itself
   } else if (action.kind === "move") {
     if (state.nodes[action.nodeId]) {
-      moveNode(action.nodeId, action.newParentId);
+      moveNode(action.nodeId, action.newParentId, action.newIndex);
       state.activeId = action.nodeId;
     }
   } else if (action.kind === "edit") {
@@ -23298,6 +23338,7 @@ function renderTree() {
     freshTree.push(vrow);
   });
   syncChildren(treeEl, freshTree);
+  updateTreeDrag(); // a render during a drag (live tail, an opened node) replaced the marked rows
   renderSidebarToolbar();
   // Keep the collapsed rail's markers (active-node ancestor chain) in sync
   // with the full tree.
@@ -23994,67 +24035,348 @@ function renderFilterHistoryPreview(fileNode) {
   return frag;
 }
 
-// Tree drag-and-drop reparenting runs on plain mouse events, not HTML5 DnD
+// Tree drag-and-drop runs on plain mouse events, not HTML5 DnD
 // (person-reported: dragging a filter did nothing in the desktop app). The
 // desktop wrapper keeps Tauri's native drag-drop handler on — the only
 // source of real OS paths for a dropped file (see docs/desktop.md, "The
 // drag-drop trade") — and on Windows that handler takes over every drag in
 // the webview, so HTML5 dragover/drop never reach the page. Mouse events are
-// untouched by it, so the same code works in every build.
+// untouched by it, so the same code works in every build. Touch runs the same
+// drag after a long-press (see the touchstart listener below).
 // renderNode arms treeDrag on mousedown; it only becomes a drag past
-// TREE_DRAG_THRESHOLD_PX, so a plain click/double-click is unaffected. The
-// drop target is read from each event's own target (the row under the
-// pointer) via data-node-id, never from a row reference kept across events —
-// a render in between may have rebuilt #tree (CLAUDE.md "DOM identity").
+// TREE_DRAG_THRESHOLD_PX, so a plain click/double-click is unaffected. Rows
+// are always looked up by data-node-id, never kept across events — a render
+// in between may have rebuilt the sidebar (PROJECT.md "DOM identity").
+//
+// Where a drop lands: a row's middle = "into" it (last child); its top/bottom
+// edge = the gap there, drawn as an insertion line. At the end of a subtree a
+// gap has several possible levels: dragging sideways picks one, one level per
+// TREE_INDENT_STEP relative to the level the filter started on.
 const TREE_DRAG_THRESHOLD_PX = 5;
-let treeDrag = null; // { id, x, y, active, targetId } while the button is down
+const TREE_DRAG_TOUCH_HOLD_MS = 500;
+const TREE_DRAG_EDGE = 0.28;          // share of the row height that counts as its top/bottom edge
+const TREE_DRAG_SPRING_MS = 600;      // resting on a collapsed node opens it
+const TREE_DRAG_SCROLL_ZONE_PX = 32;
+const TREE_DRAG_COUNT_MAX = 200000;   // larger parents: no trial evaluation while hovering
+let treeDrag = null; // { id, x, y, active, touch, cx, cy, target, plan, warnCache } while the button/finger is down
+const sidebarScrollEl = el("#sidebarScroll");
+const treeDragLine = el("#treeDragLine");
+const treeDragChip = el("#treeDragChip");
+const TREE_DRAG_HOVER_SEL = ".tree-row, .folder-watch-file, .tree-row-queued, .folder-watch-header";
+const treeRowOf = id => sidebarScrollEl.querySelector('.tree-row[data-node-id="' + id + '"]');
 
-function treeDropTargetRow(target, dragId) {
-  const row = target instanceof Element ? target.closest("#tree .tree-row[data-node-id]") : null;
-  if (!row) return null;
-  const targetId = row.dataset.nodeId;
-  if (!state.nodes[targetId] || isDescendantOrSelf(dragId, targetId)) return null;
-  return row;
+// Why `nodeId` can't become a child of `parentId`: { icon, text, cause: [node ids to mark] }, or
+// null when it can. Only structural reasons: a filter that would match nothing is allowed.
+function moveBlockReason(nodeId, parentId) {
+  const node = state.nodes[nodeId], parent = state.nodes[parentId];
+  if (!node || !parent || node.type !== "filter" || node.locked) return { icon: ICON_LOCK, text: "Can't be moved", cause: [] };
+  if (isDescendantOrSelf(nodeId, parentId)) return { icon: ICON_CYCLE, text: "Own child", cause: [nodeId] };
+  // Bookmarks/Notes/Sources are re-derived on restore; a filter below them would be lost with the session.
+  if (parent.locked && node.parentId !== parentId) return { icon: ICON_LOCK, text: "Auto-managed", cause: [parentId] };
+  return null;
 }
+
+// Why `cond` (a node or a baked condition) can match no entry of the file `root` at all:
+// { icon, text }, or null when it might. Cheap file-level checks; a plain text condition is
+// never judged here (treeDragTrial evaluates it).
+function noMatchReason(cond, root) {
+  if (!cond || cond.inverted || cond.muted || !root.entries.length) return null;
+  const type = cond.filterType, plain = isPlainTextFormat(root.formatId);
+  if (type === "idset") {
+    const ids = new Set(cond.value || []);
+    return root.entries.some(e => ids.has(e.id)) ? null : { icon: ICON_PIN, text: "Bound to its file" };
+  }
+  if (isTimeFilterType(type)) {
+    const { from, to } = timeRangeOfNode(cond), agg = fileAggregate(root);
+    if ((from == null || agg.maxTs >= from) && (to == null || agg.minTs <= to)) return null;
+    return { icon: ICON_CLOCK, text: plain ? "No timestamps" : "Other time range" };
+  }
+  if (type === "level") {
+    const counts = getLevelCounts(root.id);
+    return (cond.value || []).some(l => counts[l]) ? null : { icon: ICON_LEVEL, text: plain ? "No levels" : "No such level" };
+  }
+  if (type === "text" && !cond.isRegex && cond.columns && cond.columns.length) {
+    return root.entries.some(e => cond.columns.some(key => entryColumnValue(e, key))) ? null : { icon: ICON_COLUMNS, text: "No such column" };
+  }
+  if (type === "or") {
+    const reasons = (cond.baked || []).map(b => noMatchReason(b, root));
+    return reasons.length && reasons.every(Boolean) ? reasons[0] : null;
+  }
+  const sides = type === "and" ? cond.baked || [] : type === "link" ? [cond.bakedA, cond.bakedB] : [];
+  for (const b of sides) { const r = noMatchReason(b, root); if (r) return r; }
+  return null;
+}
+// The first node of the dragged subtree that can match nothing in the target file, as
+// { icon, text, cause }. Only asked for a move into another file; cached per drag and file.
+function treeDragWarning(drag, parentId) {
+  const rootId = getRootFileId(parentId);
+  if (rootId === getRootFileId(drag.id)) return null;
+  if (!drag.warnCache.has(rootId)) {
+    let found = null;
+    (function walk(id) {
+      const r = noMatchReason(state.nodes[id], state.nodes[rootId]);
+      if (r) found = Object.assign(r, { cause: [id] });
+      else state.nodes[id].children.some(c => { walk(c); return found; });
+    })(drag.id);
+    drag.warnCache.set(rootId, found);
+  }
+  return drag.warnCache.get(rootId);
+}
+// Whether the dragged filter itself would match nothing below `parentId` (runs the real
+// condition on that parent's entries, once per drag and parent).
+function treeDragTrial(drag, parentId) {
+  if (!drag.trialCache.has(parentId)) {
+    const node = state.nodes[drag.id], input = getEntries(parentId);
+    let empty = false;
+    if (!node.muted && input.length <= TREE_DRAG_COUNT_MAX)
+      empty = evaluateFilterCondition(node, input, getRootFileId(parentId)).length === 0;
+    drag.trialCache.set(parentId, empty);
+  }
+  return drag.trialCache.get(parentId);
+}
+
+// The visible rows of one file's subtree, top to bottom, as { id, d: depth }.
+function treeVisibleRows(rootId) {
+  const out = [];
+  (function walk(id, d) {
+    const n = state.nodes[id];
+    if (!n || (n.filterType === "sources" && !showSourcesSetting)) return;
+    out.push({ id, d });
+    if (!n.collapsed) n.children.forEach(c => walk(c, d + 1));
+  })(rootId, 0);
+  return out;
+}
+// What a drop at this point does: null (nothing under the pointer) or
+// { rowEl, block } | { rowEl, parentId, index, into, same, depth, lineAfter } — `index` counts
+// the new parent's children without the dragged node, `lineAfter` = the row the line sits below.
+function treeDropPlan(drag, target, clientX, clientY) {
+  const rowEl = target instanceof Element ? target.closest(TREE_DRAG_HOVER_SEL) : null;
+  if (!rowEl || !sidebarScrollEl.contains(rowEl)) return null;
+  const hoverId = rowEl.dataset.nodeId, hover = state.nodes[hoverId];
+  if (!hover) {
+    const name = rowEl.querySelector(".folder-watch-file-name");
+    const closedLog = rowEl.classList.contains("tree-row-queued") || (name && !inlineViewableKind(name.textContent));
+    return { rowEl, block: { icon: closedLog ? ICON_FILE : ICON_LOCK, text: closedLog ? "Not opened" : "No filters here", cause: [] } };
+  }
+  const node = state.nodes[drag.id];
+  const box = rowEl.getBoundingClientRect();
+  const frac = box.height ? (clientY - box.top) / box.height : 0.5;
+  const top = frac < TREE_DRAG_EDGE && hover.type === "filter", bottom = frac > 1 - TREE_DRAG_EDGE;
+  const siblings = pid => state.nodes[pid].children.filter(c => c !== drag.id);
+  if (!top && !bottom) {
+    if (hoverId === drag.id) return { rowEl, same: true };
+    const block = moveBlockReason(drag.id, hoverId);
+    if (block) return { rowEl, block };
+    const index = siblings(hoverId).length;
+    return { rowEl, parentId: hoverId, index, into: true, same: node.parentId === hoverId && hover.children[index] === drag.id };
+  }
+  // A gap. Its neighbors are the nearest rows outside the dragged subtree.
+  const rows = treeVisibleRows(getRootFileId(hoverId));
+  const inDrag = r => isDescendantOrSelf(drag.id, r.id);
+  const at = rows.findIndex(r => r.id === hoverId);
+  if (at < 0) return null;
+  const gap = top ? at : at + 1;
+  if (rows[gap - 1] && rows[gap] && inDrag(rows[gap - 1]) && inDrag(rows[gap]))
+    return { rowEl, block: moveBlockReason(drag.id, drag.id) };
+  let a = gap - 1, b = gap;
+  while (inDrag(rows[a])) a--; // stops at the file row at the latest
+  while (rows[b] && inDrag(rows[b])) b++;
+  // Below its own parent an only child can also stay what it is, one level deeper.
+  const minDepth = rows[b] ? Math.max(1, rows[b].d) : 1;
+  const maxDepth = Math.max(minDepth, rows[a].d + (rows[a].id === node.parentId ? 1 : 0));
+  const depth = Math.min(maxDepth, Math.max(minDepth, drag.depth + Math.round((clientX - drag.x) / TREE_INDENT_STEP)));
+  let prevId = rows[a].id, d = rows[a].d;
+  while (d > depth) { prevId = state.nodes[prevId].parentId; d--; }
+  const parentId = d === depth ? state.nodes[prevId].parentId : prevId;
+  const block = moveBlockReason(drag.id, parentId);
+  if (block) return { rowEl, block };
+  const sibs = siblings(parentId);
+  let index = d === depth ? sibs.indexOf(prevId) + 1 : 0, lineAfter = rows[gap - 1].id;
+  // The auto-managed nodes stay first in their file: the line snaps below them.
+  const locked = sibs.filter(c => state.nodes[c].locked).length;
+  if (index < locked) {
+    index = locked;
+    const last = sibs[locked - 1];
+    lineAfter = rows.filter(r => isDescendantOrSelf(last, r.id)).map(r => r.id).pop() || lineAfter;
+  }
+  const same = node.parentId === parentId && state.nodes[parentId].children.indexOf(drag.id) === index;
+  return { rowEl, parentId, index, same, depth, lineAfter };
+}
+
 function clearTreeDragClasses() {
-  treeEl.querySelectorAll(".tree-row.drag-over, .tree-row.dragging").forEach(r => r.classList.remove("drag-over", "dragging"));
-  document.body.classList.remove("tree-dragging");
+  sidebarScrollEl.querySelectorAll(".drag-over, .drag-parent, .drag-blocked, .drag-warn, .drag-cause, .dragging")
+    .forEach(r => r.classList.remove("drag-over", "drag-parent", "drag-blocked", "drag-warn", "drag-cause", "dragging"));
+  document.body.classList.remove("tree-dragging", "tree-drag-refused");
+  treeDragLine.classList.add("hidden");
+}
+// Recomputes the plan for the last pointer position and draws it: insertion line, target and
+// cause rows, and the chip at the pointer (name, plus the reason when it is refused or matches nothing).
+function updateTreeDrag() {
+  const drag = treeDrag;
+  if (!drag || !drag.active) return;
+  if (!state.nodes[drag.id]) { endTreeDrag(); return; }
+  const hit = document.elementFromPoint && document.elementFromPoint(drag.cx, drag.cy);
+  const plan = drag.plan = treeDropPlan(drag, hit || drag.target, drag.cx, drag.cy);
+  clearTreeDragClasses();
+  document.body.classList.add("tree-dragging");
+  sidebarScrollEl.querySelectorAll(".tree-row[data-node-id]").forEach(r => { if (isDescendantOrSelf(drag.id, r.dataset.nodeId)) r.classList.add("dragging"); });
+  const block = plan && plan.block;
+  let warn = null;
+  if (plan && !block && !plan.same) {
+    warn = treeDragWarning(drag, plan.parentId);
+    if (!warn && treeDragTrial(drag, plan.parentId)) warn = { icon: ICON_FILTER, text: "", cause: [drag.id] };
+    if (plan.into) plan.rowEl.classList.add("drag-over");
+    else { const p = treeRowOf(plan.parentId); if (p) p.classList.add("drag-parent"); }
+    if (warn) plan.rowEl.classList.add("drag-warn");
+  }
+  if (block) { plan.rowEl.classList.add("drag-blocked"); document.body.classList.add("tree-drag-refused"); }
+  ((block || warn || {}).cause || []).forEach(id => { const r = treeRowOf(id); if (r) r.classList.add("drag-cause"); });
+  if (plan && plan.lineAfter) {
+    const after = (treeRowOf(plan.lineAfter) || plan.rowEl).getBoundingClientRect();
+    treeDragLine.style.left = (after.left + 8 + plan.depth * TREE_INDENT_STEP + TREE_CHEVRON_CENTER) + "px";
+    treeDragLine.style.width = Math.max(0, after.right - after.left - 16 - plan.depth * TREE_INDENT_STEP - TREE_CHEVRON_CENTER) + "px";
+    treeDragLine.style.top = after.bottom + "px";
+    treeDragLine.className = plan.same ? "same" : warn ? "warn" : "";
+  }
+  treeDragChip.className = block ? "blocked" : warn ? "warn" : "";
+  treeDragChip.innerHTML = '<span class="tdc-name">' + escapeHtml(nodeDisplayName(state.nodes[drag.id])) + "</span>" +
+    (block ? '<span class="tdc-why">' + block.icon + escapeHtml(block.text) + "</span>" :
+      warn ? '<span class="tdc-why">' + warn.icon + "0 matches" + (warn.text ? " · " + escapeHtml(warn.text) : "") + "</span>" : "");
+  // Beside the pointer; above the finger on touch, which would cover it otherwise.
+  treeDragChip.style.left = Math.max(4, Math.min(drag.cx + 14, window.innerWidth - treeDragChip.offsetWidth - 4)) + "px";
+  treeDragChip.style.top = Math.max(4, Math.min(drag.cy + (drag.touch ? -64 : 16), window.innerHeight - treeDragChip.offsetHeight - 4)) + "px";
+  // Resting on a collapsed node opens it.
+  const springId = plan && plan.into && state.nodes[plan.parentId].collapsed && nodeHasCollapsibleChildren(state.nodes[plan.parentId]) ? plan.parentId : null;
+  if (springId !== drag.springId) {
+    clearTimeout(drag.springTimer);
+    drag.springId = springId;
+    if (springId) drag.springTimer = setTimeout(() => {
+      if (treeDrag !== drag || !state.nodes[springId]) return;
+      state.nodes[springId].collapsed = false;
+      render(); // renderTree ends in updateTreeDrag
+    }, TREE_DRAG_SPRING_MS);
+  }
+}
+// Scrolls the sidebar while the pointer rests near its top or bottom edge.
+function treeDragAutoScroll() {
+  const drag = treeDrag;
+  if (!drag || !drag.active) return;
+  const box = sidebarScrollEl.getBoundingClientRect();
+  const up = box.top + TREE_DRAG_SCROLL_ZONE_PX - drag.cy, down = drag.cy - (box.bottom - TREE_DRAG_SCROLL_ZONE_PX);
+  const step = up > 0 ? -Math.min(12, up / 3) : down > 0 ? Math.min(12, down / 3) : 0;
+  if (step && drag.cx >= box.left && drag.cx <= box.right) {
+    const before = sidebarScrollEl.scrollTop;
+    sidebarScrollEl.scrollTop += step;
+    if (sidebarScrollEl.scrollTop !== before) updateTreeDrag();
+  }
+  drag.scrollRaf = requestAnimationFrame(treeDragAutoScroll);
+}
+function armTreeDrag(id, x, y, touch) {
+  let depth = 0;
+  for (let n = state.nodes[id]; n && n.parentId; n = state.nodes[n.parentId]) depth++;
+  treeDrag = { id, x, y, cx: x, cy: y, depth, touch, active: false, plan: null, warnCache: new Map(), trialCache: new Map() };
+}
+function moveTreeDrag(x, y, target) {
+  treeDrag.cx = x; treeDrag.cy = y; treeDrag.target = target;
+  if (!treeDrag.active) {
+    if (Math.abs(x - treeDrag.x) + Math.abs(y - treeDrag.y) < TREE_DRAG_THRESHOLD_PX * (treeDrag.touch ? 2 : 1)) return;
+    treeDrag.active = true;
+    closeTreeContextMenu(); // a touch long-press opened it; moving on means drag
+    treeDrag.scrollRaf = requestAnimationFrame(treeDragAutoScroll);
+  }
+  updateTreeDrag();
+}
+// Ends the drag without a drop; `refused`: the chip flies back to where the filter still is.
+function endTreeDrag(refused) {
+  const drag = treeDrag;
+  treeDrag = null;
+  if (!drag) return;
+  clearTimeout(drag.springTimer);
+  cancelAnimationFrame(drag.scrollRaf);
+  clearTreeDragClasses();
+  const home = refused && treeRowOf(drag.id);
+  if (!home) { treeDragChip.className = "hidden"; return; }
+  const box = home.getBoundingClientRect();
+  treeDragChip.classList.add("returning");
+  treeDragChip.style.left = (box.left + 24) + "px";
+  treeDragChip.style.top = box.top + "px";
+  const row = drag.plan.rowEl;
+  row.classList.add("drag-refused");
+  setTimeout(() => {
+    row.classList.remove("drag-refused");
+    if (!treeDrag) treeDragChip.className = "hidden";
+  }, 320);
+}
+function dropTreeDrag() {
+  const drag = treeDrag, plan = drag.plan;
+  endTreeDrag(!!(plan && plan.block));
+  if (!plan || plan.block || plan.same) return;
+  if (!moveFilterNodeWithUndo(drag.id, plan.parentId, plan.index)) return;
+  state.nodes[plan.parentId].collapsed = false; // the moved filter stays in sight
+  state.activeId = drag.id;
+  state.multiSelect = new Set([drag.id]);
+  state.focusRegion = "tree";
+  render();
 }
 document.addEventListener("mousemove", ev => {
-  if (!treeDrag) return;
-  if (!(ev.buttons & 1)) { treeDrag = null; clearTreeDragClasses(); return; }
-  if (!treeDrag.active) {
-    if (Math.abs(ev.clientX - treeDrag.x) + Math.abs(ev.clientY - treeDrag.y) < TREE_DRAG_THRESHOLD_PX) return;
-    treeDrag.active = true;
-    document.body.classList.add("tree-dragging");
-  }
+  if (!treeDrag || treeDrag.touch) return;
+  if (!(ev.buttons & 1)) { endTreeDrag(); return; }
+  moveTreeDrag(ev.clientX, ev.clientY, ev.target);
+  if (!treeDrag || !treeDrag.active) return;
   ev.preventDefault();
   const sel = window.getSelection && window.getSelection();
   if (sel && sel.rangeCount) sel.removeAllRanges();
-  const row = treeDropTargetRow(ev.target, treeDrag.id);
-  treeEl.querySelectorAll(".tree-row.drag-over").forEach(r => { if (r !== row) r.classList.remove("drag-over"); });
-  treeEl.querySelectorAll(".tree-row[data-node-id]").forEach(r => r.classList.toggle("dragging", r.dataset.nodeId === treeDrag.id));
-  if (row) row.classList.add("drag-over");
-  treeDrag.targetId = row ? row.dataset.nodeId : null;
 });
 document.addEventListener("mouseup", ev => {
-  if (!treeDrag) return;
-  const drag = treeDrag;
-  treeDrag = null;
-  clearTreeDragClasses();
-  if (!drag.active) return;
+  if (!treeDrag || treeDrag.touch) return;
+  if (!treeDrag.active) { endTreeDrag(); return; }
   // The click a finished drag produces (on whatever row it ended over) is
   // not a selection click — swallow it once.
   const swallow = e => { e.stopPropagation(); e.preventDefault(); };
   window.addEventListener("click", swallow, { capture: true, once: true });
   setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
-  const row = treeDropTargetRow(ev.target, drag.id);
-  if (!row) return;
-  const movedId = moveFilterNodeWithUndo(drag.id, row.dataset.nodeId);
-  if (movedId) { state.activeId = movedId; state.focusRegion = "tree"; }
-  else showCopyToast("Can't move here — would create a circular reference");
-  render();
+  moveTreeDrag(ev.clientX, ev.clientY, ev.target);
+  if (treeDrag) dropTreeDrag();
 });
+window.addEventListener("keydown", ev => {
+  if (ev.key !== "Escape" || !treeDrag || !treeDrag.active) return;
+  ev.preventDefault();
+  ev.stopImmediatePropagation();
+  endTreeDrag();
+}, true);
+// Touch: hold a row for TREE_DRAG_TOUCH_HOLD_MS (the same press opens the context menu), then
+// move without lifting. A finger that moves earlier scrolls the sidebar as usual. Touch events
+// rather than pointer events, because only a cancelled touchmove keeps the browser from taking
+// the gesture over as a scroll. They keep going to the element the touch started on, even once
+// a render has detached it, so the move/end listeners sit on that element.
+sidebarScrollEl.addEventListener("touchmove", () => {}, { passive: false }); // makes the browser wait for the per-touch listener
+sidebarScrollEl.addEventListener("touchstart", ev => {
+  if (treeDrag && treeDrag.touch) endTreeDrag(); // a second finger cancels
+  const target = ev.target, row = target.closest && target.closest(".tree-draggable");
+  if (!row || ev.touches.length !== 1 || treeSelectMode || target.closest("input, textarea")) return;
+  const id = row.dataset.nodeId, x = ev.touches[0].clientX, y = ev.touches[0].clientY;
+  const hold = setTimeout(() => { if (state.nodes[id]) armTreeDrag(id, x, y, true); }, TREE_DRAG_TOUCH_HOLD_MS);
+  const mine = () => treeDrag && treeDrag.touch && treeDrag.id === id;
+  const move = e => {
+    const t = e.touches[0];
+    if (!mine()) { if (Math.hypot(t.clientX - x, t.clientY - y) > LONG_PRESS_MOVE_PX) clearTimeout(hold); return; }
+    e.preventDefault();
+    moveTreeDrag(t.clientX, t.clientY, document.elementFromPoint ? document.elementFromPoint(t.clientX, t.clientY) : target);
+  };
+  const done = e => {
+    clearTimeout(hold);
+    target.removeEventListener("touchmove", move);
+    target.removeEventListener("touchend", done);
+    target.removeEventListener("touchcancel", done);
+    if (!mine()) return;
+    if (!treeDrag.active || e.type === "touchcancel") { endTreeDrag(); return; }
+    e.preventDefault(); // no click after a drag
+    dropTreeDrag();
+  };
+  target.addEventListener("touchmove", move, { passive: false });
+  target.addEventListener("touchend", done);
+  target.addEventListener("touchcancel", done);
+}, { passive: true });
 
 // Manual double-click detection for tree rows, instead of a native
 // "dblclick" listener: a tree row's own click handler always ends in a full
@@ -24233,6 +24555,14 @@ function renderRenameInput(id, node) {
   input.addEventListener("blur", commit);
   requestAnimationFrame(() => { input.focus(); input.select(); });
   return input;
+}
+
+// A row's count; a filter that matches nothing gets it as an amber pill.
+function setTreeCount(countEl, node, n) {
+  const zero = n === 0 && node.type === "filter" && !node.locked && !node.muted;
+  countEl.textContent = n.toLocaleString("de-DE");
+  countEl.classList.toggle("zero", zero);
+  if (zero) countEl.title = "No matches here"; else countEl.removeAttribute("title");
 }
 
 function renderNode(id, depth, opts) {
@@ -24463,7 +24793,7 @@ function renderNode(id, depth, opts) {
   // the previous session's UX and more useful than a number that would
   // just equal the file's own row right above it.
   const ownCount = sourcesOwnerFile ? (sourcesOwnerFile.sources || []).length : getEntries(id).length;
-  count.textContent = ownCount.toLocaleString("de-DE");
+  setTreeCount(count, node, ownCount);
   if (node.type === "file") {
     const hitBadge = findXBadgeForRender(id);
     if (hitBadge) row.appendChild(hitBadge);
@@ -24634,18 +24964,14 @@ function renderNode(id, depth, opts) {
     offerUndoToast(prevTop);
   });
 
-  // Drag-and-drop reparenting (mouse-event based — see treeDrag's comment):
-  // any filter node can be dragged — moving a node only ever changes its
-  // parentId (pure display repositioning), never an and/or/link node's
-  // bakedA/bakedB, so there is no structural cycle to guard against beyond
-  // the ordinary isDescendantOrSelf check (see moveNode). Every node (file or
-  // filter) is a valid drop target to become the new parent, exactly
-  // matching what Ctrl+V already allows.
+  // Drag-and-drop (see treeDrag's comment): any unlocked filter can be dragged. A move only
+  // changes its parentId and its place among the siblings, never an and/or/link node's
+  // bakedA/bakedB; moveBlockReason has the few targets that are refused.
   if (node.type === "filter" && !node.locked) {
     row.classList.add("tree-draggable");
     row.addEventListener("mousedown", ev => {
-      if (ev.button !== 0 || ev.target.closest("input, textarea") || currentLayoutTier === "phone") return;
-      treeDrag = { id, x: ev.clientX, y: ev.clientY, active: false, targetId: null };
+      if (ev.button !== 0 || ev.target.closest("input, textarea")) return;
+      armTreeDrag(id, ev.clientX, ev.clientY, false);
     });
   }
 
@@ -37514,20 +37840,19 @@ function specialChildRank(node) {
   return null;
 }
 
-// Inserts `nodeId` into `root.children` at the correct position relative to
-// any other special (ranked) children already present, so "Sources,
-// Bookmarks, Notes, Selection 1, Selection 2, ..." always holds regardless
-// of which was created first — used by syncBookmarksFilterNode/
-// syncNotesFilterNode/createSelectionFilterNode/createMergeShell's own
-// "Sources" node, replacing their previous ad hoc unshift/splice calls. An
-// ordinary (unranked) child is never displaced.
+// Inserts `nodeId` into `root.children` right after the last special (ranked)
+// child with a lower rank, first if there is none — so "Sources, Bookmarks,
+// Notes, Selection 1, Selection 2, ..." holds regardless of which was created
+// first, and the locked ones stay on top even when the user dragged a
+// Selection or an ordinary filter around (treeDropPlan keeps drops below the
+// locked ones). Used by syncBookmarksFilterNode/syncNotesFilterNode/
+// createSelectionFilterNode/createMergeShell. Nothing else is reordered.
 function insertSpecialChild(root, nodeId, rank) {
-  let idx = root.children.findIndex(id => {
+  let idx = 0;
+  root.children.forEach((id, i) => {
     const r = specialChildRank(state.nodes[id]);
-    return r !== null && r > rank;
+    if (r !== null && r < rank) idx = i + 1;
   });
-  if (idx === -1) idx = root.children.findIndex(id => specialChildRank(state.nodes[id]) === null);
-  if (idx === -1) idx = root.children.length;
   root.children.splice(idx, 0, nodeId);
 }
 
@@ -41738,7 +42063,7 @@ function updateAlertRow(id) {
   if (old) old.remove();
   const count = row.querySelector(".tree-count");
   if (node._alertUnseen > 0) row.insertBefore(buildAlertBadge(node._alertUnseen), count);
-  if (count) count.textContent = getEntries(id).length.toLocaleString("de-DE");
+  if (count) setTreeCount(count, node, getEntries(id).length);
 }
 function detectAlertGrowth(baselines) {
   baselines.forEach((before, id) => {

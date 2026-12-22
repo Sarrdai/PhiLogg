@@ -80,7 +80,10 @@ deployments possible:
   unreachable — see `docs/filters.md`); each level narrows/transforms the
   result of the one above it. Connector lines tie each filter to its
   parent, and the path down to the selected filter is highlighted, so the
-  active chain reads straight off the tree. The Files & Filters sidebar has its own icon
+  active chain reads straight off the tree. **Drag a filter** to sort it, move it
+  into another filter or into any other open file; dragging sideways picks the level
+  (on touch: hold, then drag). A target that can't take it says why, and one where
+  it would match nothing is marked "0 matches". The Files & Filters sidebar has its own icon
   toolbar (same icon+hover-label style as the log view's own toolbars) with a
   fixed set of buttons — Rename, Edit filter, Invert (NOT), Mute, Adjust clock and
   Add to library — that enable or disable with the current selection.

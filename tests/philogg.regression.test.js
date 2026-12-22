@@ -388,6 +388,7 @@ async function withApp(run, opts = {}) {
       get linkViewMode() { return linkViewMode; },
       get linkTreeCollapsed() { return linkTreeCollapsed; },
       get undoStack() { return undoStack; },
+      get treeDrag() { return treeDrag; },
       get redoStack() { return redoStack; },
       get entryIndex() { return entryIndex; },
       get MONO_CHAR_WIDTH_FALLBACK() { return MONO_CHAR_WIDTH_FALLBACK; },

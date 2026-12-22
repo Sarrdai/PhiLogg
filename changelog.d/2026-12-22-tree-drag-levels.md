@@ -1,0 +1,5 @@
+- **feat: drag filters to sort them, change their level or move them to any open file (2026-12-22, person-requested)**
+  - The edge of a row is a gap with an insertion line, dragging sideways picks the level. Works by touch too (hold, then drag), on the phone as well.
+  - A refused target (own child, Bookmarks/Notes/Sources, unopened file) shows why at the pointer instead of a toast. A target where the filter matches nothing is allowed and marked "0 matches"; filters with 0 matches have an amber count in the tree.
+  - Fixed: files listed under a ZIP or watched folder were no drop targets; dropping on the own parent claimed a "circular reference"; redo put a moved filter at the end.
+  - **Tests**: GROUP tree-drag-levels, 7, tree-label-drag, responsive-phone. Docs: docs/ui-and-views.md "Drag-and-drop", docs/device-test-checklist.md, README.
