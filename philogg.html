@@ -453,6 +453,10 @@
 
   *{box-sizing:border-box;}
   html,body{height:100%;}
+  /* The page never gets wider than the window: an absolutely positioned (hidden)
+     button label sticking out would otherwise widen a phone/tablet viewport and
+     let the whole app pan sideways. */
+  html{overflow:hidden;}
   body{
     margin:0;
     background:var(--bg-app);
@@ -460,6 +464,7 @@
     font-family:var(--font-ui);
     font-size:13px;
     overflow:hidden;
+    overflow:clip;
   }
   button{font-family:inherit;}
   /* Native controls (design polish C3): real <select> / <input type=checkbox>
@@ -3673,6 +3678,9 @@
   .link-tool-group{display:inline-flex; align-items:center; gap:6px 12px; flex:0 0 auto;}
   #linkToolbar .toolbar-icon-btn{width:26px; height:26px;}
   body.layout-phone #linkToolbar .toolbar-icon-btn{width:36px; height:36px;}
+  /* Phone, entry sheet open: the link summary bar makes way, so the tapped pair
+     stays visible above the sheet (showLinkPairEntry). */
+  body.layout-phone.sheet-open #linkToolbar{display:none;}
   #linkWrap{
     --link-indent:16px;
     --link-cols:minmax(0,1fr) calc(92px * var(--log-text-scale)) calc(92px * var(--log-text-scale)) calc(62px * var(--log-text-scale)) 110px;
@@ -3801,6 +3809,12 @@
   .lvl-other .pair-dot{background:var(--text-tertiary);}
   .pair-row-time{font-family:var(--font-log); font-size:calc(10.8px * var(--log-text-scale)); color:var(--text-secondary); font-variant-numeric:tabular-nums; flex:0 0 auto;}
   .pair-row-msg{font-family:var(--font-log); font-size:calc(11.6px * var(--log-text-scale)); color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; min-width:0;}
+  /* Phone: rows are twice as high (linkRowHeight). Time and level on the first
+     line, the message below on the full width; both it and a tree row's text wrap to two
+     lines. */
+  body.layout-phone .pair-row{flex-wrap:wrap; align-content:center; row-gap:1px;}
+  body.layout-phone .pair-row-msg{flex:1 0 100%;}
+  body.layout-phone .pair-row-msg, body.layout-phone .tr-msg{white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; line-height:calc(16px * var(--log-text-scale));}
 
   /* ---------- Link dialog ---------- */
   #linkDialog, #gapDialog, #andOrDialog{
@@ -6256,6 +6270,11 @@
   }
   body.layout-phone #settingsDialog .settings-nav::-webkit-scrollbar{display:none;}
   body.layout-phone #settingsDialog .settings-nav-item{flex:0 0 auto; min-height:40px; white-space:nowrap; padding:6px 12px;}
+  /* Phone: a sideways-scrolling strip (settings nav, sheet tabs) fades the edge
+     that has more behind it (classes set by updateStripFade). */
+  body.layout-phone .has-more-left{-webkit-mask-image:linear-gradient(to right, transparent, #000 28px); mask-image:linear-gradient(to right, transparent, #000 28px);}
+  body.layout-phone .has-more-right{-webkit-mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent);}
+  body.layout-phone .has-more-left.has-more-right{-webkit-mask-image:linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);}
   body.layout-phone #settingsDialog .settings-nav-footnote{display:none;}
   body.layout-phone #settingsNavItemShortcuts, body.layout-phone #settingsSectionShortcuts,
   body.layout-phone #settingsCustomThemesTitle, body.layout-phone #customThemeListCard,
@@ -6282,6 +6301,15 @@
   /* Phone: the column is the full row width, so the stepper keeps its natural
      (44px-button) width and the pill toggle stays at the left like before. */
   body.layout-phone #settingsDialog .settings-row-control .pill-toggle{margin-left:0;}
+  /* A row whose only control is a switch (plus its feature's "Settings" button)
+     keeps it right of the label and hint; selects, segments and fields stack. */
+  body.layout-phone #settingsDialog .settings-row:has(> .settings-row-control > .pill-toggle):not(:has(select, input)){grid-template-columns:minmax(0, 1fr) auto; align-items:center;}
+  body.layout-phone #settingsDialog .settings-row:has(> .settings-row-control > .pill-toggle):not(:has(select, input)) > .settings-row-control{justify-self:end; flex-wrap:nowrap;}
+  /* Format cards: the Edit / Export buttons are hidden, so the name gets the
+     whole row and wraps, its badge after it. */
+  body.layout-phone #formatList .filter-library-row, body.layout-phone #formatRuleList .filter-library-row{grid-template-columns:minmax(0, 1fr);}
+  body.layout-phone #formatList .filter-library-row-name{flex-wrap:wrap;}
+  body.layout-phone #formatList .filter-library-row-title, body.layout-phone #formatRuleList .filter-library-row-name{white-space:normal; overflow-wrap:anywhere;}
   body.layout-phone #settingsDialog .license-holder, body.layout-phone #licenseContent{overflow-wrap:anywhere;}
   body.layout-phone #detailPanel{
     position:fixed; left:0; right:0; bottom:0; z-index:50; height:var(--sheet-h) !important; min-height:0;
@@ -6318,7 +6346,11 @@
   /* Sheet tabs "Entry | Facets" (JS: phoneSheetTab) share the first row with prev / next / close; the entry meta
      (or the facet count) and the Raw/Parsed/Pretty switch follow on their own rows. */
   body.layout-phone #detailToggle{display:none !important;}
-  body.layout-phone #lowerTabs{order:0; flex:1 1 auto; min-width:0; align-self:center;}
+  /* flex-basis 0: the tabs take what prev / next / close leave of the first row
+     and scroll sideways, so the three buttons never wrap. */
+  body.layout-phone #lowerTabs{order:0; flex:1 1 0; min-width:0; align-self:center; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;}
+  body.layout-phone #lowerTabs::-webkit-scrollbar{display:none;}
+  body.layout-phone .lower-tab{flex:0 0 auto;}
   body.layout-phone .lt-full{display:none;}
   body.layout-phone .lt-short{display:inline-block;}
   body.layout-phone .lower-tab{min-height:40px; padding:0 12px; font-size:12px;}
@@ -6383,6 +6415,9 @@
     font-size:14px; line-height:19px;
   }
   body.layout-phone.multiline-messages #tableRows .log-row.row-grid > .col-msg{white-space:pre-wrap;}
+  /* Technical strings whose browser break points cannot be predicted wrap at any
+     character (see cardWrapForEntry), so the card is exactly as high as its text. */
+  body.layout-phone #tableRows .log-row.row-grid > .col-msg.card-anywhere{line-break:anywhere;}
   /* msgCharWidth() measures with a bare body > .col-msg probe: it must carry the card font size. */
   body.layout-phone > .col-msg{font-size:14px;}
   body.layout-phone #tableRows .hl-markers, body.layout-phone #tableRows .ctx-bracket,
@@ -6446,15 +6481,14 @@
     body.layout-phone .tree-swatch, body.layout-compact .tree-swatch{position:relative; width:18px; height:18px;}
     body.layout-phone .tree-swatch::before, body.layout-compact .tree-swatch::before{content:""; position:absolute; inset:-13px;}
     body.layout-phone .tree-swatch{pointer-events:none;}
+    body.layout-compact .tree-row:hover .tree-mute, body.layout-compact .tree-row:hover .tree-del,
     body.layout-compact .tree-row.active .tree-mute, body.layout-compact .tree-row.active .tree-del{opacity:1; width:44px; height:44px; margin-block:-4px; padding:0; align-items:center; justify-content:center;}
     body.layout-phone .tree-mute, body.layout-phone .tree-del{display:none;}
-    /* Delete x on touch: every row that shows it gets a >=44px hit area. The
-       active tree row grows the button itself (rule above); a hovered tree
-       row and an opened folder-watch/ZIP entry row (always shows it) get an
-       invisible ::before instead, so the row layout is untouched. Hidden
-       (opacity 0) buttons get none, so a stray tap can't delete. */
-    body.layout-compact .tree-row:not(.active):hover .tree-del, body.layout-compact .folder-watch-file .tree-del{position:relative;}
-    body.layout-compact .tree-row:not(.active):hover .tree-del::before, body.layout-compact .folder-watch-file .tree-del::before{content:""; position:absolute; inset:-12px;}
+    /* Delete x on touch: an opened folder-watch/ZIP entry row (always shows
+       it, and is no .tree-row) gets an invisible ::before as its hit area. Tree
+       rows that show mute/delete (active or hovered) grow the buttons (above). */
+    body.layout-compact .folder-watch-file .tree-del{position:relative;}
+    body.layout-compact .folder-watch-file .tree-del::before{content:""; position:absolute; inset:-12px;}
     body.layout-compact .folder-watch-file .tree-del{opacity:1;}
     body.layout-phone #findInput, body.layout-phone #findCloseBtn, body.layout-phone #findAddFilterBtn, body.layout-phone #findBar .find-opt, body.layout-phone #findBar .find-nav-btn{height:44px;}
     body.layout-phone #findCloseBtn, body.layout-phone #findBar .find-opt, body.layout-phone #findBar .find-nav-btn{min-width:44px;}
@@ -6483,6 +6517,12 @@
     body.layout-phone #exportDialog #exportFirstN{font-size:16px; width:64px;}
     body.layout-phone .link-dialog-card .pill-toggle::before{content:""; position:absolute; inset:-12px -6px;}
     body.layout-compact .tree-mute .icon{width:18px; height:18px;}
+    body.layout-compact #findInput, body.layout-compact #findCloseBtn, body.layout-compact #findAddFilterBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{box-sizing:border-box; height:44px;}
+    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{min-width:44px;}
+    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-nav-btn{width:44px; padding:0; display:flex; align-items:center; justify-content:center;}
+    body.layout-compact .facet-value:not(.facet-link-colhead){min-height:36px;}
+    /* The burst flag keeps its size; a 44px square around it takes the finger. */
+    body.layout-phone .minimap-burst::after, body.layout-compact .minimap-burst::after{content:""; position:absolute; left:50%; top:-14px; width:max(100%, 44px); height:44px; transform:translateX(-50%);}
     body.layout-phone #settingsDialog .settings-nav-item, body.layout-compact #settingsDialog .settings-nav-item{min-height:44px;}
     body.layout-phone #settingsDialog .settings-search{height:44px;}
     body.layout-compact #settingsDialog .settings-search{height:44px;}
@@ -6502,6 +6542,17 @@
     body.layout-phone #settingsDialog .pill-toggle[aria-checked="true"]::after, body.layout-compact #settingsDialog .pill-toggle[aria-checked="true"]::after{transform:translate(24px,-50%);}
     body.layout-phone #settingsDialog .accent-swatch, body.layout-compact #settingsDialog .accent-swatch{width:32px; height:32px;}
     body.layout-phone #settingsDialog .accent-picker, body.layout-compact #settingsDialog .accent-picker{gap:12px;}
+    /* Tablet with "Inline" button labels: the 44px squares above must grow to
+       their label again, and the filter toolbar's groups wrap inside the bar
+       instead of widening the page. */
+    body.layout-compact.level-labels-inline .level-btn, body.layout-compact.level-labels-inline .level-apply,
+    body.layout-compact.filter-toolbar-labels-inline .row-action-btn:not(.rect):not(.level-btn):not(.level-apply),
+    body.layout-compact.sidebar-toolbar-labels-inline .toolbar-icon-btn.sidebar-btn,
+    body.layout-compact.view-toolbar-labels-inline .toolbar-icon-btn.row-action-btn.rect:not(.sidebar-btn),
+    body.layout-compact.view-toolbar-labels-inline .toolbar-icon-btn:has(.tb-hit):not(.repeat-chevron){width:auto; min-width:44px;}
+    body.layout-compact.filter-toolbar-labels-inline #viewBar, body.layout-compact.level-labels-inline #viewBar{flex-wrap:wrap; overflow:visible; row-gap:6px;}
+    body.layout-compact.filter-toolbar-labels-inline #viewBar .vb-group-row, body.layout-compact.level-labels-inline #viewBar .vb-group-row{flex-wrap:wrap;}
+    body.layout-compact.level-labels-inline #levelBar{flex-wrap:wrap; justify-content:flex-start;}
   }
 
   /* ---------- Picture-in-picture (desktop build) ----------
@@ -26745,6 +26796,7 @@ function renderLinkView(node) {
   if (linkNodeId !== node.id) {
     linkNodeId = node.id;
     linkSelectedPairIndex = null;
+    dropLinkShownEntry();
     linkViewUnmatched = 0;
     linkViewSort = "time";
     linkViewMode = "tree";
@@ -26910,16 +26962,20 @@ linkUnWhyDetails.addEventListener("click", ev => {
   finishAnalysisFilter(f, null);
 });
 
+// One row's height: the Log-text-scaled base, two of them on phone (the message
+// gets the full width below / two lines, see the layout-phone .pair-row CSS).
+function linkRowHeight() { return currentLayoutTier === "phone" ? LINK_PAIR_ROW_HEIGHT * 2 : LINK_PAIR_ROW_HEIGHT; }
+
 // height(n real entries) = n rows + the block's own bottom margin; an
 // unmatched block carries one more row-height line (the "no … found" row).
 function linkBlockHeight(n, unmatched) {
-  return (n + (unmatched ? 1 : 0)) * LINK_PAIR_ROW_HEIGHT + LINK_BLOCK_MARGIN;
+  return (n + (unmatched ? 1 : 0)) * linkRowHeight() + LINK_BLOCK_MARGIN;
 }
 function computeLinkBlockOffsets() {
   const offsets = new Array(linkPairsData.length + 1);
   offsets[0] = 0;
   for (let i = 0; i < linkPairsData.length; i++) {
-    offsets[i + 1] = offsets[i] + (linkTreeMode ? LINK_PAIR_ROW_HEIGHT : linkBlockHeight(linkPairsData[i].realEntries.length, linkPairsData[i].unmatched));
+    offsets[i + 1] = offsets[i] + (linkTreeMode ? linkRowHeight() : linkBlockHeight(linkPairsData[i].realEntries.length, linkPairsData[i].unmatched));
   }
   linkBlockOffsets = offsets;
 }
@@ -27015,6 +27071,7 @@ window.addEventListener("resize", () => { renderLinkVisibleBlocks(); updateLinkN
 // what the row-action buttons ("Message"/"Extract", see singleMessageActionEntry) and
 // the minimap marker act on, so both follow it (backlog #129).
 function linkSelectionChanged() {
+  if (linkSelectedPairIndex == null) dropLinkShownEntry();
   applyLinkSelectionClasses();
   updateMinimapSelectionMarkers();
   updateRowActionButtons();
@@ -27024,6 +27081,46 @@ function applyLinkSelectionClasses() {
   if (linkSelectedPairIndex == null) return;
   const block = linkBody.querySelector('.pair-block[data-pair-index="' + linkSelectedPairIndex + '"], .link-trow[data-pair-index="' + linkSelectedPairIndex + '"]');
   if (block) block.classList.add("pair-selected");
+}
+
+// The entry selection showLinkPairEntry made goes away with the pair selection
+// it came from (deselect, relayout, another link node).
+let linkShownEntryId = null;
+function dropLinkShownEntry() {
+  const id = linkShownEntryId;
+  linkShownEntryId = null;
+  if (id === null || state.selectedId !== id) return;
+  state.selectedId = null;
+  updateSelectedRowClass(id);
+  updateDetailPanel();
+  updateRowActionButtons();
+}
+// Shows `entry` (of the pair at `index`) in the entry detail while the pair
+// stays the Link view's selection, without scrolling the list away or changing
+// the view. `openSheet` (a tap/click): on phone this opens the sheet, like
+// tapping a card does.
+function showLinkPairEntry(index, entry, openSheet) {
+  const heightWas = linkScroll.clientHeight;
+  const previousId = applySelection(entry.id); // drops the pair selection, restored below
+  linkSelectedPairIndex = index;
+  linkShownEntryId = entry.id;
+  state.entriesView = "filter"; // Up/Down keep moving the pair selection
+  if (openSheet && currentLayoutTier === "phone") {
+    phoneSheetOpen = true;
+    if (phoneSheetTab !== "why") phoneSheetTab = "entry";
+  }
+  updateSelectedRowClass(previousId);
+  updateDetailPanel();
+  linkSelectionChanged();
+  // The sheet / detail panel took height from the list: keep the pair above it.
+  const sel = linkScroll.clientHeight < heightWas && linkBody.querySelector(".pair-selected");
+  if (sel) {
+    const r = sel.getBoundingClientRect(), view = linkScroll.getBoundingClientRect();
+    if (r.bottom > view.bottom) {
+      linkScroll.scrollTop += Math.min(r.top - view.top, r.bottom - view.bottom);
+      renderLinkVisibleBlocks();
+    }
+  }
 }
 
 // Up/Down navigation for the Link view's block selection (mirrors
@@ -27045,6 +27142,8 @@ function setLinkSelectionIndex(next) {
   else if (bottom > linkScroll.scrollTop + linkScroll.clientHeight) linkScroll.scrollTop = bottom - linkScroll.clientHeight;
   renderLinkVisibleBlocks();
   linkSelectionChanged();
+  const it = linkPairsData[next];
+  if (it) showLinkPairEntry(next, it.realEntries[0], false);
 }
 
 // Tree mode, ←/→: → expands a collapsed pair, otherwise moves to its first child; ← collapses an expanded
@@ -27073,7 +27172,7 @@ function buildPairBlock(entryData, index) {
   const block = document.createElement("div");
   block.className = "pair-block" + (entryData.unmatched ? " pair-unmatched" : "");
   block.dataset.pairIndex = index;
-  block.style.setProperty("--pair-h", LINK_PAIR_ROW_HEIGHT + "px");
+  block.style.setProperty("--pair-h", linkRowHeight() + "px");
   // Listeners capture the pair and its entries (context menu, dblclick reveal) and each row carries
   // `_pickEntry` (buildPairRow): all of them are part of the token, so a block over other objects is replaced.
   block._syncToken = [pair, ...realEntries];
@@ -27096,9 +27195,17 @@ function buildPairBlock(entryData, index) {
   // to nothing. dblclick/contextmenu on a row (buildPairRow) still target
   // that single real entry, since click and dblclick are independent DOM
   // events.
-  block.addEventListener("click", () => {
-    linkSelectedPairIndex = linkSelectedPairIndex === index ? null : index;
-    linkSelectionChanged();
+  // A click also shows one entry in the entry detail: the clicked row's, else
+  // the first. A second click deselects (not on phone, where it is the way to
+  // reopen the closed sheet).
+  block.addEventListener("click", ev => {
+    if (linkSelectedPairIndex === index && currentLayoutTier !== "phone") {
+      linkSelectedPairIndex = null;
+      linkSelectionChanged();
+      return;
+    }
+    const row = ev.target.closest(".pair-row");
+    showLinkPairEntry(index, row ? row._pickEntry : realEntries[0], true);
   });
 
   const rowsWrap = document.createElement("div");
@@ -27106,7 +27213,7 @@ function buildPairBlock(entryData, index) {
   realEntries.forEach((entry, i) => {
     const cell = document.createElement("div");
     cell.className = "pair-g-cell " + levelClass(entry.level, entry.formatId);
-    cell.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+    cell.style.height = linkRowHeight() + "px";
     const dt = document.createElement("span");
     dt.className = "pair-dt";
     if (i > 0) {
@@ -27126,13 +27233,13 @@ function buildPairBlock(entryData, index) {
   if (entryData.unmatched) {
     const cell = document.createElement("div");
     cell.className = "pair-g-cell pair-g-missing";
-    cell.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+    cell.style.height = linkRowHeight() + "px";
     cell.innerHTML = '<span class="pair-dt">\u2014</span><span class="pair-rail"><span class="pair-dot"></span></span>';
     gutter.appendChild(cell);
     const missing = document.createElement("div");
     missing.className = "pair-missing";
-    missing.style.height = LINK_PAIR_ROW_HEIGHT + "px";
-    missing.style.lineHeight = LINK_PAIR_ROW_HEIGHT + "px";
+    missing.style.height = linkRowHeight() + "px";
+    missing.style.lineHeight = linkRowHeight() + "px";
     missing.textContent = linkMissingText;
     missing.title = linkMissingText;
     rowsWrap.appendChild(missing);
@@ -27147,7 +27254,7 @@ function buildPairRow(entry) {
   const row = document.createElement("div");
   row.className = "pair-row " + levelClass(entry.level, entry.formatId) + pairPickRowClass(entry);
   row._pickEntry = entry; // read by the pick-mode click interceptor (pickedEntryOfRow)
-  row.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+  row.style.height = linkRowHeight() + "px";
   row.innerHTML =
     '<span class="pair-row-time">' + escapeHtml(entryTimeText(entry)) + '</span>' +
     levelBadgeHtml(entry) +
@@ -27236,7 +27343,7 @@ function buildPairTreeRow(it, index, zero) {
   row.className = "link-trow " + (it.unmatched ? "tr-open" : levelClass(endE.level, endE.formatId));
   row.dataset.pairIndex = index;
   row.dataset.key = it.key;
-  row.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+  row.style.height = linkRowHeight() + "px";
   row.style.setProperty("--d", it.depth);
   row.title = it.unmatched ? entryTimeText(startE) + " \u00B7 " + linkMissingText : entryTimeText(startE) + " \u2192 " + entryTimeText(endE);
   let guides = "";
@@ -27299,8 +27406,9 @@ linkBody.addEventListener("click", ev => {
     if (it) toggleLinkTreeKey(it.key); // the key itself, not its string form in dataset (Collapse all stores the same values)
     return;
   }
-  linkSelectedPairIndex = +row.dataset.pairIndex;
-  linkSelectionChanged();
+  const index = +row.dataset.pairIndex, it = linkPairsData[index];
+  if (!it) return;
+  showLinkPairEntry(index, it.unmatched ? it.pair : (ev.target.closest(".tr-endt") ? it.pair.second : it.pair.first), true);
 });
 // Double-click: the End cell reveals the end entry in the Context view, anywhere else the start entry.
 linkBody.addEventListener("dblclick", ev => {
@@ -31144,7 +31252,9 @@ function cardMode() { return currentLayoutTier === "phone" && !filteredTextMode;
 // that does not fit moves to the next line first and is only split into
 // cols-sized chunks when it is longer than a whole line; a whitespace run that
 // does not fit hangs at the line end (never causes a break by itself).
-function cardWrapPartLines(text, cols) {
+// `anywhere` (line-break:anywhere, see cardWrapForEntry): every character is a
+// break opportunity, a word just fills up the line and runs on.
+function cardWrapPartLines(text, cols, anywhere) {
   if (!text) return 1;
   let lines = 1, used = 0;
   const re = /(\s+)|(\S+)/g;
@@ -31156,26 +31266,62 @@ function cardWrapPartLines(text, cols) {
       used = Math.min(used + n, cols); // hangs at the end of a full line
       continue;
     }
-    const len = m[2].length;
+    const len = anywhere ? cardTextColumns(m[2]) : m[2].length;
     if (used + len <= cols) { used += len; continue; }
+    if (anywhere) {
+      const over = len - (cols - used);
+      lines += Math.ceil(over / cols);
+      used = over % cols || cols;
+      continue;
+    }
     if (used > 0) { lines++; used = 0; }
     if (len > cols) { lines += Math.ceil(len / cols) - 1; used = len % cols || cols; }
     else used = len;
   }
   return lines;
 }
-// Visible card message lines: wrapped line count clamped to CARD_MAX_LINES.
-// multiline on: literal "\n"s split first and each part wraps; off: runs of
-// whitespace collapse to one space first (white-space:normal).
-function cardLinesForEntry(e, cols) {
-  let n;
-  if (cols < 1) n = state.multilineMessages ? messageLineCount(e.message) : 1;
-  else if (state.multilineMessages) {
-    n = 0;
-    for (const part of (e.message ? e.message.split("\n") : [""])) n += cardWrapPartLines(part, cols);
-  } else n = cardWrapPartLines(e.message ? e.message.replace(/\s+/g, " ").trim() : "", cols);
-  return Math.min(n, CARD_MAX_LINES);
+// Wide glyphs (CJK, emoji) take two columns.
+function cardTextColumns(word) {
+  let n = word.length;
+  for (let i = 0; i < word.length; i++) if (word.charCodeAt(i) >= 0x2E80) n++;
+  return n;
 }
+// A word no browser breaks inside: letters, digits, _ . , : ; = plus brackets
+// and quotes at its ends. Anything else ("[0.06,0.73", "J-00028", "a?b") has
+// browser-specific break opportunities that a character count cannot predict.
+const CARD_SOLID_WORD = /^[(<\[{]*["']?[A-Za-z0-9_.,:;=]*(\(\))?[)\]}>!%"']*$/;
+// True when greedy word wrap would have to move such a word to the next line:
+// the browser might break inside it instead and use one line less.
+function cardPartNeedsAnywhere(text, cols) {
+  let used = 0;
+  const re = /(\s+)|(\S+)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m[1]) { used = Math.min(used + m[1].length, cols); continue; }
+    const len = m[2].length;
+    if (used + len <= cols) { used += len; continue; }
+    if (!CARD_SOLID_WORD.test(m[2])) return true;
+    used = len > cols ? len % cols || cols : len;
+  }
+  return false;
+}
+// { lines, anywhere } of a card's message. multiline on: literal "\n"s split
+// first and each part wraps; off: runs of whitespace collapse to one space
+// first (white-space:normal). `anywhere`: the row is wrapped character by
+// character (class card-anywhere), so that estimate and browser agree without
+// measuring the row. lines is the visible count, clamped to CARD_MAX_LINES.
+function cardWrapForEntry(e, cols) {
+  let n = 0, anywhere = false;
+  if (cols < 1) n = state.multilineMessages ? messageLineCount(e.message) : 1;
+  else {
+    const parts = state.multilineMessages ? (e.message ? e.message.split("\n") : [""])
+      : [e.message ? e.message.replace(/\s+/g, " ").trim() : ""];
+    anywhere = parts.some(p => cardPartNeedsAnywhere(p, cols));
+    for (const part of parts) n += cardWrapPartLines(part, cols, anywhere);
+  }
+  return { lines: Math.min(n, CARD_MAX_LINES), anywhere };
+}
+function cardLinesForEntry(e, cols) { return cardWrapForEntry(e, cols).lines; }
 function cardHeightForEntry(e, cols) {
   return CARD_HEAD + cardLinesForEntry(e, cols) * CARD_LINE + CARD_VPAD;
 }
@@ -32175,7 +32321,14 @@ function appendLogRow(frag, i, rc) {
     (rc.messageVisible ? '<span class="' + msgColClass(e) + '" data-col="message" data-sel-col="message">' + msgHtml + '</span>' : "");
   if (!rc.textMode && cardMode()) {
     const msgEl = row.querySelector(":scope > .col-msg");
-    if (msgEl) msgEl.style.webkitLineClamp = String(cardLinesForEntry(e, tableWrapCols));
+    if (msgEl) {
+      const wrap = cardWrapForEntry(e, tableWrapCols);
+      msgEl.style.webkitLineClamp = String(wrap.lines);
+      // Exactly the estimate's column count (plus half a character for rounding),
+      // so the browser cannot fit one character more per line than counted.
+      if (tableWrapCols) msgEl.style.maxWidth = (tableWrapCols + 0.5) + "ch";
+      if (wrap.anywhere) msgEl.classList.add("card-anywhere");
+    }
   }
   const pm = rc.prunedMarks && rc.prunedMarks.get(e.id);
   if (pm) {
@@ -34888,8 +35041,14 @@ function toggleDetailCollapsed(collapsed) {
 
 detailToggleBtn.addEventListener("click", () => toggleDetailCollapsed());
 detailViewTabBtns.forEach(btn => btn.addEventListener("click", () => setDetailView(btn.dataset.detailView)));
+// Hover only: a finger tap also fires mouseenter, between the touch and the
+// click. Peeking there moves the panel up under the finger, so the click lands
+// on the newly shown content (a facet row got filtered) instead of the tapped
+// tab, and the collapsed panel does not open.
+let detailPointerIsTouch = false;
+["pointerenter", "pointerdown"].forEach(t => detailPanel.addEventListener(t, ev => { detailPointerIsTouch = !!ev.pointerType && ev.pointerType !== "mouse"; }));
 detailPanel.addEventListener("mouseenter", () => {
-  if (!isDetailCollapsed() || !hoverExpandDetail || detailPanel.classList.contains("detail-strip-only")) return;
+  if (detailPointerIsTouch || !isDetailCollapsed() || !hoverExpandDetail || detailPanel.classList.contains("detail-strip-only")) return;
   detailPanel.classList.add("peeking");
   updateDetailToggleIcon();
   updateDetailPanel(); // header swaps from the truncated line to the full field set — see its own isDetailPeeking() branch
@@ -38992,6 +39151,27 @@ function toggleAnalyzeSheet(tab) {
 // Keeps the shared bottom-panel chrome (#lowerTabs state, lower-facets class, facet body) and the
 // Analyze button's pressed state in step with the phone sheet. Re-applies the panel only when the
 // open/tab/selection signature changed, so selection moves on the Entry tab never re-render the facets.
+// Sideways-scrolling strips on phone: mark the edge(s) with more content (CSS
+// fades them) and bring the active item into view. Only the strip scrolls,
+// never the page (no scrollIntoView).
+function updateStripFade(strip) {
+  strip.classList.toggle("has-more-left", strip.scrollLeft > 1);
+  strip.classList.toggle("has-more-right", strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1);
+}
+function revealInStrip(strip, item) {
+  if (item && strip.clientWidth) {
+    const s = strip.getBoundingClientRect(), r = item.getBoundingClientRect(), pad = 30; // clear of the fade
+    if (r.left < s.left + pad) strip.scrollLeft -= s.left + pad - r.left;
+    else if (r.right > s.right - pad) strip.scrollLeft += r.right - (s.right - pad);
+  }
+  updateStripFade(strip);
+}
+function setupStripFade(strip) {
+  strip.addEventListener("scroll", () => updateStripFade(strip), { passive: true });
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => updateStripFade(strip)).observe(strip);
+}
+setupStripFade(document.getElementById("lowerTabs"));
+setupStripFade(document.getElementById("settingsNav"));
 function syncPhoneSheetPanel(hasEntry) {
   const analyze = phoneSheetOpen && PHONE_ANALYZE_TABS.includes(phoneSheetTab);
   document.getElementById("btnAnalyzePhone").setAttribute("aria-pressed", analyze ? "true" : "false");
@@ -38999,6 +39179,8 @@ function syncPhoneSheetPanel(hasEntry) {
   if (sig === phonePanelSig) return;
   phonePanelSig = sig;
   applyLowerPanel();
+  const tabs = document.getElementById("lowerTabs");
+  revealInStrip(tabs, tabs.querySelector('[aria-selected="true"]'));
 }
 // Phone + extraction node: one hint line above the cards (Table/Plot need a wider screen). Gone elsewhere.
 // Only for a deliberate extraction, i.e. a pattern with typed placeholders ([*:int], as Extract creates):
@@ -39081,8 +39263,10 @@ function phoneSheetKeepSelectionVisible() {
 })();
 el("#btnFindPhone").addEventListener("click", ev => { ev.stopPropagation(); openFindBar(); });
 el("#detailClose").addEventListener("click", closePhoneSheet);
-el("#detailPrev").addEventListener("click", () => moveSelection(-1));
-el("#detailNext").addEventListener("click", () => moveSelection(1));
+// In the Link view prev / next step through the pairs (like Up / Down).
+const detailStep = delta => linkWrap.style.display !== "none" ? moveLinkSelection(delta) : moveSelection(delta);
+el("#detailPrev").addEventListener("click", () => detailStep(-1));
+el("#detailNext").addEventListener("click", () => detailStep(1));
 el("#tourBannerMore").addEventListener("click", ev => {
   ev.stopPropagation();
   const open = tourBannerEl.classList.toggle("expanded");
@@ -47896,6 +48080,18 @@ function clampLabelOffset(rect, viewportWidth) {
   if (rect.right > viewportWidth - EDGE_MARGIN) return (viewportWidth - EDGE_MARGIN) - rect.right; // overflowing the right edge -> shift left
   return 0; // already fits, no correction needed
 }
+// The CSS-:hover pills (#levelBar, #libraryPresetBar) get the same clamp: the
+// pill is centred on its button, so the offset follows from the button's centre
+// and the pill's width (no need to wait for it to be shown; touch long-press
+// reaches this through pointerdown).
+function clampHoverLabel(btn) {
+  const label = btn.querySelector(".row-action-label");
+  if (!label || !label.offsetWidth || getComputedStyle(label).position !== "absolute") return;
+  const r = btn.getBoundingClientRect(), mid = r.left + r.width / 2, half = label.offsetWidth / 2;
+  const dx = clampLabelOffset({ left: mid - half, right: mid + half }, document.documentElement.clientWidth);
+  if (dx) label.style.setProperty("--label-dx", dx + "px");
+  else label.style.removeProperty("--label-dx");
+}
 // Hover hand-over state of one toolbar group (container): `hover(btn)` is
 // called whenever a button is under the pointer, `leave()` when the pointer
 // leaves the container. The first button of a session fades its pill in as
@@ -47922,10 +48118,15 @@ function labelHandoverTracker(container) {
 function setupLabelHandoverHover(container) {
   if (!container) return;
   const handover = labelHandoverTracker(container);
-  container.addEventListener("mouseover", ev => {
+  const btnOf = ev => {
     const btn = ev.target.closest && ev.target.closest(".row-action-btn");
-    if (btn && container.contains(btn)) handover.hover(btn);
+    return btn && container.contains(btn) ? btn : null;
+  };
+  container.addEventListener("mouseover", ev => {
+    const btn = btnOf(ev);
+    if (btn) { clampHoverLabel(btn); handover.hover(btn); }
   });
+  container.addEventListener("pointerdown", ev => { const btn = btnOf(ev); if (btn) clampHoverLabel(btn); });
   container.addEventListener("mouseleave", () => handover.leave());
 }
 setupLabelHandoverHover(document.getElementById("levelBar"));
@@ -53108,6 +53309,7 @@ function openSettingsDialog() {
   settingsEnsureNavItemVisible();
   settingsNavPinned = false;
   settingsUpdateActiveNav();
+  settingsRevealNavItem();
   renderFormatList();
   renderFormatRuleList();
   renderShortcutBindingsList();
@@ -53122,7 +53324,7 @@ function settingsJumpTo(id) {
   settingsNavItems.forEach(b => b.classList.toggle("active", b.dataset.navTarget === sectionId));
   settingsNavPinned = true;
   const navItem = settingsNavItems.find(b => b.dataset.navTarget === sectionId);
-  if (navItem && navItem.scrollIntoView) navItem.scrollIntoView({ block: "nearest", inline: "nearest" }); // phone: the tab row scrolls
+  settingsRevealNavItem(); // phone: the tab row scrolls
   if (!settingsShownWithin(target, target.closest(".settings-section"))) target = target.closest(".settings-section");
   if (target.scrollIntoView) target.scrollIntoView({ block: "start" });
   return target;
@@ -53407,7 +53609,10 @@ function settingsUpdateActiveNav() {
   }));
   const id = settingsActiveSectionId(sections, settingsPageBody.scrollTop, settingsPageBody.clientHeight, settingsPageBody.scrollHeight);
   const item = id && settingsNavItems.find(b => b.dataset.navTarget === id);
-  if (item && !item.classList.contains("active")) { settingsNavItems.forEach(b => b.classList.remove("active")); item.classList.add("active"); }
+  if (item && !item.classList.contains("active")) { settingsNavItems.forEach(b => b.classList.remove("active")); item.classList.add("active"); settingsRevealNavItem(); }
+}
+function settingsRevealNavItem() {
+  if (currentLayoutTier === "phone") revealInStrip(el("#settingsNav"), settingsNavItems.find(b => b.classList.contains("active")));
 }
 let settingsSpyRaf = 0;
 settingsPageBody.addEventListener("scroll", () => {
