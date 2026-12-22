@@ -5,7 +5,7 @@ use std::sync::atomic::Ordering;
 use tauri::{AppHandle, DragDropEvent, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 use crate::state::AppState;
-use crate::{commands, formats, inject, protocol, settings};
+use crate::{commands, formats, health, inject, protocol, settings};
 
 pub const MAIN: &str = "main";
 /// The LLM assistant's chat window (`desktop/chat.html`).
@@ -148,9 +148,17 @@ pub fn create_main(app: &AppHandle, file: Option<PathBuf>) {
         builder = builder.decorations(false);
     }
 
-    let Ok(window) = builder.build() else { return };
+    let window = match builder.build() {
+        Ok(window) => window,
+        Err(err) => {
+            // The tray lives on, and its "Open PhiLogg" tries again.
+            health::log(app, &format!("{MAIN}: window creation failed: {err}"));
+            return;
+        }
+    };
     #[cfg(target_os = "windows")]
     disable_alt_accelerator_keys(&window);
+    health::watch(&window);
     watch_window_events(&window);
 }
 
@@ -205,12 +213,24 @@ fn watch_window_events(window: &WebviewWindow) {
             }
             if state.close_to_tray.load(Ordering::Relaxed) {
                 api.prevent_close();
-                let _ = window_ref.hide();
+                if state.pip_active.load(Ordering::Relaxed) {
+                    // Like the mini window's own X (`pip_minimize`): opening
+                    // PhiLogg from the tray brings back the full window. Off
+                    // this handler's stack, like every other PiP change.
+                    let window = window_ref.clone();
+                    std::thread::spawn(move || {
+                        exit_pip(window.app_handle());
+                        let _ = window.hide();
+                    });
+                } else {
+                    let _ = window_ref.hide();
+                }
             } else {
                 state.is_quitting.store(true, Ordering::Relaxed);
                 app.exit(0);
             }
         }
+        WindowEvent::Destroyed => health::on_destroyed(window_ref.app_handle()),
         WindowEvent::DragDrop(drag) => handle_drag_drop(&window_ref, drag, &is_file_drag),
         _ => {}
     });
@@ -257,7 +277,8 @@ pub fn enter_pip(app: &AppHandle) {
                 .outer_position()
                 .map(|p| (p.x as f64, p.y as f64))
                 .unwrap_or((0.0, 0.0));
-            (x, y, PIP_W, PIP_H)
+            let scale = window.scale_factor().unwrap_or(1.0);
+            (x, y, PIP_W * scale, PIP_H * scale)
         });
 
     state.pip_active.store(true, Ordering::Relaxed);
@@ -265,10 +286,10 @@ pub fn enter_pip(app: &AppHandle) {
     // (see philogg.html's `philoggSetPip`). Flagged before the shrink: the
     // page must already know it is the mini window when the resize lands it
     // in the phone tier, or that tier would switch Table/Plot to Filtered.
-    let _ = window.eval("window.philoggSetPip && window.philoggSetPip(true)");
+    set_page_pip(app, true);
     let _ = window.set_always_on_top(true);
-    let _ = window.set_position(tauri::LogicalPosition::new(mini.0, mini.1));
-    let _ = window.set_size(tauri::LogicalSize::new(mini.2, mini.3));
+    let _ = window.set_position(tauri::PhysicalPosition::new(mini.0, mini.1));
+    let _ = window.set_size(tauri::PhysicalSize::new(mini.2, mini.3));
 }
 
 /// The mini window's minimum size: as wide as its strip needs for the view
@@ -317,14 +338,21 @@ pub fn exit_pip(app: &AppHandle) {
     // set_size would otherwise have left as the restore size).
     let full = state.full_prev.lock().expect("full_prev poisoned").clone();
     if let Some((x, y, w, h)) = full {
-        let _ = window.set_position(tauri::LogicalPosition::new(x, y));
-        let _ = window.set_size(tauri::LogicalSize::new(w, h));
+        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+        let _ = window.set_size(tauri::PhysicalSize::new(w, h));
     }
     if state.full_was_maximized.load(Ordering::Relaxed) {
         let _ = window.maximize();
     }
     state.pip_active.store(false, Ordering::Relaxed);
-    let _ = window.eval("window.philoggSetPip && window.philoggSetPip(false)");
+    set_page_pip(app, false);
+}
+
+/// The page's half of picture-in-picture (`philogg.html`'s `philoggSetPip`).
+pub fn set_page_pip(app: &AppHandle, on: bool) {
+    if let Some(window) = app.get_webview_window(MAIN) {
+        let _ = window.eval(format!("window.philoggSetPip && window.philoggSetPip({on})"));
+    }
 }
 
 /// Drives `philogg.html`'s own drop overlay, which the page can no longer
@@ -402,13 +430,21 @@ fn handle_drag_drop(window: &WebviewWindow, event: &DragDropEvent, is_file_drag:
 }
 
 pub fn focus_main(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(MAIN) {
-        if window.is_minimized().unwrap_or(false) {
-            let _ = window.unminimize();
-        }
-        let _ = window.show();
-        let _ = window.set_focus();
+    let Some(window) = app.get_webview_window(MAIN) else {
+        // Creating it failed earlier, or a rebuild is about to.
+        health::recover(app, health::Recovery::Rebuild);
+        return;
+    };
+    if window.is_minimized().unwrap_or(false) {
+        let _ = window.unminimize();
     }
+    let _ = window.show();
+    #[cfg(windows)]
+    if !window.is_focused().unwrap_or(false) {
+        health::redraw(app, &window);
+    }
+    let _ = window.set_focus();
+    health::on_shown(app, &window);
 }
 
 /// Routes a file open (a second file-association launch, or a later macOS
@@ -534,6 +570,7 @@ pub fn show_chat(app: &AppHandle) {
     }
     let Ok(builder) = builder.parent(&main) else { return };
     let Ok(chat) = builder.build() else { return };
+    health::watch(&chat);
     let chat_ref = chat.clone();
     chat.on_window_event(move |event| {
         if let WindowEvent::CloseRequested { api, .. } = event {

@@ -78,7 +78,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             "cache" => {
                 if let Some(window) = app.get_webview_window(windows::MAIN) {
                     let _ = window.clear_all_browsing_data();
-                    let _ = window.eval("location.reload()");
+                    // Not `eval`: that needs a page that is still alive.
+                    let _ = window.reload();
                 }
             }
             "quit" => {

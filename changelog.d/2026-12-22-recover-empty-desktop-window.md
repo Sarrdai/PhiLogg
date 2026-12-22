@@ -1,0 +1,5 @@
+- **fix: the desktop window no longer stays empty when opened from the tray (2026-12-22, person-reported)**
+  - The webview's processes can die while the wrapper and its tray icon live on; the window then showed only its background color, and nothing noticed. The page is now reloaded, or the window rebuilt, and the session cache brings the files back. On Windows the webview is also redrawn on every opening from the tray.
+  - Incidents are written to `webview-failures.log` next to `settings.json`.
+  - Mini window (PiP): without a file it was blank and now shows the start screen; closing it to the tray brings back the full window; on a scaled display (125 %, 150 %) it no longer grows and moves the full window each time it is left.
+  - **Tests**: GROUP 182, `tools/desktop-recovery-test.sh`, `health::tests`. Docs: docs/desktop.md "Recovering an empty window".

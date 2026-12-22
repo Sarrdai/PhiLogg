@@ -6420,7 +6420,9 @@
      already manages its own visibility and runs unchanged, exactly as it
      does in the full window. Kept content-only on purpose: the floating
      .tail-jump-btn and the .fh-panel-badge stay visible, since they annotate
-     the content rather than the window chrome around it. The wrapper's own
+     the content rather than the window chrome around it. So does #emptyState:
+     with no file open it is all there is, and hiding it left a blank window.
+     The wrapper's own
      #tauri-pip strip (injected) is NOT hidden — it is the mini window's only
      chrome and drag handle, and #fhTabs (the ViewMode switcher) is surfaced
      into its far left. */
@@ -6435,8 +6437,7 @@
   html.pip-mode #linkToolbar,
   html.pip-mode #detailPanel,
   html.pip-mode #detailResizer,
-  html.pip-mode #timelineMinimap,
-  html.pip-mode #emptyState {
+  html.pip-mode #timelineMinimap {
     display: none !important;
   }
   /* #viewBar is not hidden wholesale — it owns #fhTabs, which stays usable in

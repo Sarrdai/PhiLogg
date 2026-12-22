@@ -15,6 +15,7 @@
 mod commands;
 mod fonts;
 mod formats;
+mod health;
 mod inject;
 mod pathguard;
 mod protocol;
@@ -68,7 +69,12 @@ fn resource_path(app: &tauri::AppHandle, name: &str, dev_dir: &[&str]) -> PathBu
 }
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(|webview| {
+        health::failed(webview.app_handle(), webview.label(), health::Recovery::Reload, "web content process terminated");
+    });
+    builder
         // A second file-association launch arrives here instead of as a new
         // process, and is routed into the existing window rather than
         // opening another one — the same fix `desktop/main.js` applies in
@@ -164,6 +170,13 @@ fn main() {
                         windows::open_file(app, &path);
                     }
                 }
+            }
+            // Replacing a dead main window (`health.rs`) leaves no window for a
+            // moment. `code` is only set for a real `app.exit()`.
+            tauri::RunEvent::ExitRequested { api, code: None, .. }
+                if app.state::<AppState>().health.is_rebuilding() =>
+            {
+                api.prevent_exit();
             }
             // macOS apps stay alive with no windows open; every other
             // platform quits, same as desktop/main.js's "window-all-closed".
