@@ -36,7 +36,7 @@ await withApp(async (w, d, T) => {
   section("182c. html.pip-mode CSS hides chrome (tripwire)");
 
   const css = [...d.querySelectorAll("style")].map(s => s.textContent).join("\n");
-  const rule = css.match(/html\.pip-mode\s+#emptyState\s*\{[\s\S]*?\}/);
+  const rule = css.match(/html\.pip-mode\s+#timelineMinimap\s*\{[\s\S]*?\}/);
   assert(rule, "an html.pip-mode rule block exists");
   assert(/display\s*:\s*none\s*!important/.test(rule[0]), "...with the display:none !important tripwire");
   // Each of these ids must stay a chrome element the wrapper's PiP hides —
@@ -48,9 +48,15 @@ await withApp(async (w, d, T) => {
   // descendant of #sidebar, already covered by that entry.
   for (const id of ["#toolbar", "#sidebar", "#extractToolbar", "#tableToolbar",
     "#plotToolbar", "#plotControls", "#contextToolbar", "#filteredToolbar", "#linkToolbar",
-    "#detailPanel", "#detailResizer", "#timelineMinimap", "#emptyState"]) {
+    "#detailPanel", "#detailResizer", "#timelineMinimap"]) {
     assert(css.includes("html.pip-mode " + id), "html.pip-mode hides " + id);
   }
+  // With no file open, #emptyState is the mini window's whole content: hiding
+  // it too left nothing but the background color.
+  w.philoggSetPip(true);
+  assert(w.getComputedStyle(d.getElementById("emptyState")).display !== "none",
+    "the mini window without a file shows the empty state instead of a blank page");
+  w.philoggSetPip(false);
   assert(!css.includes("html.pip-mode #treeActionBar"),
     "#treeActionBar is retired (FEATURE_BACKLOG.md #77) — no stray rule targeting it should remain");
 

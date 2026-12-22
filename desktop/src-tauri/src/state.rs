@@ -53,7 +53,7 @@ pub struct AppState {
     /// own `set_size`).
     pub pip_active: AtomicBool,
     /// Last known windowed geometry of the FULL window, `(x, y, width,
-    /// height)` in logical pixels. Captured by `enter_pip` after leaving
+    /// height)` in physical pixels. Captured by `enter_pip` after leaving
     /// maximize, so it is the real windowed bounds — never the maximize or
     /// mini size — and restored by `exit_pip`.
     pub full_prev: Mutex<Option<(f64, f64, f64, f64)>>,
@@ -61,7 +61,8 @@ pub struct AppState {
     /// restored by re-maximizing on exit, with `full_prev` holding the
     /// unmaximized bounds for a later restore.
     pub full_was_maximized: AtomicBool,
-    /// Last known geometry of the mini window, `(x, y, width, height)`,
+    /// Last known geometry of the mini window, `(x, y, width, height)` in
+    /// physical pixels,
     /// captured on exit and remembered into the next enter, so it returns to
     /// where and how big it last was. Defaults to `PIP_W × PIP_H` at the
     /// current position if never captured.
@@ -95,6 +96,8 @@ pub struct AppState {
     /// (`commands::mcp_tool_result` completes them).
     pub mcp_pending: Mutex<HashMap<String, Sender<(String, bool)>>>,
     pub mcp_next_id: AtomicU64,
+    /// Recovery of a dead webview (`health.rs`).
+    pub health: crate::health::Health,
 }
 
 /// The running MCP server plus the config it was started with, so
@@ -134,6 +137,7 @@ impl AppState {
             mcp: Mutex::new(McpState::default()),
             mcp_pending: Mutex::new(HashMap::new()),
             mcp_next_id: AtomicU64::new(1),
+            health: Default::default(),
         }
     }
 

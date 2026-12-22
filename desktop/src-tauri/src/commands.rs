@@ -564,6 +564,12 @@ pub fn window_close(window: Window) {
 /// "first paint" event of its own, so the page reports it (see `inject.js`).
 #[tauri::command]
 pub fn app_ready(app: AppHandle) {
+    let state = app.state::<AppState>();
+    state.health.page_ready();
+    // A page reloaded inside the mini window starts out as the full one.
+    if state.pip_active.load(Ordering::Relaxed) {
+        windows::set_page_pip(&app, true);
+    }
     windows::flush_pending_local(&app);
 }
 

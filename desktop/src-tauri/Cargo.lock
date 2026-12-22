@@ -2583,7 +2583,7 @@ dependencies = [
 
 [[package]]
 name = "philogg-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "philogg-llm",
  "philogg-logparse",
@@ -2596,6 +2596,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "urlencoding",
+ "webkit2gtk",
  "webview2-com",
  "windows",
 ]

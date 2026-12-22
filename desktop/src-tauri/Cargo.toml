@@ -42,6 +42,11 @@ philogg-mcp = { path = "mcp" }
 webview2-com = "0.38"
 windows = { version = "0.61", features = ["Win32_Foundation"] }
 
+# Linux-only: the "web process died" signal (see health.rs); the version wry
+# itself uses.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "2.0", features = ["v2_38"] }
+
 # Release builds of a desktop app care about size far more than about compile
 # time — this is roughly the profile the Tauri template ships, kept explicit
 # so the installer stays as small as a webview-based build can be.

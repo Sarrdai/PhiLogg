@@ -17,6 +17,7 @@
 - [Settings: mirrored into a human-editable settings.json](#settings-mirrored-into-a-human-editable-settingsjson)
 - [Provided log formats: folders baked into the init script](#provided-log-formats-folders-baked-into-the-init-script)
 - [Main window, tray, close-to-tray, single instance](#main-window-tray-close-to-tray-single-instance)
+- [Recovering an empty window](#recovering-an-empty-window)
 - [Picture-in-picture (PiP)](#picture-in-picture-pip)
 - [Release](#release)
 - [Capabilities](#capabilities)
@@ -54,6 +55,7 @@ that produced it — the Tauri bundler *requires* an icon set), and `src/`:
 | `protocol.rs` | the `philogg://` scheme (app page, local files) |
 | `windows.rs` | main window creation, close-to-tray, PiP, file routing |
 | `tray.rs` | tray icon + menu |
+| `health.rs` | notices a dead webview and brings the page back |
 | `settings.rs` | `settings.json` read/write and its directory |
 | `commands.rs` | everything the injected script may call |
 | `inject.rs` + `inject.js` | the injected script itself |
@@ -1220,7 +1222,8 @@ does not ship a default `formats/` folder. Tests: `cargo test` (`formats::tests`
   synchronous. An `is_quitting` flag distinguishes a real quit (tray's Quit, Cmd+Q, OS
   shutdown) from the hide-to-tray path, so the interception doesn't loop. Reopening a
   file or clicking the tray icon while parked in the tray shows the hidden window again
-  rather than feeling like a fresh launch. Because `quitOnLastFileClose`'s path is itself
+  rather than feeling like a fresh launch. Closing the mini window (PiP) this way ends PiP
+  first, so the tray brings back the full window. Because `quitOnLastFileClose`'s path is itself
   just a `window.close()` (routed through Rust, above), "closing the last open file"
   respects this setting for free.
 - **Single instance**: `tauri-plugin-single-instance`, whose callback registers the new
@@ -1230,6 +1233,37 @@ does not ship a default `formats/` folder. Tests: `cargo test` (`formats::tests`
   refactored out and exposed on `window` for exactly this.) Windows/Linux receive the
   path as argv; macOS delivers it through `RunEvent::Opened` instead, including on a cold
   launch.
+
+## Recovering an empty window
+
+The webview's processes are separate from the wrapper's. If one dies (out of memory, a
+graphics driver or runtime problem), the tray icon and the native window live on and the
+window shows nothing but its background colour. wry reports that only on macOS, so
+`health.rs` installs the hooks itself (`watch`, for the main and the chat window):
+
+| What happens | Noticed by | Recovery |
+|---|---|---|
+| The page's own process dies | WebView2 `ProcessFailed` (`RENDER_PROCESS_EXITED`), WebKitGTK `web-process-terminated`, macOS `on_web_content_process_terminate` (`main.rs`) | `Reload` |
+| WebView2's browser process dies, taking the whole webview along | `ProcessFailed` (`BROWSER_PROCESS_EXITED`), or `redraw`'s call failing | `Rebuild`: destroy the main window, create a new one with the same bounds |
+| WebView2 draws nothing after a long time hidden (Tauri's `hide()` never tells the webview) | not detectable, so done on every opening of an unfocused window | `redraw`: `SetIsVisible(false)`, then `true` |
+| The page is alive but has no `#toolbar` (a failed load) | `on_shown` asks the page | `Reload` |
+| The window doesn't exist (creating it failed) | `focus_main` | created again |
+
+- The session cache restores the open files after either recovery.
+- **Limit:** three automatic recoveries per ten minutes, so a file too big for memory can't
+  crash and reload forever. After that, and for a `Rebuild` while parked in the tray (a new
+  window would pop up), the recovery waits until the person opens the window.
+- **No answer to `on_shown`'s question** means a busy page; it is left alone.
+- **`Rebuild` runs on its own thread** (creating a window inside an event handler deadlocks
+  on Windows, wry#583), and `main.rs` prevents the exit Tauri requests while no window
+  exists (`is_rebuilding`).
+- **`app_ready`** puts a page reloaded inside the mini window back into PiP.
+- **Log:** every incident adds a line (epoch seconds, version, process kind, reason, exit
+  code) to `webview-failures.log` next to `settings.json` (tray → Open Config Folder). Ask
+  for it when someone reports an empty window.
+- **Test:** `tools/desktop-recovery-test.sh` kills the web process of the real app under
+  Xvfb, with the window open and in the tray. The Windows-only parts (`ProcessFailed`,
+  `redraw`) need a Windows machine: end the "WebView2" processes of PhiLogg in Task Manager.
 
 ## Picture-in-picture (PiP)
 
@@ -1257,10 +1291,10 @@ render pipeline, same real nodes — and only changes its appearance.
 - **Page-side appearance**: `philoggSetPip(active)` sets `state.pipActive` and toggles
   `html.pip-mode`, whose single CSS rule block hides every piece of chrome
   (`#toolbar`, `#sidebar`, `#viewBar`, the four view toolbars, `#plotControls`,
-  `#treeActionBar`, `#detailPanel`, `#detailResizer`, `#timelineMinimap`, `#emptyState`)
+  `#treeActionBar`, `#detailPanel`, `#detailResizer`, `#timelineMinimap`)
   and leaves the active content view — the real `renderTable`/`renderExtractTable`/
   `renderPlotChart`/`renderHighlightView` output, virtualization, `state.tailFollow`, the
-  stats panel — running unchanged. Content-only annotation stays visible (the floating
+  stats panel, and `#emptyState` while no file is open — running unchanged. Content-only annotation stays visible (the floating
   `.tail-jump-btn`, the `.fh-panel-badge`).
 - **The mini window's chrome** is a slim strip `inject.js` injects (`#tauri-pip`, shown
   only under `html.pip-mode`, styled from the page's own theme vars) that doubles as the
