@@ -130,3 +130,13 @@ await withApp(async (w, d, T) => {
   }
   w.applyFontScale(100);
 });
+
+await withApp(async (w, d, T) => {
+  section("ui-scale-drags f. viewport units in the CSS follow the UI scale");
+  const css = [...d.querySelectorAll("style")].map(s => s.textContent).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+  const bare = css.match(/\b\d+v[hw]\b(?! \/ var\(--ui-zoom, 1\))/g);
+  assert(!bare, "every vh/vw is divided by --ui-zoom, found " + bare);
+  w.applyFontScale(150);
+  assert(d.documentElement.style.getPropertyValue("--ui-zoom") === "1.5", "--ui-zoom is the scale factor");
+  w.applyFontScale(100);
+});

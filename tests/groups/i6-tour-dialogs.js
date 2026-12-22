@@ -72,6 +72,6 @@ await withApp(async (w, d, T) => {
   assert(field.querySelector(".link-hop-ord").textContent === "nd", "the suffix follows the number inside the same field");
   const css = [...d.querySelectorAll("style")].map(x => x.textContent).join("\n");
   assert(/\.link-sentence \.link-hop-field\{[^}]*border:\s*1px solid/.test(css) && /\.link-sentence \.link-hop-ord\{margin:0;\}/.test(css), "CSS: the field carries the frame, the suffix has no margin");
-  assert(/#linkDialog\{align-items:\s*flex-start;[^}]*padding-top:\s*max\(16px,\s*10vh\)/.test(css), "CSS: the link dialog hangs from a fixed top (no vertical centring)");
+  assert(/#linkDialog\{align-items:\s*flex-start;[^}]*padding-top:\s*max\(16px,\s*calc\(10vh \/ var\(--ui-zoom, 1\)\)\)/.test(css), "CSS: the link dialog hangs from a fixed top (no vertical centring)");
   assert(/body\.layout-phone #linkDialog\{padding-top:0;\}/.test(css), "CSS: phone stays full height");
 });
