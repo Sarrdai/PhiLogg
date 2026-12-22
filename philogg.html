@@ -4495,7 +4495,6 @@
   /* Optional features (Settings > Features): everything of a switched-off
      feature carries data-feature and gets .hidden (updateSettingsFeatures). */
   #settingsDialog [data-feature].hidden, #settingsDialog .settings-feature-open.hidden{display:none;}
-  body:not(.layout-phone) #settingsDialog .settings-feature-open + .pill-toggle{margin-left:0;}
   /* LLM assistant (desktop build only, window.philogg.llmChat — see
      initLlmAssistantUi): toolbar button with an activity dot while a round
      runs, and the Settings → Assistant section. */
@@ -4708,6 +4707,7 @@
   .pill-toggle:focus-visible{outline:2px solid var(--accent-strong); outline-offset:2px;}
   /* Settings: right-aligned in the control column (after the base rule above). */
   #settingsDialog .settings-row-control .pill-toggle{margin-left:auto;}
+  #settingsDialog .settings-row-control .settings-feature-open + .pill-toggle{margin-left:0;}
   .settings-inline-panel{
     margin-top:10px; padding:16px 16px 14px; border-radius:10px;
     background:var(--accent-soft); border:1px solid var(--accent);
@@ -8560,7 +8560,7 @@
                 </select>
               </div>
             </div>
-            <div class="settings-row" data-keywords="lines per step, time per step">
+            <div class="settings-row" data-keywords="lines per step time per step">
               <div class="settings-row-text">
                 <div class="settings-row-label">Step unit</div>
                 <div class="settings-row-hint">Unit of one “Show more” step and the auto-expand.</div>
@@ -9025,7 +9025,7 @@
           <div class="settings-subsection-title"><span>Folders<span class="settings-group-count" id="settingsFolderCount"></span></span><button type="button" id="btnSettingsAddFolder" class="btn-mini-dashed">+ Watch folder</button></div>
           <div id="settingsFolderList"></div>
           <div class="settings-card" id="settingsFolderEmptyCard">
-            <div class="filter-library-empty" id="settingsFolderEmpty" data-keywords="auto-open, auto-close, newest, start filters, filename pattern, subfolders"></div>
+            <div class="filter-library-empty" id="settingsFolderEmpty" data-keywords="auto-open auto-close newest start filters filename pattern subfolders"></div>
           </div>
           <!-- The one editor, moved into the expanded folder's card (see syncSettingsFolders). -->
           <div id="fwEditorHome" class="hidden">
@@ -9059,7 +9059,7 @@
           <div class="shortcut-conflict-note hidden" id="shortcutConflictNote"></div>
         </section>
 
-        <section class="settings-section" id="settingsSectionLicense" data-keywords="license, copyright, terms, third-party, version, build, about">
+        <section class="settings-section" id="settingsSectionLicense" data-keywords="license copyright terms third-party version build about">
           <div class="settings-section-title">License</div>
           <div id="licenseContent">
             <p class="license-holder">Copyright © Philipp Klein<br>philogg@kleinphilipp.de</p>
@@ -43603,7 +43603,7 @@ function createSettingsFolderCard(folderId) {
   const card = document.createElement("div");
   card.className = "settings-card settings-folder-item";
   card.dataset.folderId = folderId;
-  card.dataset.keywords = "auto-open, auto-close, newest, start filters, filename pattern, subfolders";
+  card.dataset.keywords = "auto-open auto-close newest start filters filename pattern subfolders";
   card.innerHTML = '<div class="settings-folder-head"><button type="button" class="settings-folder-toggle" aria-expanded="false">' +
     '<svg class="icon settings-folder-chev" aria-hidden="true"><use href="#i-chev"/></svg><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>' +
     '<span class="settings-folder-name"></span><span class="settings-folder-status"></span></button>' +

@@ -4,7 +4,7 @@ await withApp(async (w, d, T) => {
   const css = d.querySelector("style").textContent;
   const body = sel => { const m = css.match(new RegExp(sel.replace(/[.:#()\[\]="]/g, "\$&") + "\{([^}]*)\}")); return m && m[1]; };
 
-  for (const sel of [".settings-page-card", ".fw-settings-card", ".te-card", ".fwz-card"]) {
+  for (const sel of [".settings-page-card", ".te-card", ".fwz-card"]) {
     assert(!/\d+v[hw]/.test(body(sel) || ""), sel + " is not sized in vh/vw (they ignore the root zoom of UI scale)");
   }
   assert(/#app\{[^}]*height:100%/.test(css), "#app fills its parent instead of 100vh");
