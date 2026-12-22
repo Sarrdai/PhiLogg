@@ -2,4 +2,5 @@
   - Dragging a filter: the insertion line and chip sit at the pointer at every UI scale and at the right level for files in ZIP/folder subfolders; long trees no longer stutter.
   - Settings: a feature's "Settings" button works during a search, "Activate" jumps to the revealed settings, short search results mark the right nav item, the theme editor switch is disabled on phone.
   - A filter with "Alert on new matches" no longer shows its 0 as a warning.
-  - **Tests**: GROUP tree-drag-levels, settings-search, settings-features, settings-scroll-spy. Docs: docs/ui-and-views.md.
+  - Context menus and the menus under toolbar buttons open at the pointer/button at every UI scale.
+  - **Tests**: GROUP popup-ui-scale, tree-drag-levels, settings-search, settings-features, settings-scroll-spy. Docs: docs/ui-and-views.md.

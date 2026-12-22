@@ -11057,6 +11057,22 @@ function applyFontScale(scale) {
   if (valueEl) valueEl.textContent = fontScale + "%";
 }
 
+// The UI scale is a zoom on the root element: pointer coordinates, window.innerWidth/Height and
+// getBoundingClientRect are visual px, while style lengths and offsetWidth/Height are layout px,
+// this factor smaller. Anything placed from the first kind is converted with these helpers.
+function uiZoom() { return fontScale / 100; }
+function layoutRect(node) {
+  const r = node.getBoundingClientRect(), z = uiZoom();
+  return { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z };
+}
+function layoutViewport() { return { w: window.innerWidth / uiZoom(), h: window.innerHeight / uiZoom() }; }
+// Puts an open popup at a pointer position (visual px), 8px inside the window; guessW/guessH
+// stand in for a size that can't be measured.
+function placePopupAt(popup, x, y, guessW, guessH) {
+  const r = layoutRect(popup), v = layoutViewport(), z = uiZoom();
+  popup.style.left = Math.max(8, Math.min(x / z, v.w - (r.width || guessW) - 8)) + "px";
+  popup.style.top = Math.max(8, Math.min(y / z, v.h - (r.height || guessH) - 8)) + "px";
+}
 function applyLogTextScale(scale) {
   logTextScale = Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, scale));
   document.documentElement.style.setProperty("--log-text-scale", String(logTextScale / 100));
@@ -21692,9 +21708,7 @@ function openFacetValueMenu(col, value, x, y) {
   facetValueMenuTarget = { col, value };
   el("#facetValueMenuValue").textContent = value || "(empty)";
   facetValueMenu.classList.remove("hidden");
-  const r = facetValueMenu.getBoundingClientRect();
-  facetValueMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - (r.width || 280) - 8)) + "px";
-  facetValueMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - (r.height || 160) - 8)) + "px";
+  placePopupAt(facetValueMenu, x, y, 280, 160);
 }
 facetValueMenu.addEventListener("click", ev => {
   ev.stopPropagation();
@@ -21806,9 +21820,7 @@ function openPatternMenu(group, x, y) {
   patternMenuTarget = group;
   el("#patternMenuText").textContent = patternDisplayText(group.key);
   patternMenu.classList.remove("hidden");
-  const r = patternMenu.getBoundingClientRect();
-  patternMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - (r.width || 280) - 8)) + "px";
-  patternMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - (r.height || 160) - 8)) + "px";
+  placePopupAt(patternMenu, x, y, 280, 160);
   fitPopupToViewport(patternMenu);
 }
 patternMenu.addEventListener("click", ev => {
@@ -24186,7 +24198,7 @@ function treeDropPlan(drag, target, clientX, clientY) {
   // Below its own parent an only child can also stay what it is, one level deeper.
   const minDepth = rows[b] ? Math.max(1, rows[b].d) : 1;
   const maxDepth = Math.max(minDepth, rows[a].d + (rows[a].id === node.parentId ? 1 : 0));
-  const depth = Math.min(maxDepth, Math.max(minDepth, drag.depth + Math.round((clientX - drag.x) / (TREE_INDENT_STEP * treeDragZoom()))));
+  const depth = Math.min(maxDepth, Math.max(minDepth, drag.depth + Math.round((clientX - drag.x) / (TREE_INDENT_STEP * uiZoom()))));
   let prevId = rows[a].id, d = rows[a].d;
   while (d > depth) { prevId = state.nodes[prevId].parentId; d--; }
   const parentId = d === depth ? state.nodes[prevId].parentId : prevId;
@@ -24221,9 +24233,6 @@ function clearTreeDragClasses() {
   document.body.classList.remove("tree-dragging", "tree-drag-refused");
   treeDragLine.classList.add("hidden");
 }
-// Pointer coordinates and getBoundingClientRect are visual px; style lengths and
-// TREE_INDENT_STEP are layout px, which the UI scale (root zoom) multiplies by this.
-function treeDragZoom() { return fontScale / 100; }
 // The level a row is drawn at: a file in a ZIP's or folder's subfolder starts deeper than 0.
 function treeRowLevel(row) { return Math.round((parseFloat(row.style.paddingLeft) - 8) / TREE_INDENT_STEP) || 0; }
 // Recomputes the plan for the last pointer position and draws it: insertion line, target and
@@ -24251,7 +24260,7 @@ function updateTreeDrag() {
   setTreeDragClasses(want);
   document.body.classList.add("tree-dragging");
   document.body.classList.toggle("tree-drag-refused", !!block);
-  const z = treeDragZoom();
+  const z = uiZoom();
   if (!plan || !plan.lineAfter) treeDragLine.className = "hidden";
   else {
     const after = (treeRowOf(plan.lineAfter) || plan.rowEl).getBoundingClientRect();
@@ -24322,8 +24331,8 @@ function endTreeDrag(refused) {
   if (!home) { treeDragChip.className = "hidden"; return; }
   const box = home.getBoundingClientRect();
   treeDragChip.classList.add("returning");
-  treeDragChip.style.left = (box.left / treeDragZoom() + 24) + "px";
-  treeDragChip.style.top = (box.top / treeDragZoom()) + "px";
+  treeDragChip.style.left = (box.left / uiZoom() + 24) + "px";
+  treeDragChip.style.top = (box.top / uiZoom()) + "px";
   const row = drag.plan.rowEl;
   row.classList.add("drag-refused");
   setTimeout(() => {
@@ -26393,11 +26402,11 @@ function showPlotRoleMenu(anchor, title, items) {
     });
     menu.appendChild(row);
   });
-  const a = anchor.getBoundingClientRect();
+  const a = layoutRect(anchor), v = layoutViewport();
   menu.classList.remove("hidden");
-  menu.style.left = Math.max(8, Math.min(a.left, window.innerWidth - menu.offsetWidth - 8)) + "px";
+  menu.style.left = Math.max(8, Math.min(a.left, v.w - menu.offsetWidth - 8)) + "px";
   let top = a.bottom + 4;
-  if (top + menu.offsetHeight > window.innerHeight - 8) top = Math.max(8, a.top - menu.offsetHeight - 4);
+  if (top + menu.offsetHeight > v.h - 8) top = Math.max(8, a.top - menu.offsetHeight - 4);
   menu.style.top = top + "px";
 }
 function openPlotRoleMenu(ci, anchor) {
@@ -30407,7 +30416,7 @@ function openExtractContextMenu(ev) {
   showArrayViewItems(col && col.arrayBase != null ? col.arrayBase : null);
   el("#ctxExportCsv").classList.remove("hidden");
   syncCtxGroups(extractContextMenu);
-  extractContextMenu.style.left = Math.min(ev.clientX, window.innerWidth - 260) + "px";
+  extractContextMenu.style.left = ctxMenuLeft(ev.clientX);
   extractContextMenu.classList.remove("hidden");
   extractContextMenu.style.top = ctxMenuTop(extractContextMenu, ev.clientY, 60);
 }
@@ -30431,7 +30440,7 @@ function openArrayViewMenu(base, x, y) {
   el("#ctxExportCsv").classList.add("hidden");
   showArrayViewItems(base);
   syncCtxGroups(extractContextMenu);
-  extractContextMenu.style.left = Math.min(x, window.innerWidth - 260) + "px";
+  extractContextMenu.style.left = ctxMenuLeft(x);
   extractContextMenu.classList.remove("hidden");
   extractContextMenu.style.top = ctxMenuTop(extractContextMenu, y, 120);
 }
@@ -35432,10 +35441,7 @@ function openBurstPopover(b, flagEl) {
   burstPopover.classList.remove("hidden");
   // Under the flag, clamped into the window (phone: fitPopupToViewport keeps it on screen).
   const fr = flagEl ? flagEl.getBoundingClientRect() : { left: 8, bottom: 8 };
-  const r = burstPopover.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight;
-  burstPopover.style.left = Math.max(8, Math.min(fr.left, vw - (r.width || 380) - 8)) + "px";
-  burstPopover.style.top = Math.max(8, Math.min(fr.bottom + 4, vh - (r.height || 200) - 8)) + "px";
+  placePopupAt(burstPopover, fr.left, fr.bottom + 4, 380, 200);
   fitPopupToViewport(burstPopover);
 }
 minimapBurstsEl.addEventListener("click", ev => {
@@ -38813,9 +38819,9 @@ function renderColumnsPanel() {
 // always the same fixed copy, since both can be on screen at once (Stacked).
 function openColumnsPanel(anchorBtn) {
   renderColumnsPanel();
-  const rect = anchorBtn.getBoundingClientRect();
+  const rect = layoutRect(anchorBtn);
   columnsPanel.style.top = (rect.bottom + 6) + "px";
-  columnsPanel.style.left = Math.min(rect.left, window.innerWidth - 210) + "px";
+  columnsPanel.style.left = Math.min(rect.left, layoutViewport().w - 210) + "px";
   columnsPanel.classList.remove("hidden");
 }
 btnColumns.forEach(b => b.addEventListener("click", ev => {
@@ -38829,9 +38835,9 @@ btnRepeatMenu.forEach(b => b.addEventListener("click", ev => {
   if (!repeatMenu.classList.contains("hidden")) { closeRepeatMenu(); return; }
   closeClickDismissedPopups(ev); // the other click-dismissed popups close, like a click elsewhere
   updateRepeatButton();
-  const rect = b.getBoundingClientRect();
+  const rect = layoutRect(b);
   repeatMenu.style.top = (rect.bottom + 6) + "px";
-  repeatMenu.style.left = Math.max(4, Math.min(rect.left - 20, window.innerWidth - 270)) + "px";
+  repeatMenu.style.left = Math.max(4, Math.min(rect.left - 20, layoutViewport().w - 270)) + "px";
   repeatMenu.classList.remove("hidden");
 }));
 repeatMenu.addEventListener("click", ev => {
@@ -39176,9 +39182,9 @@ const openMenu = el("#openMenu");
 function closeOpenMenu() { openMenu.classList.add("hidden"); }
 function toggleOpenMenu() {
   if (!openMenu.classList.contains("hidden")) { closeOpenMenu(); return; }
-  const rect = btnOpen.getBoundingClientRect();
+  const rect = layoutRect(btnOpen);
   openMenu.style.top = (rect.bottom + 6) + "px";
-  openMenu.style.left = Math.min(rect.left, window.innerWidth - 300) + "px";
+  openMenu.style.left = Math.min(rect.left, layoutViewport().w - 300) + "px";
   openMenu.classList.remove("hidden");
   renderOpenMenuRecent();
   refreshRecentFilterCounts();
@@ -40660,9 +40666,9 @@ btnSave.addEventListener("click", () => {
   const hasFilter = activeFilterNodeId() !== null;
   el("#saveMenuFilter").classList.toggle("disabled", !hasFilter);
   el("#saveMenuHint").classList.toggle("hidden", hasFilter);
-  const rect = btnSave.getBoundingClientRect();
+  const rect = layoutRect(btnSave);
   saveMenu.style.top = (rect.bottom + 6) + "px";
-  saveMenu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 200)) + "px";
+  saveMenu.style.left = Math.max(8, Math.min(rect.left, layoutViewport().w - 200)) + "px";
   saveMenu.classList.remove("hidden");
 });
 saveMenu.addEventListener("click", ev => {
@@ -41687,9 +41693,7 @@ function openTextCopyMenu(text, x, y) {
   closeContextMenu(); closeTreeContextMenu(); closeExtractContextMenu(); closeFacetValueMenu(); closePatternMenu();
   textCopyMenuText = text;
   textCopyMenu.classList.remove("hidden");
-  const r = textCopyMenu.getBoundingClientRect();
-  textCopyMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - (r.width || 140) - 8)) + "px";
-  textCopyMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - (r.height || 40) - 8)) + "px";
+  placePopupAt(textCopyMenu, x, y, 140, 40);
 }
 textCopyMenu.addEventListener("click", ev => {
   ev.stopPropagation();
@@ -43185,7 +43189,7 @@ function openFolderFileContextMenu(ev, folder, rec) {
   const html = '<div class="ctx-meta">' + escapeHtml(rec.name) + '</div><div class="ctx-sep"></div>' +
     ctxGroupsHtml([{ head: "File", items: ['<div class="ctx-item" data-action="loadFolderFile">' + ICON_LOAD + ' Load file</div>'] }]);
   treeContextMenu.innerHTML = html;
-  treeContextMenu.style.left = Math.min(ev.clientX, window.innerWidth - 260) + "px";
+  treeContextMenu.style.left = ctxMenuLeft(ev.clientX);
   treeContextMenu.classList.remove("hidden");
   treeContextMenu.style.top = ctxMenuTop(treeContextMenu, ev.clientY, 250);
   fitPopupToViewport(treeContextMenu);
@@ -45800,10 +45804,10 @@ let ctxFilterColumn = { key: "message", label: "Message" }; // matches the fallb
 // only clamps with fixed guesses (260/170/250px), too crude for 40px rows.
 function fitPopupToViewport(menu) {
   if (currentLayoutTier !== "phone") return;
-  const m = 8, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  const m = 8, vw = document.documentElement.clientWidth / uiZoom(), vh = layoutViewport().h;
   menu.style.maxHeight = (vh - 2 * m) + "px";
   menu.style.overflowY = "auto";
-  const r = menu.getBoundingClientRect();
+  const r = layoutRect(menu);
   if (!r.width) return;
   menu.style.left = Math.max(m, Math.min(r.left, vw - r.width - m)) + "px";
   menu.style.top = Math.max(m, Math.min(r.top, vh - r.height - m)) + "px";
@@ -45837,9 +45841,11 @@ function syncCtxGroups(menu) {
 // grouped menus are tall); `guess` is the old fixed reserve, used where there
 // is no layout to measure.
 function ctxMenuTop(menu, y, guess) {
-  const h = menu.getBoundingClientRect().height;
-  return h ? Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px" : Math.min(y, window.innerHeight - guess) + "px";
+  const h = layoutRect(menu).height, vh = layoutViewport().h;
+  y /= uiZoom();
+  return h ? Math.max(8, Math.min(y, vh - h - 8)) + "px" : Math.min(y, vh - guess) + "px";
 }
+function ctxMenuLeft(x) { return Math.min(x / uiZoom(), layoutViewport().w - 260) + "px"; }
 // HTML of a dynamically built menu body: groups = [{ head?: "Heading", items: [html, ...] }];
 // empty groups are skipped, the rest are joined by a .ctx-sep.
 function ctxGroupsHtml(groups) {
@@ -45901,7 +45907,7 @@ function openContextMenu(ev, entry) {
   ctxOpenInRider.style.display = ctxRiderTarget && !ctxRiderTarget.error ? "" : "none";
   renderCtxNameItems(entry);
   syncCtxGroups(contextMenu);
-  contextMenu.style.left = Math.min(ev.clientX, window.innerWidth - 260) + "px";
+  contextMenu.style.left = ctxMenuLeft(ev.clientX);
   contextMenu.classList.remove("hidden");
   contextMenu.style.top = ctxMenuTop(contextMenu, ev.clientY, 170);
   fitPopupToViewport(contextMenu);
@@ -46811,8 +46817,8 @@ function openAddToSelectionMenu(anchorEl) {
   html += '<div class="ctx-item" data-selection-action="create">Create new selection filter</div>';
   addToSelectionMenu.innerHTML = html;
   addToSelectionMenu.classList.remove("hidden");
-  const pos = placeSubmenuBesideAnchor(anchorEl.getBoundingClientRect(),
-    addToSelectionMenu.offsetWidth || 260, addToSelectionMenu.offsetHeight || 200, window.innerWidth, window.innerHeight);
+  const pos = placeSubmenuBesideAnchor(layoutRect(anchorEl),
+    addToSelectionMenu.offsetWidth || 260, addToSelectionMenu.offsetHeight || 200, layoutViewport().w, layoutViewport().h);
   addToSelectionMenu.style.left = pos.left + "px";
   addToSelectionMenu.style.top = pos.top + "px";
   fitPopupToViewport(addToSelectionMenu);
@@ -47664,9 +47670,9 @@ function openColorPicker(nodeId, anchorEl, onPick, opts) {
   colorPickerOnPick = onPick || null;
   colorPickerPopup.classList.toggle("cp-plain", !!(opts && opts.plain));
   renderColorPresets(); // picks up a theme switch that happened since the popup was last opened
-  const rect = anchorEl.getBoundingClientRect();
-  colorPickerPopup.style.left = Math.min(rect.left, window.innerWidth - 196) + "px";
-  colorPickerPopup.style.top = Math.min(rect.bottom + 6, window.innerHeight - 300) + "px";
+  const rect = layoutRect(anchorEl);
+  colorPickerPopup.style.left = Math.min(rect.left, layoutViewport().w - 196) + "px";
+  colorPickerPopup.style.top = Math.min(rect.bottom + 6, layoutViewport().h - 300) + "px";
   colorPickerPopup.classList.remove("hidden");
 }
 function closeColorPicker() { colorPickerPopup.classList.add("hidden"); colorPickerPopup.classList.remove("cp-plain"); colorPickerTargetId = null; colorPickerOnPick = null; }
@@ -47777,8 +47783,8 @@ function openTreeCtxInfoMenu(anchorEl, nodeId) {
     treeCtxInfoRows(node).map(r => '<div class="ctx-info-row"><span class="ctx-info-k">' + escapeHtml(r[0]) +
       '</span><span class="ctx-info-v">' + escapeHtml(r[1]) + "</span></div>").join("");
   treeCtxInfoMenu.classList.remove("hidden");
-  const pos = placeSubmenuBesideAnchor(anchorEl.getBoundingClientRect(),
-    treeCtxInfoMenu.offsetWidth || 260, treeCtxInfoMenu.offsetHeight || 120, window.innerWidth, window.innerHeight);
+  const pos = placeSubmenuBesideAnchor(layoutRect(anchorEl),
+    treeCtxInfoMenu.offsetWidth || 260, treeCtxInfoMenu.offsetHeight || 120, layoutViewport().w, layoutViewport().h);
   treeCtxInfoMenu.style.left = pos.left + "px";
   treeCtxInfoMenu.style.top = pos.top + "px";
   fitPopupToViewport(treeCtxInfoMenu);
@@ -47850,9 +47856,9 @@ function openFpPathMenu(anchorEl, path) {
     '<div class="ctx-item" data-fp-action="open">Open file</div>' +
     '<div class="ctx-item" data-fp-action="reveal">Open containing folder</div>';
   fpPathMenu.dataset.fp = path;
-  const r = anchorEl.getBoundingClientRect();
-  fpPathMenu.style.left = Math.min(r.left, window.innerWidth - 280) + "px";
-  fpPathMenu.style.top = Math.min(r.bottom + 2, window.innerHeight - 100) + "px";
+  const r = layoutRect(anchorEl);
+  fpPathMenu.style.left = Math.min(r.left, layoutViewport().w - 280) + "px";
+  fpPathMenu.style.top = Math.min(r.bottom + 2, layoutViewport().h - 100) + "px";
   fpPathMenu.classList.remove("hidden");
 }
 
@@ -48371,7 +48377,7 @@ function openTreeContextMenu(ev, clickedId) {
   html = '<div class="ctx-target-head" title="' + escapeHtml(targetName) + '">Menu for <b>' + escapeHtml(targetName) + "</b></div>" + html;
   treeContextMenu.innerHTML = html;
   setTreeCtxTarget(clickedId);
-  treeContextMenu.style.left = Math.min(ev.clientX, window.innerWidth - 260) + "px";
+  treeContextMenu.style.left = ctxMenuLeft(ev.clientX);
   treeContextMenu.classList.remove("hidden");
   treeContextMenu.style.top = ctxMenuTop(treeContextMenu, ev.clientY, 250);
   fitPopupToViewport(treeContextMenu);
@@ -49165,7 +49171,7 @@ function openLinkSideMenu(sideIndex, anchor) {
   linkSideMenu.innerHTML = html;
   linkSideMenu.dataset.side = String(sideIndex);
   linkSideMenu.classList.remove("hidden");
-  const cr = linkDialogCard.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+  const cr = layoutRect(linkDialogCard), ar = layoutRect(anchor);
   const left = Math.max(8, Math.min(ar.right - cr.left - linkSideMenu.offsetWidth, cr.width - linkSideMenu.offsetWidth - 8));
   linkSideMenu.style.left = left + "px";
   linkSideMenu.style.top = (ar.bottom - cr.top + linkDialogCard.scrollTop + 4) + "px";
@@ -49460,7 +49466,7 @@ function openAndOrSideMenu(rowIndex, anchor) {
   andOrSideMenu.innerHTML = html;
   andOrSideMenu.dataset.row = String(rowIndex);
   andOrSideMenu.classList.remove("hidden");
-  const cr = andOrDialogCard.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+  const cr = layoutRect(andOrDialogCard), ar = layoutRect(anchor);
   const left = Math.max(8, Math.min(ar.right - cr.left - andOrSideMenu.offsetWidth, cr.width - andOrSideMenu.offsetWidth - 8));
   andOrSideMenu.style.left = left + "px";
   andOrSideMenu.style.top = (ar.bottom - cr.top + andOrDialogCard.scrollTop + 4) + "px";
@@ -52268,10 +52274,10 @@ function openLibraryMenu() {
   closeOpenMenu(); closeSaveMenu(); closeHelpMenu(); closeContextMenu(); closeTreeContextMenu(); closeExtractContextMenu(); closeFilterPopup(); closeColumnsPanel();
   libraryMenuSearch.value = "";
   libraryMenuKb = 0;
-  const rect = btnLibrary.getBoundingClientRect();
+  const rect = layoutRect(btnLibrary);
   // Phone: #btnLibrary is hidden there (no rect to anchor to), so sit at the top with 8px margins.
   libraryMenu.style.top = (currentLayoutTier === "phone" ? 60 : rect.bottom + 6) + "px";
-  libraryMenu.style.left = (currentLayoutTier === "phone" ? 8 : Math.max(8, Math.min(rect.left, window.innerWidth - 328))) + "px";
+  libraryMenu.style.left = (currentLayoutTier === "phone" ? 8 : Math.max(8, Math.min(rect.left, layoutViewport().w - 328))) + "px";
   libraryMenu.classList.remove("hidden");
   btnLibrary.setAttribute("aria-expanded", "true");
   renderLibraryMenu();
@@ -56379,10 +56385,10 @@ function openHelpMenu() {
   // stopPropagation on the opening click keeps the document handler from closing the other popups.
   closeOpenMenu(); closeSaveMenu(); closeContextMenu(); closeTreeContextMenu(); closeExtractContextMenu(); closeFilterPopup(); closeColumnsPanel(); closeLibraryMenu();
   syncHelpMenuSwitches();
-  const rect = btnHelp.getBoundingClientRect();
+  const rect = layoutRect(btnHelp);
   helpMenu.classList.remove("hidden");
   helpMenu.style.top = (rect.bottom + 6) + "px";
-  helpMenu.style.left = Math.max(8, Math.min(rect.right - helpMenu.offsetWidth, window.innerWidth - helpMenu.offsetWidth - 8)) + "px";
+  helpMenu.style.left = Math.max(8, Math.min(rect.right - helpMenu.offsetWidth, layoutViewport().w - helpMenu.offsetWidth - 8)) + "px";
   btnHelp.setAttribute("aria-expanded", "true");
   const first = helpMenuItems()[0];
   if (first) first.focus({ preventScroll: true });
