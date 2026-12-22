@@ -126,7 +126,9 @@ await withApp(async (w, d, T) => {
   assert(!isVisible(menu, w) && isVisible(dlg, w), "a click elsewhere in the dialog closes the menu, the dialog stays");
   fireClick(d.querySelector("#exportSaveBtn"), w);
   fireKeydown(d, w, "Escape");
-  assert(!isVisible(dlg, w) && !isVisible(menu, w), "Escape closes the dialog and the menu");
+  assert(isVisible(dlg, w) && !isVisible(menu, w), "Escape closes only the menu (topmost layer)");
+  fireKeydown(d, w, "Escape");
+  assert(!isVisible(dlg, w), "a second Escape closes the dialog");
   open();
   assert(!isVisible(menu, w), "a reopened dialog has the menu closed");
   const saved = [];

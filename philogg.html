@@ -614,6 +614,8 @@
   }
   #sidebarNormalContent{display:flex; flex-direction:column; min-height:0; height:100%; position:relative;}
   #sidebarScroll{flex:1 1 auto; overflow-y:auto; min-height:0;}
+  #sidebarScroll:focus{outline:none;}
+  #sidebarScroll:focus-visible{outline:2px solid var(--accent-strong); outline-offset:-2px;}
   #sidebarRail{
     display:none; width:40px; height:100%; flex-direction:column; align-items:center;
     padding:6px 0 10px; gap:10px;
@@ -859,7 +861,7 @@
   #sidebarToolbar .stb-msg{font-size:11.5px; color:var(--text-secondary); flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-left:2px; cursor:default;}
   #sidebarToolbar .stb-sp{flex:1 1 auto;}
   #sidebarToolbar .stb-btn{
-    display:inline-flex; align-items:center; justify-content:center; gap:5px; height:28px; min-width:28px; padding:0 6px;
+    flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:5px; height:28px; min-width:28px; padding:0 6px;
     border:0; border-radius:6px; background:none; color:var(--text-secondary);
     font:inherit; font-size:12px; font-weight:500; white-space:nowrap; cursor:pointer;
   }
@@ -868,6 +870,8 @@
   #sidebarToolbar .stb-btn .icon{width:14px; height:14px; flex:0 0 auto;}
   #sidebarToolbar .stb-btn.stb-and .icon{color:var(--info);}
   #sidebarToolbar .stb-btn.stb-or .icon{color:var(--warn);}
+  /* Too narrow for all labels: fitSidebarBulkBar turns them off one by one (icon + title stay). */
+  #sidebarToolbar .stb-btn.stb-icon-only .stb-lbl{display:none;}
 
   /* tree rows */
   .tree-row{
@@ -5350,6 +5354,8 @@
     padding:7px 10px 7px 14px; border-radius:8px; font-size:12px; box-shadow:0 10px 24px rgba(0,0,0,.4);
   }
   #whereHint.hidden, #hoverNudge.hidden{display:none;}
+  /* Kept (not dismissed) while a modal dialog is open, see "Dialog keyboard behaviour". */
+  body.modal-open #whereHint, body.modal-open #hoverNudge{display:none;}
   #whereHint .btn-mini-outline, #hoverNudge .btn-mini-outline{flex:none;}
   body.layout-phone #whereHint, body.layout-phone #whereIsWhat, body.layout-phone #hoverNudge, body.layout-phone #helpMenu{display:none !important;}
   /* "?" quick-switch menu: same shell as the other click-dismissed menus. */
@@ -5482,6 +5488,8 @@
     display:flex; align-items:center; gap:10px; flex-wrap:wrap;
     padding-top:9px; border-top:1px solid var(--hairline);
   }
+  .filter-all-columns{font-size:11px; color:var(--text-tertiary); white-space:nowrap;}
+  .filter-all-columns.hidden{display:none;}
   .filter-token-chips{display:flex; align-items:center; gap:4px; flex-wrap:wrap;}
   .filter-token-chips.hidden{display:none;}
   /* Insert chips are actions, not toggles — they keep the app's framed
@@ -6760,7 +6768,7 @@
           </button>
         </div>
         <div id="sidebarToolbar"></div>
-        <div id="sidebarScroll">
+        <div id="sidebarScroll" tabindex="0" role="tree" aria-label="Files and filters" aria-multiselectable="true">
           <div id="folderWatchList"></div>
           <div id="zipList"></div>
           <div id="tree"></div>
@@ -6782,7 +6790,7 @@
         <button type="button" id="tourBannerClose" aria-label="Close the tour hint">× close tour</button>
       </div>
 
-      <div id="filterPopup" class="hidden">
+      <div id="filterPopup" class="hidden" aria-label="Filter">
         <form id="filterForm">
           <div class="filter-input-section">
             <div class="filter-input-row">
@@ -6833,6 +6841,7 @@
                  renderFilterColumnChipButtons (Custom Columns feature: the
                  column set is per-format/dynamic) — see activeTextFilterColumns(). -->
             <div class="filter-toggle-set" id="filterColumnChipGroup" role="group" aria-label="Search in"></div>
+            <span id="filterAllColumns" class="filter-all-columns">all columns</span>
           </div>
           <div id="filterPatternPreview" class="hidden"></div>
           <!-- Live result summary: big match count + meta lines left, a
@@ -7178,7 +7187,7 @@
             <div id="linkToolbar">
               <span id="linkInfo"></span>
               <!-- Pairs' references without an end (node._linkUnmatched): off -> inline -> only these. View only. -->
-              <button type="button" id="linkUnChip" class="link-un-chip hidden" aria-pressed="false"></button>
+              <button type="button" id="linkUnChip" class="link-un-chip hidden" aria-pressed="false" aria-label="Events without an end"></button>
               <span id="linkStats"></span>
               <!-- Why the pairs' references have no end: what typically follows them (analysisNeighbors, see renderLinkUnpairedWhy). -->
               <span id="linkUnWhy" class="link-un-why hidden"></span>
@@ -7709,7 +7718,7 @@
        Theme mode the wheel is hidden and the presets become the ACTIVE
        theme's own highlight palette instead of the generic curated set —
        see getActiveHighlightPalette()/setColorPickerMode(). -->
-  <div id="colorPickerPopup" class="hidden">
+  <div id="colorPickerPopup" class="hidden" aria-label="Highlight colour">
     <div class="cp-mode-row assert-mode-row">
       <button type="button" class="assert-mode-btn" id="cpModeFree" data-cp-mode="free">Free</button>
       <button type="button" class="assert-mode-btn" id="cpModeTheme" data-cp-mode="theme">Theme</button>
@@ -7750,7 +7759,7 @@
           <label class="link-toggle-label" for="linkDtInput">Show only pairs with Δt</label>
           <span class="link-option-controls">
             <select id="linkDtOp"><option value="&gt;">&gt;</option><option value="&lt;">&lt;</option></select>
-            <input type="number" id="linkDtValue" min="0" step="any" value="500">
+            <input type="number" id="linkDtValue" min="0" step="any" value="500" aria-label="Time between events">
             <select id="linkDtUnit"><option value="ms">ms</option><option value="s">s</option><option value="min">min</option></select>
             <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="linkDtInput"></button>
           </span>
@@ -7828,7 +7837,7 @@
         <label>Entries of <span id="gapBaseLabel" class="link-target-label"></span> after a gap of at least</label>
         <div class="link-field-row">
           <span class="link-inline-text">Gap ≥</span>
-          <input type="number" id="gapValueInput" min="0" step="any" value="1">
+          <input type="number" id="gapValueInput" min="0" step="any" value="1" aria-label="Gap duration">
           <select id="gapUnitSelect"><option value="ms">ms</option><option value="s">s</option><option value="min">min</option></select>
           <span class="link-inline-text">measured per</span>
           <select id="gapPerSelect"></select>
@@ -8093,7 +8102,7 @@
           <span class="settings-row-hint">Desired timestamp of the file's first log line.</span>
         </div>
         <div class="settings-row-control">
-          <input type="datetime-local" id="clockStartInput" step="0.001">
+          <input type="datetime-local" id="clockStartInput" step="0.001" aria-label="New time of the first entry">
         </div>
       </div>
       <div class="clock-offset-current" id="clockOffsetCurrent"></div>
@@ -9436,7 +9445,7 @@ SOFTWARE.</pre>
         </div>
         <div id="formatEditMetaTargets"></div>
         <div id="formatEditMetaAdd">
-          <select id="formatEditMetaTargetSelect"></select>
+          <select id="formatEditMetaTargetSelect" aria-label="Target format to add"></select>
           <button type="button" id="formatEditMetaAddBtn" class="btn-mini-outline">Add</button>
         </div>
         <div class="session-dialog-note">A file resolved to this format is split into one virtual file per target format at load time (classified line by line, first matching target wins), then automatically merged back into one chronological file. Needs at least 2 targets.</div>
@@ -22096,7 +22105,7 @@ function renderViewTabs(extractCapable) {
   const tabs = currentViewTabsList(extractCapable);
   const activeVal = fhLayout === "stacked" && !isOffLogTab(fhActiveTab) ? "stacked" : fhActiveTab;
   setHtmlSynced(fhTabs, tabs.map(t =>
-    `<button type="button" class="view-tab${t.tab === activeVal ? " active" : ""}" data-fh-tab="${t.tab}" title="${escapeHtml(t.title)}"${t.disabled ? " disabled" : ""}>${t.label}</button>`
+    `<button type="button" class="view-tab${t.tab === activeVal ? " active" : ""}" data-fh-tab="${t.tab}" aria-pressed="${t.tab === activeVal}" title="${escapeHtml(t.title)}"${t.disabled ? " disabled" : ""}>${t.label}</button>`
   ).join(""));
 }
 // Ctrl+1-5: jump to the Nth tab currently shown in the View Selector (1-based,
@@ -22110,6 +22119,7 @@ function jumpToViewTab(n) {
   const t = tabs[n - 1];
   if (!t || t.disabled) return; // a disabled Table/Plot slot is a silent no-op, same as before it was omitted
   clearSidebarForcedPeek();
+  leaveFilterTreeFocus();
   if (phoneViewsOnly()) { applyFhView("filter"); state.entriesView = "filter"; state.focusRegion = "entries"; return; } // phone: Filtered only
   applyFhView(t.tab);
   state.entriesView = t.tab === "highlight" ? "highlight" : "filter";
@@ -23414,11 +23424,64 @@ function renderTree() {
     freshTree.push(vrow);
   });
   syncChildren(treeEl, freshTree);
+  syncTreeActiveDescendant();
   updateTreeDrag(); // a render during a drag (live tail, an opened node) replaced the marked rows
   renderSidebarToolbar();
   // Keep the collapsed rail's markers (active-node ancestor chain) in sync
   // with the full tree.
   if (isSidebarCollapsed()) renderSidebarRail();
+}
+
+const sidebarScrollEl = el("#sidebarScroll");
+function syncTreeActiveDescendant() {
+  const id = state.activeId ? "treeNode-" + state.activeId : "";
+  const value = id && document.getElementById(id) ? id : null;
+  if (sidebarScrollEl.getAttribute("aria-activedescendant") === value) return;
+  if (value) sidebarScrollEl.setAttribute("aria-activedescendant", value);
+  else sidebarScrollEl.removeAttribute("aria-activedescendant");
+}
+
+/* ---------- The tree as one keyboard stop ---------- */
+function isKeyboardFocus(e) {
+  try { return e.matches(":focus-visible"); } catch (err) { return true; }
+}
+function focusFilterTree() { sidebarScrollEl.focus({ preventScroll: true }); }
+function leaveFilterTreeFocus() { if (document.activeElement === sidebarScrollEl) sidebarScrollEl.blur(); }
+// Tab onto the tree = the tree region (arrows and tree shortcuts act on it).
+sidebarScrollEl.addEventListener("focus", () => {
+  state.focusRegion = "tree";
+  if (isKeyboardFocus(sidebarScrollEl) && !state.nodes[state.activeId] && state.rootIds.length && !treeCursorId()) {
+    state.activeId = state.rootIds[0];
+    render();
+  }
+});
+// ... and Tab onto a log view surface = the log views, like a press inside it.
+el("#content").addEventListener("focusin", ev => {
+  if (!ev.target.matches("button, input, select, textarea, a[href]") && isKeyboardFocus(ev.target)) state.focusRegion = "entries";
+});
+
+// Shift+F10 / ContextMenu key: the active row's context menu, operable by keyboard.
+function openTreeContextMenuByKeyboard() {
+  const node = state.nodes[state.activeId];
+  const row = node && !treeCursorId() && sidebarScrollEl.querySelector('.tree-row[data-node-id="' + CSS.escape(state.activeId) + '"]');
+  if (!row) return false;
+  focusFilterTree();
+  if (row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+  const rect = row.getBoundingClientRect();
+  openTreeContextMenu({ clientX: rect.left + 24, clientY: rect.bottom }, state.activeId);
+  // Colour has no other keyboard path (the row swatch is not a Tab stop).
+  if (node.type === "filter" && treeSelectionIds().size < 2) {
+    const item = document.createElement("div");
+    item.className = "ctx-item";
+    item.dataset.action = "color";
+    item.textContent = "Highlight colour…";
+    const edit = treeContextMenu.querySelector('[data-action="alert"]'); // end of the "Edit" group
+    if (edit) edit.after(item); else treeContextMenu.appendChild(item);
+  }
+  const items = [...treeContextMenu.querySelectorAll(".ctx-item")];
+  items.forEach(i => { i.tabIndex = -1; i.setAttribute("role", "menuitem"); });
+  if (items[0]) items[0].focus({ preventScroll: true });
+  return true;
 }
 
 // Flattened depth-first node-id order, matching the tree's visual
@@ -24136,7 +24199,6 @@ const TREE_DRAG_SCROLL_ZONE_PX = 32;
 const TREE_DRAG_COUNT_MAX = 200000;   // more entries to test (per dragged filter): no match count while hovering
 const TREE_DRAG_COUNT_MS = 100;       // the count is evaluated once a target was aimed at this long
 let treeDrag = null; // { id, x, y, active, touch, cx, cy, target, plan, warnCache } while the button/finger is down
-const sidebarScrollEl = el("#sidebarScroll");
 const treeDragLine = el("#treeDragLine");
 const treeDragChip = el("#treeDragChip");
 const TREE_DRAG_HOVER_SEL = ".tree-row, .folder-watch-file, .tree-row-queued, .folder-watch-header";
@@ -24722,8 +24784,8 @@ function renderRenameInput(id, node) {
   input.addEventListener("click", ev => ev.stopPropagation());
   input.addEventListener("keydown", ev => {
     ev.stopPropagation(); // don't let Delete/arrows/etc. reach the tree's global keydown handler while typing
-    if (ev.key === "Enter") { ev.preventDefault(); commit(); }
-    else if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+    if (ev.key === "Enter") { ev.preventDefault(); commit(); focusFilterTree(); }
+    else if (ev.key === "Escape") { ev.preventDefault(); cancel(); focusFilterTree(); }
   });
   input.addEventListener("blur", commit);
   requestAnimationFrame(() => { input.focus(); input.select(); });
@@ -24796,6 +24858,11 @@ function renderNode(id, depth, opts) {
   // a still-loading file needs its own count to keep updating live too.
   row.dataset.nodeId = id;
   row._syncToken = [node, opts && opts.mergeSourceColor];
+  if (!(opts && opts.mergeSourceColor)) row.id = "treeNode-" + id; // aria-activedescendant target
+  row.setAttribute("role", "treeitem");
+  row.setAttribute("aria-level", String(depth + 1));
+  row.setAttribute("aria-selected", id === state.activeId || state.multiSelect.has(id) ? "true" : "false");
+  if (nodeHasCollapsibleChildren(node)) row.setAttribute("aria-expanded", node.collapsed ? "false" : "true");
 
   // Expand/collapse chevron — ALWAYS in the same fixed-width slot, whether
   // or not this particular row actually has anything to collapse (person-
@@ -24815,6 +24882,7 @@ function renderNode(id, depth, opts) {
   if (hasRealChildren) {
     const chevron = document.createElement("button");
     chevron.type = "button";
+    chevron.tabIndex = -1; // the tree is one Tab stop; arrows expand/collapse
     const expanded = !node.collapsed;
     chevron.className = "tree-chevron" + (expanded ? " expanded" : "");
     chevron.title = node.collapsed ? "Expand" : "Collapse";
@@ -24842,6 +24910,7 @@ function renderNode(id, depth, opts) {
   if (node.type === "filter") {
     const swatch = document.createElement("button");
     swatch.type = "button";
+    swatch.tabIndex = -1;
     swatch.className = "tree-swatch" + (node.highlightColor ? "" : " empty");
     if (node.highlightColor) swatch.style.background = node.highlightColor;
     swatch.title = node.highlightColor
@@ -24860,6 +24929,7 @@ function renderNode(id, depth, opts) {
     const src = opts.mergeSourceColor;
     const swatch = document.createElement("button");
     swatch.type = "button";
+    swatch.tabIndex = -1;
     swatch.className = "tree-swatch" + (src.color ? "" : " empty");
     if (src.color) swatch.style.background = src.color;
     swatch.title = src.color
@@ -25004,6 +25074,7 @@ function renderNode(id, depth, opts) {
   if (isInvertibleNode(node) && !(opts && opts.mergeSourceColor)) {
     const inv = document.createElement("button");
     inv.className = "tree-invert";
+    inv.tabIndex = -1;
     inv.innerHTML = ICON_INVERT;
     inv.title = node.inverted ? "Remove NOT" : "Invert (NOT)";
     inv.addEventListener("click", ev => { ev.stopPropagation(); toggleInvertWithUndo(id); render(); });
@@ -25012,6 +25083,7 @@ function renderNode(id, depth, opts) {
   if (isMutableNode(node) && !(opts && opts.mergeSourceColor)) {
     const mute = document.createElement("button");
     mute.className = "tree-mute";
+    mute.tabIndex = -1;
     mute.innerHTML = node.muted ? ICON_EYE_OFF : ICON_EYE;
     mute.title = node.muted ? "Unmute (M)" : "Mute — pass entries through unchanged (M)";
     mute.addEventListener("click", ev => { ev.stopPropagation(); toggleMuteWithUndo([id]); render(); });
@@ -25020,6 +25092,7 @@ function renderNode(id, depth, opts) {
   if (!node.locked && !(opts && opts.mergeSourceColor)) {
     const del = document.createElement("button");
     del.className = "tree-del";
+    del.tabIndex = -1;
     del.innerHTML = ICON_CLOSE;
     del.title = node.type === "file"
       ? (node.folderId ? "Close file (stays listed in its watched folder)" : "Remove file")
@@ -25288,10 +25361,14 @@ function renderPathTreeDirRow(owner, dir, depth, expanded) {
     row.className = "tree-row tree-dir-row" + (active ? " tree-cursor" : ""); // cursor-only: dashed outline, not the filled .active
     row.style.paddingLeft = (8 + depth * TREE_INDENT_STEP) + "px";
     row.title = dir.path;
+    row.setAttribute("role", "treeitem");
+    row.setAttribute("aria-level", String(depth + 1));
+    row.setAttribute("aria-expanded", expanded ? "true" : "false");
     const slot = document.createElement("span");
     slot.className = "tree-chevron-slot";
     const chevron = document.createElement("button");
     chevron.type = "button";
+    chevron.tabIndex = -1;
     chevron.className = "tree-chevron" + (expanded ? " expanded" : "");
     chevron.title = expanded ? "Collapse" : "Expand";
     chevron.innerHTML = '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>';
@@ -25419,6 +25496,7 @@ function renderLevelBar() {
     btn.type = "button";
     btn._syncKey = "l:" + lvl;
     btn.dataset.level = lvl; // queried directly by name elsewhere (tests, format editor rows) without needing a rebuild
+    btn.setAttribute("aria-pressed", isActive ? "true" : "false");
     const label = levelBarTitle(lvl, counts[lvl] || 0);
     btn.title = label; // accessible name, since the button itself carries no visible text
     const n = counts[lvl] || 0;
@@ -26659,6 +26737,7 @@ function renderLinkView(node) {
   linkUnChip.setAttribute("aria-pressed", linkViewUnmatched > 0 ? "true" : "false");
   linkUnChip.textContent = linkViewUnmatched === 2 ? "only " + fmt(unmatched.length) + " without end"
     : fmt(unmatched.length) + " without end" + (linkViewUnmatched === 1 ? " · inline" : "");
+  linkUnChip.setAttribute("aria-label", linkUnChip.textContent);
   linkSortSeg.querySelectorAll("[data-link-sort]").forEach(b => b.setAttribute("aria-pressed", b.dataset.linkSort === linkViewSort ? "true" : "false"));
   renderLinkUnpairedWhy(node, unmatched);
   // Tree layout: a single-step nested link, view mode Tree, and not the "only without end" chip state (flat list).
@@ -34654,11 +34733,141 @@ function toggleFocusMode(on) {
     setDesktopFullscreen(false);
   }
 }
+/* ===================== Dialog keyboard behaviour =====================
+   ONE mechanism for every modal overlay (the `div[id$="Dialog"]` elements) and
+   the two non-modal popups (filter popup, colour picker), driven by their
+   "hidden" class (MutationObserver), so the open/close functions stay as they
+   are. Modal: role="dialog" + aria-modal + label, focus moves in on open,
+   Tab wraps inside the topmost one, focus returns to the opener on close,
+   body.modal-open hides the first-start hints. Popups: role + label + focus
+   return only (no trap, the app stays usable). */
+const modalDialogs = [...document.querySelectorAll('div[id$="Dialog"]')];
+const floatingDialogs = [document.getElementById("filterPopup"), document.getElementById("colorPickerPopup")];
+const dialogStack = []; // open ones, bottom first: {el, opener}
+const focusTrail = [];  // recently focused elements (null: focus went to nothing)
+function noteFocus(target) { focusTrail.push(target); if (focusTrail.length > 8) focusTrail.shift(); }
+document.addEventListener("focusin", ev => noteFocus(ev.target), true);
+document.addEventListener("focusout", ev => { if (!ev.relatedTarget) noteFocus(null); }, true);
+function topModalDialog() {
+  for (let i = dialogStack.length - 1; i >= 0; i--) if (modalDialogs.includes(dialogStack[i].el)) return dialogStack[i].el;
+  return null;
+}
+function isShownForFocus(e) {
+  if (e.checkVisibility) return e.checkVisibility({ visibilityProperty: true });
+  return !e.closest(".hidden, [hidden]");
+}
+function focusablesIn(root) {
+  const all = [...root.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex], [contenteditable="true"]')]
+    .filter(e => !e.disabled && e.tabIndex >= 0 && e.type !== "hidden" && isShownForFocus(e));
+  // A radio group is one Tab stop: the checked one (else the first).
+  return all.filter(e => e.type !== "radio" || !e.name || e.checked ||
+    !all.some(o => o !== e && o.type === "radio" && o.name === e.name && (o.checked || all.indexOf(o) < all.indexOf(e))));
+}
+function isTextField(e) {
+  return !!e && (e.tagName === "TEXTAREA" || e.isContentEditable ||
+    (e.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "range", "color", "file"].includes(e.type)));
+}
+function focusIntoDialog(d) {
+  if (d.contains(document.activeElement)) return; // the open function already focused something
+  let target = focusablesIn(d)[0];
+  if (!target || (isCoarsePointer() && isTextField(target))) target = d.firstElementChild || d; // touch: no keyboard popping up
+  target.focus({ preventScroll: true });
+}
+// The element that had focus before dialog `d` took it.
+function dialogOpenerFor(d) {
+  for (let i = focusTrail.length - 1; i >= 0; i--) {
+    const e = focusTrail[i];
+    if (!e || !d.contains(e)) return e;
+  }
+  return null;
+}
+function restoreDialogFocus(closed) {
+  const active = document.activeElement;
+  const inClosed = !!active && closed.some(s => s.el.contains(active));
+  // Something else was focused on purpose (or, for a popup, the person clicked elsewhere): leave it.
+  if (active && active !== document.body && !inClosed) return;
+  if (!inClosed && !closed.some(s => modalDialogs.includes(s.el))) return;
+  const opener = closed[0].opener;
+  if (opener && opener !== document.body && opener.isConnected && isShownForFocus(opener)) {
+    opener.focus({ preventScroll: true });
+    if (document.activeElement === opener) return;
+  }
+  const top = topModalDialog();
+  if (top) focusIntoDialog(top);
+  else if (inClosed) active.blur();
+}
+function syncDialogStack() {
+  const closed = [];
+  for (let i = dialogStack.length - 1; i >= 0; i--) {
+    if (dialogStack[i].el.classList.contains("hidden")) closed.unshift(...dialogStack.splice(i, 1));
+  }
+  const opened = modalDialogs.concat(floatingDialogs)
+    .filter(d => !d.classList.contains("hidden") && !dialogStack.some(s => s.el === d));
+  opened.forEach(d => {
+    let opener = dialogOpenerFor(d);
+    const from = opener && closed.find(s => s.el.contains(opener)); // one dialog replaced another: inherit
+    if (from) opener = from.opener;
+    dialogStack.push({ el: d, opener });
+  });
+  document.body.classList.toggle("modal-open", !!topModalDialog());
+  if (opened.length) {
+    const top = topModalDialog();
+    if (top && opened.includes(top)) focusIntoDialog(top);
+  } else if (closed.length) restoreDialogFocus(closed);
+}
+function initDialogs() {
+  const observer = new MutationObserver(syncDialogStack);
+  modalDialogs.concat(floatingDialogs).forEach(d => {
+    d.setAttribute("role", "dialog");
+    observer.observe(d, { attributes: true, attributeFilter: ["class"] });
+  });
+  modalDialogs.forEach(d => {
+    d.setAttribute("aria-modal", "true");
+    const title = d.querySelector(".link-dialog-title, .settings-page-title");
+    if (title) {
+      if (!title.id) title.id = d.id + "Title";
+      d.setAttribute("aria-labelledby", title.id);
+    }
+    const card = d.firstElementChild;
+    if (card) card.tabIndex = -1;
+  });
+}
+initDialogs();
+// Tab / Shift+Tab wrap inside the topmost modal dialog.
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Tab" || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+  const top = topModalDialog();
+  if (!top) return;
+  const active = document.activeElement;
+  if (active && !top.contains(active) && active.closest("#colorPickerPopup")) return; // floats above its dialog
+  const list = focusablesIn(top);
+  const first = list[0], last = list[list.length - 1];
+  let to = null;
+  if (!list.length) to = top.firstElementChild;
+  else if (!active || !top.contains(active)) to = ev.shiftKey ? last : first;
+  else if (ev.shiftKey && (active === first || active === top.firstElementChild)) to = last;
+  else if (!ev.shiftKey && active === last) to = first;
+  if (to) { ev.preventDefault(); to.focus(); }
+}, true);
+
+// A popup opened INSIDE a dialog: Esc (and Back) closes only that, keeping what was typed.
+function openNestedDialogPopup() {
+  const open = id => !document.getElementById(id).classList.contains("hidden");
+  if (open("linkDialog") && open("linkSideMenu")) return closeLinkSideMenu;
+  if (open("andOrDialog") && open("andOrSideMenu")) return closeAndOrSideMenu;
+  if (open("exportDialog") && open("exportSaveMenu")) return closeExportSaveMenu;
+  if (accentPopoverOpen) return () => setAccentPopoverOpen(false);
+  if (topModalDialog() && open("colorPickerPopup")) return closeColorPicker;
+  return null;
+}
+
 // Closes whatever Esc closes (and the browser Back gesture, see the popstate
 // handler): the format wizard first, else the theme editor / its color picker
 // (both stack above Settings, so only that one closes), else the drawer and
 // every popup/menu/dialog. One list for both so they can't drift.
 function closeEscapeOverlays() {
+  const closeNested = openNestedDialogPopup();
+  if (closeNested) { closeNested(); return; }
   if (formatDialogOpen()) { closeFormatEditDialog(); return; }
   if (themeEditorOpen()) {
     if (!colorPickerPopup.classList.contains("hidden")) closeColorPicker(); else closeThemeEditor();
@@ -44539,6 +44748,7 @@ function renderFilterColumnChips() {
     chip.classList.toggle("active", on);
     chip.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  el("#filterAllColumns").classList.toggle("hidden", !!filterColumnChips.querySelector(".column-chip.active"));
 }
 filterColumnChips.addEventListener("click", ev => {
   const chip = ev.target.closest(".column-chip");
@@ -48667,6 +48877,15 @@ treeContextMenu.addEventListener("click", ev => {
   // item here does.
   if (action === "info") { openTreeCtxInfoMenu(item, item.dataset.infoNode); return; }
   closeTreeContextMenu();
+  if (action === "color") {
+    const swatch = sidebarScrollEl.querySelector('.tree-row[data-node-id="' + CSS.escape(treeCtxId) + '"] .tree-swatch');
+    if (swatch) {
+      openColorPicker(treeCtxId, swatch);
+      const first = colorPickerPopup.querySelector(".cp-preset");
+      if (first) first.focus({ preventScroll: true });
+    }
+    return;
+  }
   if (action === "selectMultiple") {
     if (treeCtxId && state.nodes[treeCtxId]) { setTreeSelectMode(true, treeCtxId); render(); }
     return;
@@ -48813,6 +49032,27 @@ treeContextMenu.addEventListener("click", ev => {
   performBulkAction(action, [...treeSelectionIds()]);
 });
 
+treeContextMenu.addEventListener("keydown", ev => {
+  const items = [...treeContextMenu.querySelectorAll(".ctx-item")];
+  const i = items.indexOf(document.activeElement);
+  const move = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[ev.key];
+  if (move !== undefined) items[(move + items.length) % items.length].focus();
+  else if (ev.key === "Enter" || ev.key === " " || ev.key === "ArrowRight") {
+    const item = items[i];
+    if (!item) return;
+    if (item.dataset.action !== "info") {
+      if (ev.key === "ArrowRight") return;
+      focusFilterTree(); // focus is back on the tree when the menu goes, and is what a dialog returns to
+    }
+    item.click();
+  } else if (ev.key === "Escape" || ev.key === "Tab") {
+    closeTreeContextMenu();
+    focusFilterTree();
+  } else return;
+  ev.preventDefault();
+  ev.stopPropagation();
+});
+
 /* ===================== Sidebar toolbar rendering (FEATURE_BACKLOG.md #77) =====================
    Retires the old always-visible #treeActionBar (which only ever appeared
    at 2+ selected and only ever offered Merge/AND/OR/Link) in favor of this
@@ -48821,6 +49061,7 @@ treeContextMenu.addEventListener("click", ev => {
    describeSidebarToolbarActions above. */
 
 const sidebarToolbarEl = el("#sidebarToolbar");
+if (typeof ResizeObserver === "function") new ResizeObserver(() => fitSidebarBulkBar()).observe(sidebarToolbarEl); // sidebar resize, drawer, UI scale
 
 // Single mode: the buttons are built once (on entering the mode); after that
 // a render only toggles each button's disabled state/label. Multi mode (2+
@@ -48847,6 +49088,19 @@ function buildSidebarToolbarHtml(actions) {
     '</div>'
   ).join("");
 }
+// The bulk bar is one row and its buttons never shrink: when it overflows,
+// labels go one at a time, least needed first; AND / OR keep theirs longest.
+const BULK_LABEL_DROP_ORDER = ["mute", "link", "merge", "or", "and"];
+function fitSidebarBulkBar() {
+  const bar = sidebarToolbarEl;
+  const btns = [...bar.querySelectorAll(".stb-btn[data-multi-action]")];
+  btns.forEach(b => b.classList.remove("stb-icon-only"));
+  if (!bar.classList.contains("multi")) return;
+  for (const action of BULK_LABEL_DROP_ORDER) {
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    btns.filter(b => b.dataset.multiAction === action && b.querySelector(".icon")).forEach(b => b.classList.add("stb-icon-only"));
+  }
+}
 function renderSidebarToolbar() {
   const hasFiles = state.rootIds.length > 0;
   // "" restores the CSS class's own display:flex rather than hardcoding a
@@ -48865,9 +49119,10 @@ function renderSidebarToolbar() {
     if (key !== sidebarToolbarMultiKey) {
       sidebarToolbarMultiKey = key;
       sidebarToolbarEl.innerHTML = '<span class="stb-cnt"' + (info && info.note ? ' title="' + escapeHtml(info.note) + '"' : "") + ">" + n + " selected</span>" +
-        actions.map(a => '<button type="button" class="stb-btn stb-' + a.action + '" data-multi-action="' + a.action + '"' + (a.disabled ? " disabled" : "") + ' title="' + escapeHtml(a.label) + '">' + a.icon + escapeHtml(a.label) + "</button>").join("") +
+        actions.map(a => '<button type="button" class="stb-btn stb-' + a.action + '" data-multi-action="' + a.action + '"' + (a.disabled ? " disabled" : "") + ' title="' + escapeHtml(a.label) + '" aria-label="' + escapeHtml(a.label) + '">' + a.icon + '<span class="stb-lbl">' + escapeHtml(a.label) + "</span></button>").join("") +
         (info && info.short ? '<span class="stb-msg" title="' + escapeHtml(info.note || info.short) + '">' + escapeHtml(info.short) + "</span>" : '<span class="stb-sp"></span>') +
         '<button type="button" class="stb-btn stb-done" data-multi-action="done" title="Leave select mode (Esc)">Done</button>';
+      fitSidebarBulkBar();
     }
     return;
   }
@@ -48881,9 +49136,10 @@ function renderSidebarToolbar() {
       const closeBtn = '<button type="button" class="stb-btn stb-x" data-multi-action="close" title="Clear selection (Esc)" aria-label="Clear selection">' + ICON_CLOSE + "</button>";
       sidebarToolbarEl.innerHTML = info.actions.length
         ? '<span class="stb-cnt"' + (info.note ? ' title="' + escapeHtml(info.note) + '"' : "") + ">" + escapeHtml(info.label) + "</span>" +
-          info.actions.map(a => '<button type="button" class="stb-btn stb-' + a.action + '" data-multi-action="' + a.action + '" title="' + escapeHtml(a.label) + '">' + a.icon + escapeHtml(a.label) + "</button>").join("") +
+          info.actions.map(a => '<button type="button" class="stb-btn stb-' + a.action + '" data-multi-action="' + a.action + '" title="' + escapeHtml(a.label) + '" aria-label="' + escapeHtml(a.label) + '">' + a.icon + '<span class="stb-lbl">' + escapeHtml(a.label) + "</span></button>").join("") +
           '<span class="stb-sp"></span>' + closeBtn
         : '<span class="stb-msg" title="' + escapeHtml(info.note || info.short) + '">' + escapeHtml(info.short) + "</span>" + closeBtn;
+      fitSidebarBulkBar();
     }
     return;
   }
@@ -56842,7 +57098,7 @@ document.addEventListener("keydown", ev => {
     // both closes it AND leaves focus mode.
     // The format setup wizard sits on top of Settings: Esc closes just the
     // wizard, leaving Settings (and its unsaved format editor) open.
-    if (formatDialogOpen() || themeEditorOpen() || settingsSearchActive()) { closeEscapeOverlays(); return; }
+    if (formatDialogOpen() || themeEditorOpen() || settingsSearchActive() || openNestedDialogPopup()) { closeEscapeOverlays(); return; }
     if (minimapDraft && !inInput && !anyEscapeOverlayOpen()) { minimapDiscardDraft(); return; }
     const escExitsFocus = isFocusMode() && !anyEscapeOverlayOpen();
     closeEscapeOverlays();
@@ -56864,6 +57120,17 @@ document.addEventListener("keydown", ev => {
     return;
   }
   if (inInput) return; // let normal copy/paste and text-cursor movement happen inside text inputs
+
+  // Enter on a button reached by keyboard (or inside a dialog / the colour picker) activates that
+  // button, not the tree or log action underneath.
+  const focused = document.activeElement;
+  if (ev.key === "Enter" && focused && focused.matches("button, a[href], summary") &&
+      (focused.closest('[role="dialog"]') || isKeyboardFocus(focused))) return;
+
+  if (state.focusRegion === "tree" && (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey))) {
+    if (openTreeContextMenuByKeyboard()) ev.preventDefault();
+    return;
+  }
 
   // FEATURE_BACKLOG.md #18, person-requested (Alt, not Ctrl — same-day
   // follow-up: Ctrl+Arrow is standard OS/app behavior for jumps within a
@@ -57060,6 +57327,7 @@ document.addEventListener("keydown", ev => {
     // purpose then, and picking the first file would pull the cursor away.)
     if (!state.nodes[state.activeId] && state.rootIds.length && !treeCursorId()) state.activeId = state.rootIds[0];
     state.focusRegion = "tree";
+    focusFilterTree();
     // FEATURE_BACKLOG.md #18, person-requested: jumping focus into a
     // COLLAPSED tree would otherwise be invisible — force-peek it open
     // (setSidebarForcedPeek), staying open until focus genuinely leaves the
@@ -57082,6 +57350,7 @@ document.addEventListener("keydown", ev => {
       revealFilteredView();
       state.entriesView = "filter";
       state.focusRegion = "entries";
+      leaveFilterTreeFocus();
     }
     return;
   }
@@ -58322,7 +58591,7 @@ function openSessionExportDialog() {
     const row = document.createElement("div");
     row.className = "session-file-row";
     row.innerHTML =
-      '<input type="checkbox" class="session-include" data-file-id="' + id + '" checked>' +
+      '<input type="checkbox" class="session-include" data-file-id="' + id + '" checked aria-label="Include ' + escapeHtml(node.name) + '">' +
       '<span class="session-file-name" title="' + escapeHtml(node.name) + '">' + escapeHtml(node.name) + "</span>" +
       '<span class="session-file-meta">' + node.entries.length.toLocaleString("de-DE") + " entries</span>" +
       '<label class="session-embed-label"><input type="checkbox" class="session-embed" data-file-id="' + id + '"> embed log text</label>';
