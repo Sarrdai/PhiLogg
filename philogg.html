@@ -23474,7 +23474,7 @@ function openTreeContextMenuByKeyboard() {
     const item = document.createElement("div");
     item.className = "ctx-item";
     item.dataset.action = "color";
-    item.textContent = "Highlight colour…";
+    item.innerHTML = '<svg class="icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/></svg>Highlight colour…';
     const edit = treeContextMenu.querySelector('[data-action="alert"]'); // end of the "Edit" group
     if (edit) edit.after(item); else treeContextMenu.appendChild(item);
   }
@@ -57126,6 +57126,10 @@ document.addEventListener("keydown", ev => {
   const focused = document.activeElement;
   if (ev.key === "Enter" && focused && focused.matches("button, a[href], summary") &&
       (focused.closest('[role="dialog"]') || isKeyboardFocus(focused))) return;
+
+  // A modal dialog has the keyboard: Delete, arrows, Ctrl+X ... must not reach the tree or log behind it.
+  const modalOnTop = topModalDialog();
+  if (modalOnTop && focused && modalOnTop.contains(focused)) return;
 
   if (state.focusRegion === "tree" && (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey))) {
     if (openTreeContextMenuByKeyboard()) ev.preventDefault();

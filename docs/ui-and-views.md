@@ -1738,6 +1738,7 @@ identity and no-stale-row checks) and `render-reuse-tree`. Measurements:
 
 - **Modal overlays** get `role="dialog"`, `aria-modal="true"` and `aria-labelledby` (their title). On open, focus moves to the first control unless the open function already focused something inside; on a coarse pointer a text field is not picked, the card is (no on-screen keyboard). Tab / Shift+Tab wrap inside the topmost one. On close, focus returns to the element that had it before (`dialogOpenerFor`, from a short focus history), unless the close itself focused something else. While one is open `body.modal-open` hides `#whereHint` and `#hoverNudge` (not dismissed).
 - **Popups** (filter popup, colour picker): `role="dialog"` with a label and focus return only, no trap; a click elsewhere keeps the focus where the person put it.
+- **Keys stay in the dialog**: while focus is inside a modal dialog, the tree and log shortcuts (Delete, arrows, Ctrl+X, ...) do nothing behind it.
 - **Esc closes the topmost layer**: a popup opened inside a dialog (Link and AND/OR `▾` menus, the export Save menu, the accent list, the colour picker over a dialog) closes first (`openNestedDialogPopup`, part of `closeEscapeOverlays`, so Back does the same).
 - **Enter** on a button that was reached by keyboard, or sits in a dialog or popup, activates that button rather than the tree or log action behind it.
 

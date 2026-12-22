@@ -133,3 +133,23 @@ await withApp(async (w, d, T) => {
     assert(d.getElementById(id).getAttribute("aria-label"), id + " has an aria-label");
   }
 });
+
+await withApp(async (w, d, T) => {
+  section("dialog-focus g. tree and log keys do not act behind a modal dialog");
+  const f = await w.addFile("a.log", makeLog(0, 20), () => {});
+  const id = w.createFilterNode(f.id, "text", "message").id;
+  T.state.activeId = id;
+  T.state.focusRegion = "tree";
+  w.openSettingsDialog();
+  await waitFor(() => d.getElementById("settingsDialog").contains(d.activeElement));
+  const press = target => target.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+  const btn = d.querySelector("#settingsDialog button");
+  btn.focus();
+  press(btn);
+  assert(!!T.state.nodes[id], "Delete on a dialog button keeps the filter");
+  w.closeSettingsDialog();
+  await waitFor(() => !d.body.classList.contains("modal-open"));
+  d.activeElement.blur();
+  press(d.body);
+  assert(!T.state.nodes[id], "without a dialog Delete removes it");
+});
