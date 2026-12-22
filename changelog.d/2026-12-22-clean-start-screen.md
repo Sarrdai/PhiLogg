@@ -1,0 +1,4 @@
+- **feat: calmer start screen (2026-12-22, person-requested)**
+  - Only a heading, the two open buttons, one line about dropping files and the Recent list are left. Frame, icon, explanation, "stays on this computer" and shortcut hints are gone; the dashed drop area appears only while a file is dragged.
+  - Recent entries there are one line each, without badges: "opens the file picker" and the filter count moved to the tooltip. On the phone file names are no longer cut off by the badge, and a long-press removes an entry (with Undo).
+  - **Tests**: GROUP start-screen-clean, design-polish-p12, recent-files. Docs: docs/ui-and-views.md, docs/persistence-and-sync.md, README.
