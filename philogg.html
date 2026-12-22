@@ -903,12 +903,14 @@
   .tree-row .tree-rename-input{user-select:text; -webkit-user-select:text;}
   body.tree-dragging, body.tree-dragging *{cursor:grabbing !important; user-select:none;}
   .tree-row.dragging{opacity:.4;}
-  .tree-row.drag-over{background:var(--accent-soft); box-shadow:inset 0 0 0 1.5px var(--accent);}
   /* Drop feedback (updateTreeDrag). Refused = red dashed, matches nothing = amber; .drag-parent
-     is the filter a drop at the insertion line would go under, .drag-cause the row that is why. */
+     is the filter a drop at the insertion line would go under, .drag-cause the row that is why.
+     The target gets a ring and no fill: the fill belongs to the active and the selected rows. */
   body.tree-drag-refused, body.tree-drag-refused *{cursor:not-allowed !important;}
-  .tree-row.drag-parent{background:var(--accent-soft);}
-  .tree-row.drag-over.drag-warn{background:color-mix(in srgb, var(--level-warn) 14%, transparent); box-shadow:inset 0 0 0 1.5px var(--level-warn);}
+  .tree-row.drag-over, .tree-row.drag-parent{box-shadow:inset 0 0 0 1.5px var(--accent);}
+  .tree-row.drag-over .tree-label, .tree-row.drag-parent .tree-label{color:var(--accent-strong);}
+  .tree-row.drag-warn{box-shadow:inset 0 0 0 1.5px var(--level-warn);}
+  .tree-row.drag-warn .tree-label{color:var(--level-warn);}
   .drag-blocked{background:color-mix(in srgb, var(--level-error) 12%, transparent); outline:1.5px dashed var(--level-error); outline-offset:-2px; opacity:1 !important;}
   .tree-row.drag-cause{opacity:1;}
   .tree-row.drag-cause .tree-label{color:var(--level-warn); font-weight:650;}
@@ -930,6 +932,7 @@
   }
   #treeDragChip .tdc-name{overflow:hidden; text-overflow:ellipsis;}
   #treeDragChip .tdc-why{display:flex; align-items:center; gap:5px; flex:none; font-weight:650;}
+  #treeDragChip .tdc-count{flex:none; font-weight:650; color:var(--accent-strong);}
   #treeDragChip.blocked{border-color:var(--level-error);} #treeDragChip.blocked .icon{color:var(--level-error);}
   #treeDragChip.warn{border-color:var(--level-warn);} #treeDragChip.warn .icon{color:var(--level-warn);}
   #treeDragChip.returning{transition:left .22s, top .22s, opacity .3s; opacity:0;}
@@ -1109,7 +1112,7 @@
   body:not(.layout-compact):not(.layout-phone) .tree-row:has(.tree-actions:focus-within) .tree-count{visibility:hidden;}
   .tree-row{--tree-row-tint:transparent;}
   .tree-row:hover, .tree-row.ctx-target{--tree-row-tint:var(--bg-elevated);}
-  .tree-row.active, .tree-row.multi-selected, .tree-row.drag-over{--tree-row-tint:var(--accent-soft);}
+  .tree-row.active, .tree-row.multi-selected{--tree-row-tint:var(--accent-soft);}
   .tree-row.select-mode.active:not(.multi-selected){--tree-row-tint:transparent;}
   body:not(.layout-compact):not(.layout-phone) .tree-actions{
     display:flex; align-items:center; gap:2px; position:absolute; right:0; top:0; bottom:0; z-index:1;
@@ -19808,16 +19811,27 @@ function renameFilterNodeWithUndo(nodeId, rawLabel) {
 // node's bakedA/bakedB are untouched by a move, see the "Core data model"
 // note above createAndOrNode), or false on failure.
 function moveFilterNodeWithUndo(nodeId, newParentId, index) {
-  const node = state.nodes[nodeId];
-  if (!node || node.locked) return false; // restricted node — see deleteFilterNodeWithUndo's comment
-  if (moveBlockReason(nodeId, newParentId)) return false;
-
-  const oldParentId = node.parentId;
-  const oldParent = state.nodes[oldParentId];
-  const oldIndex = oldParent ? oldParent.children.indexOf(nodeId) : -1;
-  const moved = moveNode(nodeId, newParentId, index);
-  if (moved) pushUndo({ kind: "move", nodeId, oldParentId, oldIndex, newParentId, newIndex: state.nodes[newParentId].children.indexOf(nodeId) });
-  return moved ? nodeId : false;
+  return moveFilterNodesWithUndo([nodeId], newParentId, index) ? nodeId : false;
+}
+// Moves `ids` (none inside another) below one parent, in that order, as one undo step. `index`
+// counts the parent's children without the moved nodes; null = the end. Whether anything moved.
+function moveFilterNodesWithUndo(ids, newParentId, index) {
+  const parent = state.nodes[newParentId];
+  if (!parent) return false;
+  // Restricted nodes (see deleteFilterNodeWithUndo's comment) and refused targets.
+  if (ids.some(id => !state.nodes[id] || state.nodes[id].locked || moveBlockReason(id, newParentId))) return false;
+  const before = index == null ? null : parent.children.filter(c => !ids.includes(c))[index];
+  const actions = [];
+  ids.forEach(nodeId => {
+    const oldParentId = state.nodes[nodeId].parentId, oldParent = state.nodes[oldParentId];
+    const oldIndex = oldParent ? oldParent.children.indexOf(nodeId) : -1;
+    const rest = parent.children.filter(c => c !== nodeId);
+    const at = index == null ? null : before ? rest.indexOf(before) : rest.length;
+    if (moveNode(nodeId, newParentId, at))
+      actions.push({ kind: "move", nodeId, oldParentId, oldIndex, newParentId, newIndex: parent.children.indexOf(nodeId) });
+  });
+  if (actions.length) pushUndo(actions.length === 1 ? actions[0] : { kind: "batch", actions, label: "move" });
+  return actions.length > 0;
 }
 
 function insertAt(parent, nodeId, index) {
@@ -19915,7 +19929,7 @@ function undoAction(action) {
       if (curParent) curParent.children = curParent.children.filter(id => id !== action.nodeId);
       insertAt(state.nodes[action.oldParentId], action.nodeId, action.oldIndex);
       node.parentId = action.oldParentId;
-      state.activeId = action.nodeId;
+      if (action.oldParentId !== action.newParentId) state.activeId = action.nodeId; // a re-sort keeps the view
     }
   } else if (action.kind === "edit") {
     const node = state.nodes[action.nodeId];
@@ -19974,7 +19988,7 @@ function redoAction(action) {
   } else if (action.kind === "move") {
     if (state.nodes[action.nodeId]) {
       moveNode(action.nodeId, action.newParentId, action.newIndex);
-      state.activeId = action.nodeId;
+      if (action.oldParentId !== action.newParentId) state.activeId = action.nodeId;
     }
   } else if (action.kind === "edit") {
     const node = state.nodes[action.nodeId];
@@ -24071,13 +24085,31 @@ const TREE_DRAG_TOUCH_HOLD_MS = 500;
 const TREE_DRAG_EDGE = 0.28;          // share of the row height that counts as its top/bottom edge
 const TREE_DRAG_SPRING_MS = 600;      // resting on a collapsed node opens it
 const TREE_DRAG_SCROLL_ZONE_PX = 32;
-const TREE_DRAG_COUNT_MAX = 200000;   // larger parents: no trial evaluation while hovering
+const TREE_DRAG_COUNT_MAX = 200000;   // more entries to test (per dragged filter): no match count while hovering
+const TREE_DRAG_COUNT_MS = 100;       // the count is evaluated once a target was aimed at this long
 let treeDrag = null; // { id, x, y, active, touch, cx, cy, target, plan, warnCache } while the button/finger is down
 const sidebarScrollEl = el("#sidebarScroll");
 const treeDragLine = el("#treeDragLine");
 const treeDragChip = el("#treeDragChip");
 const TREE_DRAG_HOVER_SEL = ".tree-row, .folder-watch-file, .tree-row-queued, .folder-watch-header";
 const treeRowOf = id => sidebarScrollEl.querySelector('.tree-row[data-node-id="' + id + '"]');
+
+// The filters that move together with `id`: the whole selection when `id` is part of it, in tree
+// order. A filter below another selected one stays attached to it and is not listed itself.
+function treeMoveSet(id) {
+  const sel = treeSelectionIds();
+  if (!sel.has(id)) return [id];
+  const out = [];
+  const walk = nid => {
+    const n = state.nodes[nid];
+    if (!n) return;
+    if (sel.has(nid) && n.type === "filter" && !n.locked) out.push(nid);
+    else n.children.forEach(walk);
+  };
+  state.rootIds.forEach(walk);
+  return out.length ? out : [id];
+}
+const inTreeDrag = (drag, id) => drag.ids.some(d => isDescendantOrSelf(d, id));
 
 // Why `nodeId` can't become a child of `parentId`: { icon, text, cause: [node ids to mark] }, or
 // null when it can. Only structural reasons: a filter that would match nothing is allowed.
@@ -24092,7 +24124,7 @@ function moveBlockReason(nodeId, parentId) {
 
 // Why `cond` (a node or a baked condition) can match no entry of the file `root` at all:
 // { icon, text }, or null when it might. Cheap file-level checks; a plain text condition is
-// never judged here (treeDragTrial evaluates it).
+// never judged here (treeDragCounts evaluates it).
 function noMatchReason(cond, root) {
   if (!cond || cond.inverted || cond.muted || !root.entries.length) return null;
   const type = cond.filterType, plain = isPlainTextFormat(root.formatId);
@@ -24120,33 +24152,44 @@ function noMatchReason(cond, root) {
   for (const b of sides) { const r = noMatchReason(b, root); if (r) return r; }
   return null;
 }
-// The first node of the dragged subtree that can match nothing in the target file, as
+// The first node of the dragged filter `id`'s subtree that can match nothing in the target file, as
 // { icon, text, cause }. Only asked for a move into another file; cached per drag and file.
-function treeDragWarning(drag, parentId) {
-  const rootId = getRootFileId(parentId);
-  if (rootId === getRootFileId(drag.id)) return null;
-  if (!drag.warnCache.has(rootId)) {
+function treeDragWarning(drag, id, parentId) {
+  const rootId = getRootFileId(parentId), key = id + " " + rootId;
+  if (rootId === getRootFileId(id)) return null;
+  if (!drag.warnCache.has(key)) {
     let found = null;
-    (function walk(id) {
-      const r = noMatchReason(state.nodes[id], state.nodes[rootId]);
-      if (r) found = Object.assign(r, { cause: [id] });
-      else state.nodes[id].children.some(c => { walk(c); return found; });
-    })(drag.id);
-    drag.warnCache.set(rootId, found);
+    (function walk(nid) {
+      const r = noMatchReason(state.nodes[nid], state.nodes[rootId]);
+      if (r) found = Object.assign(r, { cause: [nid] });
+      else state.nodes[nid].children.some(c => { walk(c); return found; });
+    })(id);
+    drag.warnCache.set(key, found);
   }
-  return drag.warnCache.get(rootId);
+  return drag.warnCache.get(key);
 }
-// Whether the dragged filter itself would match nothing below `parentId` (runs the real
-// condition on that parent's entries, once per drag and parent).
-function treeDragTrial(drag, parentId) {
-  if (!drag.trialCache.has(parentId)) {
-    const node = state.nodes[drag.id], input = getEntries(parentId);
-    let empty = false;
-    if (!node.muted && input.length <= TREE_DRAG_COUNT_MAX)
-      empty = evaluateFilterCondition(node, input, getRootFileId(parentId)).length === 0;
-    drag.trialCache.set(parentId, empty);
+// How many entries each dragged filter would match below `parentId` (runs the real conditions on
+// that parent's entries, once per drag and parent); null for a muted one or a too large parent.
+function treeDragCounts(drag, parentId) {
+  const input = getEntries(parentId), fits = input.length * drag.ids.length <= TREE_DRAG_COUNT_MAX;
+  return drag.ids.map(id => fits && !state.nodes[id].muted
+    ? evaluateFilterCondition(state.nodes[id], input, getRootFileId(parentId)).length : null);
+}
+// The cached counts for the aimed-at parent. Unknown ones are evaluated after a short rest on the
+// target, so crossing the tree of a large file never waits for them. `parentId` null: no target.
+function treeDragCountsSoon(drag, parentId) {
+  const known = parentId && drag.countCache.get(parentId);
+  const wanted = known ? null : parentId;
+  if (wanted !== drag.countId) {
+    clearTimeout(drag.countTimer);
+    drag.countId = wanted;
+    if (wanted) drag.countTimer = setTimeout(() => {
+      if (treeDrag !== drag || !state.nodes[wanted] || drag.ids.some(id => !state.nodes[id])) return;
+      drag.countCache.set(wanted, treeDragCounts(drag, wanted));
+      updateTreeDrag();
+    }, TREE_DRAG_COUNT_MS);
   }
-  return drag.trialCache.get(parentId);
+  return known || null;
 }
 
 // The visible rows of one file's subtree, top to bottom, as { id, d: depth }.
@@ -24162,7 +24205,7 @@ function treeVisibleRows(rootId) {
 }
 // What a drop at this point does: null (nothing under the pointer) or
 // { rowEl, block } | { rowEl, parentId, index, into, same, depth, lineAfter } — `index` counts
-// the new parent's children without the dragged node, `lineAfter` = the row the line sits below.
+// the new parent's children without the dragged nodes, `lineAfter` = the row the line sits below.
 function treeDropPlan(drag, target, clientX, clientY) {
   const rowEl = target instanceof Element ? target.closest(TREE_DRAG_HOVER_SEL) : null;
   if (!rowEl || !sidebarScrollEl.contains(rowEl)) return null;
@@ -24172,32 +24215,39 @@ function treeDropPlan(drag, target, clientX, clientY) {
     const closedLog = rowEl.classList.contains("tree-row-queued") || (name && !inlineViewableKind(name.textContent));
     return { rowEl, block: { icon: closedLog ? ICON_FILE : ICON_LOCK, text: closedLog ? "Not opened" : "No filters here", cause: [] } };
   }
-  const node = state.nodes[drag.id];
   const box = rowEl.getBoundingClientRect();
   const frac = box.height ? (clientY - box.top) / box.height : 0.5;
   const top = frac < TREE_DRAG_EDGE && hover.type === "filter", bottom = frac > 1 - TREE_DRAG_EDGE;
-  const siblings = pid => state.nodes[pid].children.filter(c => c !== drag.id);
+  const siblings = pid => state.nodes[pid].children.filter(c => !drag.ids.includes(c));
+  // Whether dropping there leaves everything where it is.
+  const isSame = (pid, index) => {
+    const order = siblings(pid);
+    order.splice(index, 0, ...drag.ids);
+    return order.join() === state.nodes[pid].children.join();
+  };
   if (!top && !bottom) {
-    if (hoverId === drag.id) return { rowEl, same: true };
-    const block = moveBlockReason(drag.id, hoverId);
-    if (block) return { rowEl, block };
+    if (drag.ids.includes(hoverId)) return { rowEl, same: true };
+    for (const id of drag.ids) {
+      const block = moveBlockReason(id, hoverId);
+      if (block) return { rowEl, block };
+    }
     const index = siblings(hoverId).length;
-    return { rowEl, parentId: hoverId, index, into: true, same: node.parentId === hoverId && hover.children[index] === drag.id };
+    return { rowEl, parentId: hoverId, index, into: true, same: isSame(hoverId, index) };
   }
-  // A gap. Its neighbors are the nearest rows outside the dragged subtree.
+  // A gap. Its neighbors are the nearest rows outside the dragged subtrees.
   const rows = treeVisibleRows(getRootFileId(hoverId));
-  const inDrag = r => isDescendantOrSelf(drag.id, r.id);
+  const inDrag = r => inTreeDrag(drag, r.id);
   const at = rows.findIndex(r => r.id === hoverId);
   if (at < 0) return null;
   const gap = top ? at : at + 1;
-  if (rows[gap - 1] && rows[gap] && inDrag(rows[gap - 1]) && inDrag(rows[gap]))
-    return { rowEl, block: moveBlockReason(drag.id, drag.id) };
+  const around = rows[gap - 1] && rows[gap] && drag.ids.find(id => isDescendantOrSelf(id, rows[gap - 1].id) && isDescendantOrSelf(id, rows[gap].id));
+  if (around) return { rowEl, block: moveBlockReason(around, around) };
   let a = gap - 1, b = gap;
   while (inDrag(rows[a])) a--; // stops at the file row at the latest
   while (rows[b] && inDrag(rows[b])) b++;
   // Below its own parent an only child can also stay what it is, one level deeper.
   const minDepth = rows[b] ? Math.max(1, rows[b].d) : 1;
-  const maxDepth = Math.max(minDepth, rows[a].d + (rows[a].id === node.parentId ? 1 : 0));
+  const maxDepth = Math.max(minDepth, rows[a].d + (drag.ids.some(id => state.nodes[id].parentId === rows[a].id) ? 1 : 0));
   const depth = Math.min(maxDepth, Math.max(minDepth, drag.depth + Math.round((clientX - drag.x) / (TREE_INDENT_STEP * uiZoom()))));
   let prevId = rows[a].id, d = rows[a].d;
   while (d > depth) { prevId = state.nodes[prevId].parentId; d--; }
@@ -24213,8 +24263,7 @@ function treeDropPlan(drag, target, clientX, clientY) {
     const last = sibs[locked - 1];
     lineAfter = rows.filter(r => isDescendantOrSelf(last, r.id)).map(r => r.id).pop() || lineAfter;
   }
-  const same = node.parentId === parentId && state.nodes[parentId].children.indexOf(drag.id) === index;
-  return { rowEl, parentId, index, same, depth, lineAfter };
+  return { rowEl, parentId, index, same: isSame(parentId, index), depth, lineAfter };
 }
 
 const TREE_DRAG_ROW_CLASSES = ["drag-over", "drag-parent", "drag-blocked", "drag-warn", "drag-cause", "dragging"];
@@ -24236,24 +24285,29 @@ function clearTreeDragClasses() {
 // The level a row is drawn at: a file in a ZIP's or folder's subfolder starts deeper than 0.
 function treeRowLevel(row) { return Math.round((parseFloat(row.style.paddingLeft) - 8) / TREE_INDENT_STEP) || 0; }
 // Recomputes the plan for the last pointer position and draws it: insertion line, target and
-// cause rows, and the chip at the pointer (name, plus the reason when it is refused or matches nothing).
+// cause rows, and the chip at the pointer (name or number of filters, plus the match count below the
+// new parent, or the reason when it is refused or matches nothing).
 function updateTreeDrag() {
   const drag = treeDrag;
   if (!drag || !drag.active) return;
-  if (!state.nodes[drag.id]) { endTreeDrag(); return; }
+  if (drag.ids.some(id => !state.nodes[id])) { endTreeDrag(); return; }
   const hit = document.elementFromPoint && document.elementFromPoint(drag.cx, drag.cy);
   const plan = drag.plan = treeDropPlan(drag, hit || drag.target, drag.cx, drag.cy);
   const want = new Map();
   const mark = (r, cls) => { if (r) want.set(r, (want.get(r) || []).concat(cls)); };
-  sidebarScrollEl.querySelectorAll(".tree-row[data-node-id]").forEach(r => { if (isDescendantOrSelf(drag.id, r.dataset.nodeId)) mark(r, "dragging"); });
+  sidebarScrollEl.querySelectorAll(".tree-row[data-node-id]").forEach(r => { if (inTreeDrag(drag, r.dataset.nodeId)) mark(r, "dragging"); });
   const block = plan && plan.block;
+  const moves = plan && !block && !plan.same;
+  const counts = treeDragCountsSoon(drag, moves ? plan.parentId : null);
   let warn = null;
-  if (plan && !block && !plan.same) {
-    warn = treeDragWarning(drag, plan.parentId);
-    if (!warn && treeDragTrial(drag, plan.parentId)) warn = { icon: ICON_FILTER, text: "", cause: [drag.id] };
-    if (plan.into) mark(plan.rowEl, "drag-over");
-    else mark(treeRowOf(plan.parentId), "drag-parent");
-    if (warn) mark(plan.rowEl, "drag-warn");
+  if (moves) {
+    const empty = drag.ids.map((id, i) => treeDragWarning(drag, id, plan.parentId) ||
+      (counts && counts[i] === 0 ? { icon: ICON_FILTER, text: "", cause: [id] } : null)).filter(Boolean);
+    if (empty.length) warn = { icon: empty[0].icon, cause: empty.flatMap(e => e.cause),
+      text: drag.ids.length > 1 ? empty.length + " with 0 matches" : "0 matches" + (empty[0].text ? " · " + empty[0].text : "") };
+    const target = plan.into ? plan.rowEl : treeRowOf(plan.parentId);
+    mark(target, plan.into ? "drag-over" : "drag-parent");
+    if (warn) mark(target, "drag-warn");
   }
   if (block) mark(plan.rowEl, "drag-blocked");
   ((block || warn || {}).cause || []).forEach(id => mark(treeRowOf(id), "drag-cause"));
@@ -24272,9 +24326,10 @@ function updateTreeDrag() {
     treeDragLine.className = plan.same ? "same" : warn ? "warn" : "";
   }
   treeDragChip.className = block ? "blocked" : warn ? "warn" : "";
-  treeDragChip.innerHTML = '<span class="tdc-name">' + escapeHtml(nodeDisplayName(state.nodes[drag.id])) + "</span>" +
+  treeDragChip.innerHTML = '<span class="tdc-name">' + escapeHtml(drag.ids.length > 1 ? drag.ids.length + " filters" : nodeDisplayName(state.nodes[drag.id])) + "</span>" +
     (block ? '<span class="tdc-why">' + block.icon + escapeHtml(block.text) + "</span>" :
-      warn ? '<span class="tdc-why">' + warn.icon + "0 matches" + (warn.text ? " · " + escapeHtml(warn.text) : "") + "</span>" : "");
+      warn ? '<span class="tdc-why">' + warn.icon + escapeHtml(warn.text) + "</span>" :
+      counts && counts.length === 1 && counts[0] != null ? '<span class="tdc-count">' + counts[0].toLocaleString("de-DE") + (counts[0] === 1 ? " match" : " matches") + "</span>" : "");
   // Beside the pointer; above the finger on touch, which would cover it otherwise.
   treeDragChip.style.left = Math.max(4, Math.min(drag.cx / z + 14, window.innerWidth / z - treeDragChip.offsetWidth - 4)) + "px";
   treeDragChip.style.top = Math.max(4, Math.min(drag.cy / z + (drag.touch ? -64 : 16), window.innerHeight / z - treeDragChip.offsetHeight - 4)) + "px";
@@ -24304,10 +24359,12 @@ function treeDragAutoScroll() {
   }
   drag.scrollRaf = requestAnimationFrame(treeDragAutoScroll);
 }
-function armTreeDrag(id, x, y, touch) {
+function armTreeDrag(grabbed, x, y, touch) {
+  const ids = treeMoveSet(grabbed);
+  const id = ids.find(i => isDescendantOrSelf(i, grabbed));
   let depth = 0;
   for (let n = state.nodes[id]; n && n.parentId; n = state.nodes[n.parentId]) depth++;
-  treeDrag = { id, x, y, cx: x, cy: y, depth, touch, active: false, plan: null, warnCache: new Map(), trialCache: new Map() };
+  treeDrag = { id, ids, grabbed, x, y, cx: x, cy: y, depth, touch, active: false, plan: null, warnCache: new Map(), countCache: new Map(), countId: null };
 }
 function moveTreeDrag(x, y, target) {
   treeDrag.cx = x; treeDrag.cy = y; treeDrag.target = target;
@@ -24325,6 +24382,7 @@ function endTreeDrag(refused) {
   treeDrag = null;
   if (!drag) return;
   clearTimeout(drag.springTimer);
+  clearTimeout(drag.countTimer);
   cancelAnimationFrame(drag.scrollRaf);
   clearTreeDragClasses();
   const home = refused && treeRowOf(drag.id);
@@ -24344,11 +24402,45 @@ function dropTreeDrag() {
   const drag = treeDrag, plan = drag.plan;
   endTreeDrag(!!(plan && plan.block));
   if (!plan || plan.block || plan.same) return;
-  if (!moveFilterNodeWithUndo(drag.id, plan.parentId, plan.index)) return;
-  state.nodes[plan.parentId].collapsed = false; // the moved filter stays in sight
-  state.activeId = drag.id;
-  state.multiSelect = new Set([drag.id]);
+  const resort = drag.ids.every(id => state.nodes[id].parentId === plan.parentId);
+  if (!moveFilterNodesWithUndo(drag.ids, plan.parentId, plan.index)) return;
+  state.nodes[plan.parentId].collapsed = false; // the moved filters stay in sight
+  // A new order changes no result, so the active filter and the log stay as they are.
+  if (!resort) {
+    state.activeId = drag.id;
+    state.multiSelect = new Set(drag.ids);
+  }
   state.focusRegion = "tree";
+  render();
+}
+// The keyboard version of a drag, for the active filter or the selection it belongs to:
+// "up"/"down" sorts among the siblings, "left" moves out behind the parent, "right" moves into
+// the filter above. The active filter stays active. Filters of different parents don't move.
+function moveTreeSelectionBy(dir) {
+  const active = state.nodes[state.activeId];
+  if (!active || active.type !== "filter" || active.locked || treeCursorId() || state.folderView || state.inlineViewer) return;
+  const ids = treeMoveSet(active.id), parentId = state.nodes[ids[0]].parentId, parent = state.nodes[parentId];
+  if (ids.some(id => state.nodes[id].parentId !== parentId)) { showCopyToast("Only filters on the same level can be moved together"); return; }
+  const others = parent.children.filter(c => !ids.includes(c));
+  const othersBefore = id => parent.children.slice(0, parent.children.indexOf(id)).filter(c => others.includes(c)).length;
+  const first = othersBefore(ids[0]), prev = others[first - 1];
+  let to = parentId, index = null;
+  if (dir === "up") {
+    if (!prev || state.nodes[prev].locked) return; // the auto-managed nodes stay first
+    index = first - 1;
+  } else if (dir === "down") {
+    index = othersBefore(ids[ids.length - 1]) + 1;
+    if (index > others.length) return;
+  } else if (dir === "left") {
+    if (parent.type !== "filter") return;
+    to = parent.parentId;
+    index = state.nodes[to].children.indexOf(parentId) + 1;
+  } else {
+    if (!prev || moveBlockReason(ids[0], prev)) return;
+    to = prev;
+  }
+  if (!moveFilterNodesWithUndo(ids, to, index)) return;
+  state.nodes[to].collapsed = false;
   render();
 }
 document.addEventListener("mousemove", ev => {
@@ -24389,7 +24481,7 @@ sidebarScrollEl.addEventListener("touchstart", ev => {
   if (!row || ev.touches.length !== 1 || treeSelectMode || target.closest("input, textarea")) return;
   const id = row.dataset.nodeId, x = ev.touches[0].clientX, y = ev.touches[0].clientY;
   const hold = setTimeout(() => { if (state.nodes[id]) armTreeDrag(id, x, y, true); }, TREE_DRAG_TOUCH_HOLD_MS);
-  const mine = () => treeDrag && treeDrag.touch && treeDrag.id === id;
+  const mine = () => treeDrag && treeDrag.touch && treeDrag.grabbed === id;
   const move = e => {
     const t = e.touches[0];
     if (!mine()) { if (Math.hypot(t.clientX - x, t.clientY - y) > LONG_PRESS_MOVE_PX) clearTimeout(hold); return; }
@@ -52665,6 +52757,10 @@ const SHORTCUT_ACTIONS = [
   { id: "editFilter",    group: "Filters", label: "Edit a filter",                       default: { ctrl: true, key: "e" } },
   { id: "renameFilter",  group: "Filters", label: "Rename a filter",                     default: { key: "f2" } },
   { id: "muteFilter",    group: "Filters", label: "Mute/unmute a filter",                default: { key: "m" } },
+  { id: "moveFilterUp",    group: "Filters", label: "Move a filter up (tree focused)",                  default: { ctrl: true, shift: true, key: "arrowup" } },
+  { id: "moveFilterDown",  group: "Filters", label: "Move a filter down (tree focused)",                default: { ctrl: true, shift: true, key: "arrowdown" } },
+  { id: "moveFilterLeft",  group: "Filters", label: "Move a filter one level up (tree focused)",        default: { ctrl: true, shift: true, key: "arrowleft" } },
+  { id: "moveFilterRight", group: "Filters", label: "Move a filter into the one above (tree focused)",  default: { ctrl: true, shift: true, key: "arrowright" } },
   { id: "focusTree",     group: "Filters", label: "Focus the filter tree",               default: { ctrl: true, key: "0" } },
   // FEATURE_BACKLOG.md #3: the find bar. Ctrl+F opens it (usability test
   // 2026-10-03/04: users expect Ctrl+F = find); "new filter" moved to
@@ -56595,6 +56691,15 @@ document.addEventListener("keydown", ev => {
     ev.preventDefault();
     openNoteEditor(state.selectedId);
     return;
+  }
+
+  if (state.focusRegion === "tree") {
+    const dir = ["Up", "Down", "Left", "Right"].find(k => matchesShortcut(ev, "moveFilter" + k));
+    if (dir) {
+      ev.preventDefault();
+      moveTreeSelectionBy(dir.toLowerCase());
+      return;
+    }
   }
 
   if (state.focusRegion === "tree" &&
