@@ -144,7 +144,7 @@ await withApp(async (w, d, T) => {
   assert(row(ctx).querySelector(".tree-mute") && row(ctx).querySelector(".tree-del"), "it keeps mute and delete");
   const fileRow = row(f);
   assert(!fileRow.querySelector(".tree-invert") && !fileRow.querySelector(".tree-mute") && fileRow.querySelector(".tree-actions > .tree-del"), "a file row: only the delete button, in the group");
-  assert(w.isInvertibleNode(n) && !w.isInvertibleNode(ctx) && !w.isInvertibleNode(f), "isInvertibleNode: filters except link/context/countContext");
+  assert(w.isInvertibleNode(n) && !w.isInvertibleNode(ctx) && !w.isInvertibleNode(f), "isInvertibleNode: filters except link/context");
 
   const css = [...d.querySelectorAll("style")].map(x => x.textContent).join("\n");
   assert(/\.tree-actions\{[^}]*background-image:[^;}]*var\(--tree-row-tint\)[^;}]*var\(--bg-panel\)/.test(css), "CSS: the group paints the row tint over the panel colour (opaque, same as the row)");

@@ -6,8 +6,8 @@
    GROUP 219 — Shared "stepper" control (harmonized −/+ and prev/next pills)
    Origin: this session (2026-09-15, person-requested): the native
    number-spinner inputs in the Value assertion dialog, Plot settings'
-   axis-range fields and Settings' "Lines revealed per step", the Time/Count
-   context dialogs, Plot view's own zoom control, the inline image viewer's
+   axis-range fields and Settings' "Lines revealed per step", Plot view's own
+   zoom control, the inline image viewer's
    zoom control, and the Context view's match navigator all used their own
    one-off styling for "a value with a decrement/increment (or prev/next)
    control flanking it". Unified into one shared look — a single seamless
@@ -18,13 +18,13 @@
    own near-duplicate .font-scale-stepper/.temp-anchor-fade-stepper CSS
    blocks are folded into the same .stepper now instead). The value area is
    editable everywhere a person can usefully type a number (Value assertion,
-   Plot axis range, "Lines revealed per step", Time/Count context) and
+   Plot axis range, "Lines revealed per step") and
    read-only where it is a pure position readout (Context match nav, the two
    zoom-level displays, UI scale/Log text size/Anchor fade duration).
    This group covers what's NEW here — the Dec/Inc button wiring itself and
    the shared CSS contract; the underlying fields' own change-driven
    behavior (persistence, plotConfig, assertions, …) is already covered by
-   GROUPs 1 (Time context), 14 (Value assertion), 71/111e (font scale),
+   GROUPs 14 (Value assertion), 71/111e (font scale),
    138/151 (Context view), and the Plot-range/zoom assertions inside the
    Plot groups — this group does not re-test any of that.
    ============================================================ */
@@ -104,15 +104,6 @@ await withApp(async (w, d, T) => {
   const typeBtnRule = ruleFor(/\.plot-type-btn\{[^}]*\}/);
   assert(typeBtnRule && /flex:1 1 0\b/.test(typeBtnRule),
     "chart-type buttons use a zero flex-basis so all four split the row evenly regardless of label length, got " + typeBtnRule);
-
-  // Time context dialog
-  const refNode = w.createFilterNode(f.id, "text", "n=3");
-  w.openContextDialog(refNode.id);
-  assert(d.querySelector("#contextBeforeInput").value === "0", "sanity: Time context fields start at 0");
-  fireClick(d.querySelector("#contextBeforeInputInc"), w);
-  fireClick(d.querySelector("#contextBeforeInputInc"), w);
-  assert(d.querySelector("#contextBeforeInput").value === "2", "Time context's 'Milliseconds before' Inc button works the same way");
-  fireClick(d.querySelector("#contextDialogCancel"), w);
 
   section("219c. Context view match nav: the ‹ / n·m / › trio is now ONE seamless pill, prev/next keep .toolbar-icon-btn");
 

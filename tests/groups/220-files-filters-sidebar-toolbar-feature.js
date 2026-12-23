@@ -143,8 +143,8 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("220h. removed actions never appear (copy/cut/saveFilter/loadFilter/context/countContext/applyFromLibrary)");
-  const REMOVED = ["copy", "cut", "saveFilter", "loadFilter", "context", "countContext", "applyFromLibrary"];
+  section("220h. removed actions never appear (copy/cut/saveFilter/loadFilter/context/applyFromLibrary)");
+  const REMOVED = ["copy", "cut", "saveFilter", "loadFilter", "context", "applyFromLibrary"];
   const f = await w.addFile("a.log", makeLog(0, 20), () => {});
   const fb = await w.addFile("b.log", makeLog(20, 20), () => {});
   const t1 = w.createFilterNode(f.id, "text", "message 1");
@@ -178,7 +178,7 @@ await withApp(async (w, d, T) => {
   assert(calls.some(c => c[0] === "openFilterLibrarySaveDialog" && c[1][0] === textNode.id), "addToLibrary -> openFilterLibrarySaveDialog(target)");
 
   calls = [];
-  ["applyFromLibrary", "context", "countContext", "copy", "cut", "saveFilter", "loadFilter"].forEach(a => w.handleSidebarToolbarActionClick(a));
+  ["applyFromLibrary", "context", "copy", "cut", "saveFilter", "loadFilter"].forEach(a => w.handleSidebarToolbarActionClick(a));
   assert(calls.length === 0, "removed action names are no-ops");
   assert(!T.state.clipboard, "...Copy/Cut in particular do not set state.clipboard");
 

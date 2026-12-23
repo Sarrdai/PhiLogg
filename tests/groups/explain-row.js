@@ -112,26 +112,21 @@ await withApp(async (w, d, T) => {
   const plain = entries.find(e => e.level === "DEBUG");
   assert(w.explainEntry(plain.id, link.id).match === false, "an entry that is neither side is not in the link result");
 
-  section("explain-row f. Context and count-context nodes");
+  section("explain-row f. Context nodes");
   const base = w.createFilterNode(f.id, "text", "Move requested");
-  const cc = w.createCountContextNode(base.id, 1, 1);
-  T.state.activeId = cc.id;
+  const ctxN = w.createContextNode(base.id, 1000, 1000);
+  T.state.activeId = ctxN.id;
   const baseIds = new Set(w.getEntries(base.id).map(e => e.id));
-  const inCc = new Set(w.getEntries(cc.id).map(e => e.id));
-  const neighbour = entries.find(e => inCc.has(e.id) && !baseIds.has(e.id));
-  assert(neighbour, "count context adds neighbours");
-  r = w.explainEntry(neighbour.id, cc.id);
+  const inCtx = new Set(w.getEntries(ctxN.id).map(e => e.id));
+  const near = entries.find(e => inCtx.has(e.id) && !baseIds.has(e.id));
+  assert(near, "a time context adds neighbours");
+  r = w.explainEntry(near.id, ctxN.id);
   assert(r.match === true && r.steps.length === 2, "neighbour matches via context");
   assert(r.steps[1].reason === "Within the window around a reference entry" && r.steps[1].status === "kept", "context reason: " + r.steps[1].reason);
   assert(r.steps[0].status === "kept" && r.steps[0].reason.includes("brought back by a later context node"), "earlier node does not claim to keep it: " + r.steps[0].reason);
-  const far = entries.find(e => !inCc.has(e.id));
-  r = w.explainEntry(far.id, cc.id);
+  const far = entries.find(e => !inCtx.has(e.id));
+  r = w.explainEntry(far.id, ctxN.id);
   assert(r.match === false && r.rejectIndex === 0 && r.steps[1].status === "skipped", "outside: rejected by the text node, context not reached");
-  const ctxN = w.createContextNode(base.id, 1000, 1000);
-  T.state.activeId = ctxN.id;
-  const inCtx = new Set(w.getEntries(ctxN.id).map(e => e.id));
-  const near = entries.find(e => inCtx.has(e.id) && !baseIds.has(e.id));
-  assert(near && w.explainEntry(near.id, ctxN.id).steps[1].reason === "Within the window around a reference entry", "time context: within window");
   // a base-matching entry that is itself a reference
   assert(w.explainEntry(w.getEntries(base.id)[0].id, ctxN.id).steps[1].reason === "Within the window around a reference entry", "reference entry is inside its own window");
 

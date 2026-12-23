@@ -36,8 +36,8 @@
      brute-force recomputations, and the baked path writes none of it.
    - f. a parentOverride evaluation (extendCachedEntries' tail delta) tests
      exactly the slice it is given and never touches the cache.
-   - g. inversion: applied to every plain type, withheld for link/context/
-     countContext (their result is not a subset of the pool).
+   - g. inversion: applied to every plain type, withheld for link/context
+     (their result is not a subset of the pool).
    - h. entries sharing one millisecond (the simulator's "ties" scenario): or
      lists them in log order, a link picks the nearest match in log order.
    - i. a file NOT sorted by timestamp (the binary-searched spans are not
@@ -160,7 +160,6 @@ await withApp(async (w, d, T) => {
     { name: "gapPerThread", make: p => w.createGapNode(p, { ms: 605, per: "thread" }) },
     { name: "context", make: p => w.createContextNode(p, 400, 600) },
     { name: "contextBefore", make: p => w.createContextNode(p, 900, 0) },
-    { name: "countContext", make: p => w.createCountContextNode(p, 2, 1) },
     { name: "textInv", make: p => mkText(p, "heartbeat", { inv: true }) },
     { name: "regexInv", make: p => mkText(p, "retry|abort", { re: true, inv: true }) },
     { name: "wildcardInv", make: p => mkText(p, "Scheduler tick, [*:int>=8] jobs pending", { inv: true }) },
@@ -170,10 +169,9 @@ await withApp(async (w, d, T) => {
     { name: "levelInv", make: p => w.createFilterNode(p, "level", ["INFO"], true) },
     { name: "bookmarksInv", make: p => withInverted(w.createFilterNode(p, "bookmarks", "Bookmarks")) },
     { name: "gapInv", make: p => withInverted(w.createGapNode(p, { ms: 142, per: null })) },
-    // inverted context/countContext are never offered by the UI; the inversion
-    // is withheld (section g), their result is the plain window
+    // inverted context is never offered by the UI; the inversion
+    // is withheld (section g), its result is the plain window
     { name: "contextInv", make: p => withInverted(w.createContextNode(p, 400, 600)) },
-    { name: "countContextInv", make: p => withInverted(w.createCountContextNode(p, 2, 1)) },
     // combiners: baked lists, nested to two levels
     { name: "and", make: p => place(w.createAndOrNode([base.move.id, base.span.id], "and"), p) },
     { name: "or", make: p => place(w.createAndOrNode([base.reach.id, base.warn.id], "or"), p) },
@@ -454,7 +452,6 @@ await withApp(async (w, d, T) => {
       // context windows around a sparse reference filter
       const ref = mkText(file.id, "Slow query detected");
       const parent = w.getEntries(ref.id);
-      const parentIdx = parent.map(e => frank.get(e.id));
       assert(parent.length >= 5 && parent.length < FE.length / 4, tg + ": the reference filter is sparse (" + parent.length + " of " + FE.length + ")");
 
       // time context: windows around the parent entries, merged when they touch
@@ -477,30 +474,9 @@ await withApp(async (w, d, T) => {
         assert(isSet(ctx._anchorIds) && ctx._anchorIds.size === parent.length && parent.every(e => ctx._anchorIds.has(e.id)), lbl + ": _anchorIds are exactly the parent's entry ids");
       }
 
-      // count context: index windows in the FILE's order, merged when adjacent
-      const bruteCountCtx = (anchorIdx, before, after) => {
-        const keep = new Set();
-        for (const k of anchorIdx) for (let i = Math.max(0, k - before); i <= Math.min(FE.length - 1, k + after); i++) keep.add(i);
-        const runs = [];
-        for (let i = 0; i < FE.length; i++) {
-          if (!keep.has(i)) continue;
-          const last = runs[runs.length - 1];
-          if (last && last.end === i - 1) last.end = i; else runs.push({ start: i, end: i });
-        }
-        return { kept: FE.filter((e, i) => keep.has(i)), ranges: runs.map(r => ({ start: FE[r.start].ts, end: FE[r.end].ts })) };
-      };
-      for (const [before, after] of [[2, 1], [0, 3], [5, 0]]) {
-        const cc = w.createCountContextNode(ref.id, before, after);
-        const got = w.getEntries(cc.id);
-        const want = bruteCountCtx(parentIdx, before, after);
-        const lbl = tg + " countContext -" + before + "/+" + after;
-        assert(sameList(got, want.kept) && got.length > parent.length && got.length < FE.length, lbl + ": the whole file's entries within N positions of a parent entry");
-        assert(JSON.stringify(cc._contextRanges) === JSON.stringify(want.ranges), lbl + ": _contextRanges are the merged index windows expressed as timestamps");
-        assert(isSet(cc._anchorIds) && cc._anchorIds.size === parent.length && parent.every(e => cc._anchorIds.has(e.id)), lbl + ": _anchorIds are exactly the parent's entry ids");
-      }
-      // empty pool: both context kinds leave empty side data (not stale or missing)
-      for (const mk of [() => w.createContextNode(none.id, 400, 600), () => w.createCountContextNode(none.id, 2, 1)]) {
-        const n = mk();
+      // empty pool: a context node leaves empty side data (not stale or missing)
+      {
+        const n = w.createContextNode(none.id, 400, 600);
         assert(w.getEntries(n.id).length === 0 && Array.isArray(n._contextRanges) && n._contextRanges.length === 0 && isSet(n._anchorIds) && n._anchorIds.size === 0,
           tg + " " + n.filterType + " over an empty pool: no entries, empty _contextRanges and _anchorIds");
       }
@@ -512,15 +488,13 @@ await withApp(async (w, d, T) => {
     // survives a baked evaluation of its snapshot untouched.
     const gapSrc = w.createGapNode(f.id, { ms: 150, per: null });
     const ctxSrc = w.createContextNode(base.reach.id, 400, 600);
-    const ccSrc = w.createCountContextNode(base.move.id, 2, 1);
     const comb = w.createAndOrNode([gapSrc.id, ctxSrc.id], "or");
-    const comb2 = w.createAndOrNode([ccSrc.id, base.warn.id], "or");
-    const bakedBefore = JSON.stringify([comb.baked, comb2.baked]);
-    const r1 = w.getEntries(comb.id), r2 = w.getEntries(comb2.id);
+    const bakedBefore = JSON.stringify(comb.baked);
+    const r1 = w.getEntries(comb.id);
     const sideKeys = n => ["_gapMs", "_contextRanges", "_anchorIds"].filter(k => k in n && n[k] != null);
-    assert(r1.length > 0 && r2.length > 0, "the combiners with gap / context sides produce entries");
-    assert(sideKeys(comb).length === 0 && sideKeys(comb2).length === 0 && JSON.stringify([comb.baked, comb2.baked]) === bakedBefore,
-      "an and/or node with gap / context / countContext sides gets no _gapMs/_contextRanges/_anchorIds and its snapshots stay as baked");
+    assert(r1.length > 0, "the combiner with gap / context sides produces entries");
+    assert(sideKeys(comb).length === 0 && JSON.stringify(comb.baked) === bakedBefore,
+      "an and/or node with gap / context sides gets no _gapMs/_contextRanges/_anchorIds and its snapshots stay as baked");
     const anchorsRef = ctxSrc._anchorIds, rangesRef = ctxSrc._contextRanges;
     w.getEntriesFromBaked(w.bakeNodeCondition(ctxSrc), w.getEntries(ctxSrc.parentId), f.id);
     assert(ctxSrc._anchorIds === anchorsRef && ctxSrc._contextRanges === rangesRef, "evaluating a context node's baked snapshot leaves the node's _anchorIds/_contextRanges objects alone");
@@ -555,7 +529,7 @@ await withApp(async (w, d, T) => {
   }
 
   /* ------------------------------------------------------------ g. */
-  section("filter-evaluator-parity g. inversion: applied to plain types, withheld for link/context/countContext");
+  section("filter-evaluator-parity g. inversion: applied to plain types, withheld for link/context");
   {
     const bad = [];
     const poolEntries = w.getEntries(poolMix.id);
@@ -574,7 +548,7 @@ await withApp(async (w, d, T) => {
     assert(bad.length === 0, "an inverted node is its input pool minus the plain result, through the node and the baked snapshot" + (bad.length ? ": " + bad.join(", ") : ""));
 
     const wbad = [];
-    for (const name of ["context", "countContext", "link", "linkChain"]) {
+    for (const name of ["context", "link", "linkChain"]) {
       const plain = specByName[name].make(poolMix.id);
       const inv = withInverted(specByName[name].make(poolMix.id));
       const a = w.getEntries(plain.id), b = w.getEntries(inv.id);
@@ -583,7 +557,7 @@ await withApp(async (w, d, T) => {
       if (!sameList(a, b)) wbad.push(name + " node: inverted differs from plain (" + b.length + " vs " + a.length + ")");
       if (!sameList(a, viaBaked)) wbad.push(name + " baked: inverted differs from plain (" + viaBaked.length + " vs " + a.length + ")");
     }
-    assert(wbad.length === 0, "inverted context/countContext/link nodes return the plain result, in the node and in the baked snapshot" + (wbad.length ? ": " + wbad.join(", ") : ""));
+    assert(wbad.length === 0, "inverted context/link nodes return the plain result, in the node and in the baked snapshot" + (wbad.length ? ": " + wbad.join(", ") : ""));
 
     // and/or: the combiner's own inversion is the pool minus its result; an
     // inverted SIDE inverts against the pool the combiner receives
@@ -638,11 +612,11 @@ await withApp(async (w, d, T) => {
     const pool = f3.entries;
     const descents = pool.filter((e, i) => i > 0 && e.ts < pool[i - 1].ts).length;
     assert(descents > 20, "the file really is out of order (" + descents + " timestamps run backwards)");
-    const viaSet = (ranges, byTs) => {
+    const viaSet = ranges => {
       const keep = new Set();
       for (const r of ranges) {
-        const lo = byTs ? w.lowerBoundByTs(pool, r.start) : r.start;
-        const hi = byTs ? w.upperBoundByTs(pool, r.end) : r.end + 1;
+        const lo = w.lowerBoundByTs(pool, r.start);
+        const hi = w.upperBoundByTs(pool, r.end);
         for (let i = lo; i < hi; i++) keep.add(pool[i].id);
       }
       return pool.filter(e => keep.has(e.id));
@@ -650,19 +624,13 @@ await withApp(async (w, d, T) => {
     const ref = mkText(f3.id, "heartbeat|scheduler tick|queue depth", { re: true });
     const parent = w.getEntries(ref.id);
     assert(parent.length >= 30, "the unsorted file has reference entries (" + parent.length + ")");
-    const badTime = [], badCount = [];
+    const badTime = [];
     for (const [before, after] of [[20, 20], [100, 100], [400, 600], [3000, 0]]) {
-      const want = viaSet(w.mergeContextRanges(parent, before, after), true);
+      const want = viaSet(w.mergeContextRanges(parent, before, after));
       const got = w.getEntries(w.createContextNode(ref.id, before, after).id);
       if (!sameList(got, want) || new Set(ids(got)).size !== got.length || want.length === 0) badTime.push("-" + before + "/+" + after + " (" + got.length + " vs " + want.length + ")");
     }
-    for (const [before, after] of [[2, 1], [0, 3], [10, 10]]) {
-      const want = viaSet(w.mergeCountContextRanges(parent, w.buildOrderIndexMap(f3.id), pool.length, before, after), false);
-      const got = w.getEntries(w.createCountContextNode(ref.id, before, after).id);
-      if (!sameList(got, want) || new Set(ids(got)).size !== got.length || want.length <= parent.length) badCount.push("-" + before + "/+" + after + " (" + got.length + " vs " + want.length + ")");
-    }
     assert(badTime.length === 0, "time context over an unsorted file equals filtering the file through the ids in the located spans" + (badTime.length ? ": " + badTime.join(", ") : ""));
-    assert(badCount.length === 0, "count context over an unsorted file equals filtering the file through the ids in the index spans" + (badCount.length ? ": " + badCount.join(", ") : ""));
   }
 
   assert(unplaced === 0, "every combiner/link was placed under its pool (moveNode accepted all of them)");

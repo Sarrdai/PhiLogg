@@ -75,9 +75,7 @@ deployments possible:
   `→`/`←` to open or fold a run in place; find, jumps and bookmarks open the run they
   land in.
 - **Nested filter tree** — chain text, time-range, value-extraction, AND/OR,
-  and nearest-neighbor link filters (time-context and count-context filters
-  also exist and fully work, but creating a new one is temporarily
-  unreachable — see `docs/filters.md`); each level narrows/transforms the
+  and nearest-neighbor link filters; each level narrows/transforms the
   result of the one above it. Connector lines tie each filter to its
   parent, and the path down to the selected filter is highlighted, so the
   active chain reads straight off the tree. **Drag a filter** to sort it, move it

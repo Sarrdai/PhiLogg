@@ -2419,8 +2419,8 @@
   }
 
   /* ---------- Context view (#highlightRows) — see buildContextView ----------
-     Matches are marked with the SAME .ctx-anchor-dot the context/countContext
-     filter already draws next to its reference entries in the Filtered view.
+     Matches are marked with the SAME .ctx-anchor-dot the context filter
+     already draws next to its reference entries in the Filtered view.
      They used to reuse that filter's .ctx-bracket instead; that was dropped
      (person-requested) because a bracket says "these rows belong together",
      which is true of a time window but not of a filter result whose matches
@@ -3849,8 +3849,7 @@
   .link-field{margin-bottom:14px;}
   .link-field label{display:block; font-size:11px; color:var(--text-tertiary); margin-bottom:6px;}
   .link-field-row{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
-  /* Editable .stepper fields (Value assertion, Time/Count context) share a
-     row evenly instead of each keeping a fixed width — see .stepper's own
+  /* Editable .stepper fields (Value assertion) share a row evenly instead of each keeping a fixed width — see .stepper's own
      CSS comment for the shared control this and the other dialogs below
      build on. */
   .link-field-row .stepper{flex:1 1 0; min-width:0;}
@@ -4021,14 +4020,6 @@
   .log-row.row-multi-selected, .log-row.row-multi-selected:hover{background-image:linear-gradient(var(--multi-select-fill), var(--multi-select-fill));}
   .log-row.row-multi-selected.row-zero, .log-row.row-multi-selected.row-zero:hover{background-image:linear-gradient(var(--multi-select-fill), var(--multi-select-fill)), linear-gradient(var(--accent-soft), var(--accent-soft));}
 
-  /* ---------- Time context dialog ---------- */
-  #contextDialog{
-    position:fixed; inset:0; z-index:75; background:rgba(16,19,26,.72); backdrop-filter:blur(2px);
-    display:flex; align-items:flex-start; justify-content:center;
-    padding-top:106px; /* topbar 50px + filter popup offset 56px -> same spot as search popup */
-  }
-  #contextDialog.hidden{display:none;}
-
   /* ---------- CSV export dialog (extraction table right-click menu) ---------- */
   #csvExportDialog{
     position:fixed; inset:0; z-index:75; background:rgba(16,19,26,.72); backdrop-filter:blur(2px);
@@ -4083,16 +4074,6 @@
   }
   .export-save-menu button:hover{background:var(--accent-soft);}
   .export-save-menu .export-save-hint{font-size:11px; color:var(--text-tertiary); padding:4px 10px 2px;}
-
-  /* ---------- Count context dialog (analogous to Time context above, but
-     windows by entry count instead of milliseconds — see #countContextDialog
-     markup and createCountContextNode) ---------- */
-  #countContextDialog{
-    position:fixed; inset:0; z-index:75; background:rgba(16,19,26,.72); backdrop-filter:blur(2px);
-    display:flex; align-items:flex-start; justify-content:center;
-    padding-top:106px;
-  }
-  #countContextDialog.hidden{display:none;}
 
   /* ---------- Time range dialog (create/edit — see createFilterNode's
      "timerange" filterType and openTimeRangeDialog) ---------- */
@@ -4707,9 +4688,8 @@
      scale, Log text size, Anchor fade duration, image-viewer zoom level,
      Context match position) — or a real editable <input> the person can
      type straight into (Plot zoom level, Value assertion's four fields,
-     Plot axis range, "Lines revealed per step", the Time/Count context
-     dialogs): same box, `.stepper-value` on a <span> vs an <input>. See
-     initNumberStepper() further down for the click-to-nudge wiring every
+     Plot axis range, "Lines revealed per step"): same box, `.stepper-value`
+     on a <span> vs an <input>. See initNumberStepper() further down for the click-to-nudge wiring every
      editable instance shares. `.stepper-compact` is the same pill sized
      to sit inside a 36px toolbar row next to the app's other 28px
      .toolbar-icon-btn controls (Plot/Image zoom, Context match nav)
@@ -6207,7 +6187,7 @@
   body.layout-phone #libraryMenu{left:8px; top:60px; width:calc(100vw / var(--ui-zoom, 1) - 16px);}
   body.layout-phone .link-dialog-card{width:calc(100% - 16px); box-sizing:border-box; max-height:calc(100vh / var(--ui-zoom, 1) - 32px); overflow-y:auto; padding:16px;}
   body.layout-phone #substDialog, body.layout-phone #timeRangeDialog, body.layout-phone #noteDialog, body.layout-phone #clockOffsetDialog, body.layout-phone #pruneDialog, body.layout-phone #assertDialog,
-  body.layout-phone #contextDialog, body.layout-phone #countContextDialog, body.layout-phone #exportScopeDialog{padding-top:16px;}
+  body.layout-phone #exportScopeDialog{padding-top:16px;}
   body.layout-phone .link-dialog-card select, body.layout-phone .link-dialog-card input[type="number"],
   body.layout-phone .link-dialog-card input[type="datetime-local"], body.layout-phone .link-dialog-card input[type="date"], body.layout-phone .link-dialog-card input[type="text"]:not(.stepper-value){
     box-sizing:border-box; height:40px; font-size:16px;
@@ -7957,39 +7937,6 @@
     </div>
   </div>
 
-  <div id="contextDialog" class="hidden">
-    <div class="link-dialog-card">
-      <div class="link-dialog-title">Time context</div>
-      <div class="link-field">
-        <label>Around each entry of <span id="contextRefLabel" class="link-target-label"></span></label>
-      </div>
-      <div class="link-field">
-        <label for="contextBeforeInput">Milliseconds before</label>
-        <div class="link-field-row">
-          <div class="stepper">
-            <button type="button" class="stepper-btn" id="contextBeforeInputDec" title="Decrease"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
-            <input type="text" inputmode="numeric" class="stepper-value" id="contextBeforeInput" value="0">
-            <button type="button" class="stepper-btn" id="contextBeforeInputInc" title="Increase"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
-          </div>
-        </div>
-      </div>
-      <div class="link-field">
-        <label for="contextAfterInput">Milliseconds after</label>
-        <div class="link-field-row">
-          <div class="stepper">
-            <button type="button" class="stepper-btn" id="contextAfterInputDec" title="Decrease"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
-            <input type="text" inputmode="numeric" class="stepper-value" id="contextAfterInput" value="0">
-            <button type="button" class="stepper-btn" id="contextAfterInputInc" title="Increase"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
-          </div>
-        </div>
-      </div>
-      <div class="link-dialog-actions">
-        <button type="button" id="contextDialogCancel" class="btn-mini-secondary">Cancel</button>
-        <button type="button" id="contextDialogCreate" class="btn-mini">Create</button>
-      </div>
-    </div>
-  </div>
-
   <div id="exportScopeDialog" class="hidden">
     <div class="link-dialog-card">
       <div class="link-dialog-title">Save filter</div>
@@ -8100,39 +8047,6 @@
         </div>
         <button type="button" id="exportClose" class="btn-mini-secondary">Close</button>
         <button type="button" id="exportCopy" class="btn-mini">Copy</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="countContextDialog" class="hidden">
-    <div class="link-dialog-card">
-      <div class="link-dialog-title">Count context</div>
-      <div class="link-field">
-        <label>Around each entry of <span id="countContextRefLabel" class="link-target-label"></span></label>
-      </div>
-      <div class="link-field">
-        <label for="countContextBeforeInput">Entries before</label>
-        <div class="link-field-row">
-          <div class="stepper">
-            <button type="button" class="stepper-btn" id="countContextBeforeInputDec" title="Decrease"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
-            <input type="text" inputmode="numeric" class="stepper-value" id="countContextBeforeInput" value="0">
-            <button type="button" class="stepper-btn" id="countContextBeforeInputInc" title="Increase"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
-          </div>
-        </div>
-      </div>
-      <div class="link-field">
-        <label for="countContextAfterInput">Entries after</label>
-        <div class="link-field-row">
-          <div class="stepper">
-            <button type="button" class="stepper-btn" id="countContextAfterInputDec" title="Decrease"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
-            <input type="text" inputmode="numeric" class="stepper-value" id="countContextAfterInput" value="0">
-            <button type="button" class="stepper-btn" id="countContextAfterInputInc" title="Increase"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
-          </div>
-        </div>
-      </div>
-      <div class="link-dialog-actions">
-        <button type="button" id="countContextDialogCancel" class="btn-mini-secondary">Cancel</button>
-        <button type="button" id="countContextDialogCreate" class="btn-mini">Create</button>
       </div>
     </div>
   </div>
@@ -11983,9 +11897,8 @@ document.getElementById("tempAnchorFadeReset").addEventListener("click", () => a
 /* ===================== Shared editable-stepper wiring =====================
    The click-to-nudge half of the .stepper control (see its own CSS comment)
    for every EDITABLE instance in the app — Value assertion's four fields,
-   Plot axis range, "Lines revealed per step", and the Time/Count context
-   dialogs. Read-only instances (UI scale, Log text size, Anchor fade
-   duration, viewer zoom levels, Context match nav) keep their own bespoke
+   Plot axis range and "Lines revealed per step". Read-only instances (UI
+   scale, Log text size, Anchor fade duration, viewer zoom levels, Context match nav) keep their own bespoke
    click handlers above/elsewhere, since each nudges different domain state
    (percent scale, seconds, a zoom transform, a selection) — only the
    free-typed number <input> case is generic enough to share one function.
@@ -16098,7 +16011,7 @@ function nodeHasExtractableWildcards(node) {
 // isn't itself an extraction-pattern node can still inherit Table/Plot from
 // an ancestor, as long as every filter in between only narrows the entry SET
 // (timerange, idset, level, ...) or extends it with same-shape context
-// (context/countContext) — both are transparent for extraction purposes.
+// (context) — both are transparent for extraction purposes.
 // Walking stops (returns null) the moment a "link" filter is hit — its
 // synthetic paired entries have a different shape, so nothing above it
 // carries through — or once the root/file node is reached. Returns the
@@ -16482,9 +16395,6 @@ function bakeNodeCondition(node) {
   } else if (node.filterType === "context") {
     baked.contextBefore = node.contextBefore || 0;
     baked.contextAfter = node.contextAfter || 0;
-  } else if (node.filterType === "countContext") {
-    baked.countBefore = node.countBefore || 0;
-    baked.countAfter = node.countAfter || 0;
   } else if (node.filterType === "and" || node.filterType === "or") {
     // A combiner can legitimately reach here with no baked list at all (a
     // filter file or library preset written before this model existed), and
@@ -17036,8 +16946,6 @@ const FILTER_NODE_FIELDS = [
   { key: "linkKey", kind: "sanitized", sanitize: sanitizeLinkKey, type: "link" },
   { key: "contextBefore", kind: "raw", type: "context" },
   { key: "contextAfter", kind: "raw", type: "context" },
-  { key: "countBefore", kind: "raw", type: "countContext" },
-  { key: "countAfter", kind: "raw", type: "countContext" },
   { key: "assertions", kind: "json", gate: "text" },
   { key: "columnRenames", kind: "json", gate: "text" },
   { key: "ignoredColumns", kind: "array", gate: "text" },
@@ -17327,69 +17235,19 @@ function mergeContextRanges(refEntries, beforeMs, afterMs) {
   return merged;
 }
 
-/* ===================== Count context filter: fixed number of entries
-   around reference entries ===================== */
-
-// Creates a count-context filter: analogous to createContextNode above, but
-// the window is a fixed number of entries before/after each reference entry
-// (in the whole root file's chronological order) instead of a millisecond
-// duration — useful when log density varies too much for a time window to
-// reliably capture "N entries of surrounding context".
-function createCountContextNode(parentId, beforeCount, afterCount) {
-  const parent = state.nodes[parentId];
-  if (!parent) return null;
-  const parts = [];
-  if (beforeCount > 0) parts.push("−" + beforeCount);
-  if (afterCount > 0) parts.push("+" + afterCount);
-  const node = {
-    id: uid("n"), type: "filter", name: nodeDisplayName(parent) + " ± " + parts.join("/"),
-    parentId, children: [], filterType: "countContext", value: null,
-    countBefore: beforeCount, countAfter: afterCount, inverted: false,
-  };
-  state.nodes[node.id] = node;
-  parent.children.push(node.id);
-  return activateNewNode(node);
-}
-
-// Merges each reference entry's [idx-beforeCount, idx+afterCount] index
-// window (idx = the reference entry's position in the root file's own
-// entries array, via orderIndexMap) into a sorted, non-overlapping list of
-// index ranges — the count-based counterpart of mergeContextRanges above.
-// Two windows merge when they overlap OR sit back-to-back with no gap
-// (w.start <= last.end + 1), since these are discrete integer indices, not
-// continuous timestamps: entries index 10 and 11 are adjacent with nothing
-// between them, so their groups should read as one continuous bracket the
-// same way two touching time windows do.
-function mergeCountContextRanges(refEntries, orderIndexMap, poolLen, beforeCount, afterCount) {
-  const windows = refEntries
-    .map(e => orderIndexMap.get(e.id))
-    .filter(idx => idx !== undefined)
-    .map(idx => ({ start: Math.max(0, idx - beforeCount), end: Math.min(poolLen - 1, idx + afterCount) }))
-    .sort((a, b) => a.start - b.start);
-  const merged = [];
-  for (const w of windows) {
-    const last = merged[merged.length - 1];
-    if (last && w.start <= last.end + 1) last.end = Math.max(last.end, w.end);
-    else merged.push({ start: w.start, end: w.end });
-  }
-  return merged;
-}
-
-// The result of a "context"/"countContext" filter: the entries of `pool` (the
-// root file's own entries) inside the given merged ranges, in the file's
-// natural chronological order. `ranges` come from mergeContextRanges
-// (timestamp bounds, byTs = true: [r.start, r.end] located by binary search)
-// or mergeCountContextRanges (inclusive indices into `pool`, byTs = false).
-// Merged ranges are sorted and disjoint, and a binary search is monotone in
-// its key (even on a pool that is not sorted by ts), so the index spans come
-// out ascending and disjoint and the result is just those spans copied out in
-// order — each entry once, in the pool's own order, with no id Set and no
-// second pass over the whole file.
-function contextWindowEntries(pool, ranges, byTs) {
+// The result of a "context" filter: the entries of `pool` (the root file's own
+// entries) inside the merged timestamp ranges from mergeContextRanges, each
+// [r.start, r.end] located by binary search, in the file's natural
+// chronological order. Merged ranges are sorted and disjoint, and a binary
+// search is monotone in its key (even on a pool that is not sorted by ts), so
+// the index spans come out ascending and disjoint and the result is just those
+// spans copied out in order — each entry once, in the pool's own order, with no
+// id Set and no second pass over the whole file.
+function contextWindowEntries(pool, ranges) {
   const result = [];
   for (const r of ranges) {
-    const lo = byTs ? lowerBoundByTs(pool, r.start) : r.start;
-    const hi = byTs ? upperBoundByTs(pool, r.end) : r.end + 1;
+    const lo = lowerBoundByTs(pool, r.start);
+    const hi = upperBoundByTs(pool, r.end);
     for (let i = lo; i < hi; i++) result.push(pool[i]);
   }
   return result;
@@ -18750,14 +18608,14 @@ function getEntries(nodeId) {
 // bakeNodeCondition — every side of an and/or/link node): both carry the same
 // field names, so one function serves both and a new filter type or option is
 // added here, once. Returns what `cond` keeps of `parentEntries`, inversion
-// included (context/countContext: the root file's entries around them; link:
+// included (context: the root file's entries around them; link:
 // synthetic pair entries), and caches nothing.
 // `fileId` is the root file of the node doing the evaluating (needed by
-// "context"/"countContext", which look at the whole file's entries, and by
+// "context", which looks at the whole file's entries, and by
 // "link" and the "or" sort, which use the file's order-index map).
 // `meta` is the node-only side data: an object passed by getEntriesUncached
-// gets meta.gaps ("gap") and meta.contextRanges/meta.anchorIds ("context",
-// "countContext"), which it copies onto the node; a baked side passes null and
+// gets meta.gaps ("gap") and meta.contextRanges/meta.anchorIds ("context"),
+// which it copies onto the node; a baked side passes null and
 // never computes any of it.
 // and/or/link conditions nest (see bakeNodeCondition's "and"/"or"/"link"
 // branch), so those recurse into cond.baked / cond.bakedA/bakedB through
@@ -18880,34 +18738,17 @@ function evaluateFilterCondition(cond, parentEntries, fileId, meta) {
     const gap = computeGapEntries(cond.value, parentEntries);
     result = gap.result;
     if (meta) meta.gaps = gap.gaps; // becomes node._gapMs, read by appendLogRow's Δt column, see computeGapEntries
-  } else if (cond.filterType === "context" || cond.filterType === "countContext") {
+  } else if (cond.filterType === "context") {
     const file = fileId && state.nodes[fileId];
     if (!file || parentEntries.length === 0) {
       result = [];
       if (meta) { meta.contextRanges = []; meta.anchorIds = new Set(); }
     } else {
       const pool = file.entries; // sorted ascending by .ts, see the file branch of getEntries
-      let ranges; // what renderVisibleRows draws the bracket from (node._contextRanges)
-      if (cond.filterType === "context") {
-        ranges = mergeContextRanges(parentEntries, cond.contextBefore || 0, cond.contextAfter || 0);
-        result = contextWindowEntries(pool, ranges, true);
-      } else {
-        const idxRanges = mergeCountContextRanges(parentEntries, buildOrderIndexMap(fileId), pool.length, cond.countBefore || 0, cond.countAfter || 0);
-        result = contextWindowEntries(pool, idxRanges, false);
-        // _contextRanges is read by the SAME renderer as the "context" (time)
-        // filter above, via the ts-based binary search in contextRangeIndex —
-        // so index ranges are re-expressed here in ts-space (the pool's own
-        // boundary entries' timestamps) rather than teaching the renderer a
-        // second, index-based range format. This is exact for the actual
-        // result (computed above from real indices, not from these ts
-        // bounds) — the only edge case is purely cosmetic bracket rendering
-        // when a range boundary entry shares its exact timestamp with an
-        // entry just outside the window (a tie); same accepted trade-off as
-        // the time-context bracket's own tie edge cases (see PROJECT.md).
-        if (meta) ranges = idxRanges.map(r => ({ start: pool[r.start].ts, end: pool[r.end].ts }));
-      }
+      const ranges = mergeContextRanges(parentEntries, cond.contextBefore || 0, cond.contextAfter || 0);
+      result = contextWindowEntries(pool, ranges);
       if (meta) {
-        meta.contextRanges = ranges;
+        meta.contextRanges = ranges; // what renderVisibleRows draws the bracket from (node._contextRanges)
         meta.anchorIds = new Set(parentEntries.map(e => e.id)); // which rows are the reference entries themselves
       }
     }
@@ -18918,13 +18759,13 @@ function evaluateFilterCondition(cond, parentEntries, fileId, meta) {
   // "link" results are synthetic pair entries (see buildPairEntry) whose ids
   // never match parentEntries' ids, so a parent-relative set difference
   // wouldn't mean "unmatched refs" — it would just be all of parentEntries.
-  // "context"/"countContext" have the opposite problem: every reference
+  // "context" has the opposite problem: every reference
   // entry's own window always contains itself, so result is a strict
   // superset of parentEntries and a parent-relative difference would always
   // be empty. Inversion is therefore only offered in the UI for the other
   // filter types, but this guard keeps getEntries() correct even if
   // inverted were ever set on one of these nodes some other way.
-  if (cond.inverted && cond.filterType !== "link" && cond.filterType !== "context" && cond.filterType !== "countContext") {
+  if (cond.inverted && cond.filterType !== "link" && cond.filterType !== "context") {
     // and/or is no special case here: its input entries ARE parentEntries
     // (the node's own ordinary parentId chain), so the universe to invert
     // against is just parentEntries like every other filter type.
@@ -18948,7 +18789,7 @@ function getEntriesFromBaked(baked, poolEntries, fileId) {
 // entry. For these, a tail append only has to look at the new entries (plus
 // the file's previous last entry, which may have gained continuation lines)
 // — see invalidateCachesForRoots/extendCachedEntries. Everything else
-// (and/or/link/context/countContext) looks at neighbours or re-sorts, and is
+// (and/or/link/context) looks at neighbours or re-sorts, and is
 // recomputed from scratch. ("sources" is per-entry too, but returns its
 // parent's array itself, and only ever sits under a merge, which isn't tailed.)
 const PER_ENTRY_FILTER_TYPES = new Set(["text", "after", "before", "timerange", "idset", "bookmarks", "notes", "level"]);
@@ -19063,7 +18904,7 @@ function explainCondition(cond, entry, ctx, getResult, name) {
     const more = partners.length === 1 ? " with " + formatTsFor(ctx.nodeId, partners[0].ts) + " (Δt " + formatDuration(pair.dtMs) + ")" : "";
     return { ok, reason: "Part of a pair" + more };
   }
-  if (t === "context" || t === "countContext") {
+  if (t === "context") {
     return { ok, reason: ok ? "Within the window around a reference entry" : "Outside every window" };
   }
   return { ok, reason: (ok ? "Matches " : "Does not match ") + name };
@@ -19918,11 +19759,11 @@ function toggleInvertWithUndo(nodeId) {
 function isMutableNode(node) {
   return !!node && node.type === "filter" && !node.locked;
 }
-// Nodes the NOT toggle applies to: every unlocked filter but link/context/countContext
+// Nodes the NOT toggle applies to: every unlocked filter but link/context
 // (their results have no parent-relative complement; same guard as the context menu).
 function isInvertibleNode(node) {
   return !!node && node.type === "filter" && !node.locked &&
-    node.filterType !== "link" && node.filterType !== "context" && node.filterType !== "countContext";
+    node.filterType !== "link" && node.filterType !== "context";
 }
 function toggleMuteWithUndo(ids, forceMuted) {
   const nodes = (Array.isArray(ids) ? ids : [ids]).map(id => state.nodes[id]).filter(isMutableNode);
@@ -23438,7 +23279,6 @@ function typeTagFor(node) {
     case "or": return "OR";
     case "link": return "LNK";
     case "context": return "CTX";
-    case "countContext": return "CNT";
     case "gap": return "GAP";
     case "level": return "LVL";
     case "bookmarks": return "BKM";
@@ -23468,7 +23308,7 @@ function nodeIconHTML(node) {
     : node.filterType === "and" ? ICON_AND
     : node.filterType === "or" ? ICON_OR
     : node.filterType === "link" ? ICON_LINK
-    : (node.filterType === "context" || node.filterType === "countContext") ? ICON_CONTEXT
+    : node.filterType === "context" ? ICON_CONTEXT
     : node.filterType === "level" ? ICON_FILTER
     : node.filterType === "bookmarks" ? ICON_BOOKMARK_FILLED
     : node.filterType === "notes" ? ICON_NOTE
@@ -24102,7 +23942,6 @@ function ghostTypeTag(filterType) {
     case "or": return "OR";
     case "link": return "LNK";
     case "context": return "CTX";
-    case "countContext": return "CNT";
     case "gap": return "GAP";
     case "level": return "LVL";
     case "bookmarks": return "BKM";
@@ -24121,7 +23960,7 @@ function ghostIconFor(filterType) {
     : filterType === "and" ? ICON_AND
     : filterType === "or" ? ICON_OR
     : filterType === "link" ? ICON_LINK
-    : (filterType === "context" || filterType === "countContext") ? ICON_CONTEXT
+    : filterType === "context" ? ICON_CONTEXT
     : filterType === "level" ? ICON_FILTER
     : filterType === "bookmarks" ? ICON_BOOKMARK_FILLED
     : ICON_CLOCK;
@@ -32649,13 +32488,10 @@ function renderVisibleRows(reuseRows) {
 
   // Bracket rendering only makes sense in the file's natural chronological
   // order (a manual column sort would scatter a group's rows apart), and
-  // only for the active node's own context filter, if any — "context"
-  // (time-based) and "countContext" (entry-count-based) share the exact
-  // same _contextRanges/_anchorIds shape (see getEntries), so one renderer
-  // covers both.
+  // only for the active node's own context filter, if any.
   const activeNode = state.nodes[state.activeId];
   const ctxNode = (!state.sortColumn && activeNode &&
-    (activeNode.filterType === "context" || activeNode.filterType === "countContext") && activeNode._contextRanges)
+    activeNode.filterType === "context" && activeNode._contextRanges)
     ? activeNode : null;
 
   // Match marking (see the section above textFilterMatches) — computed once
@@ -33166,11 +33002,8 @@ let contextExpandStepUnit = "entries";
 
 // The step width when contextExpandStepUnit is "time": milliseconds
 // revealed per direction. Same clamp shape as clampContextExpandStep (min
-// 1, integral) but deliberately with NO upper cap — the Time-context-
-// filter dialog's own ms fields (#contextBeforeInput/#contextAfterInput)
-// have none either, and this sits right next to that same "a duration in
-// milliseconds" idea, so an arbitrary ceiling here would be an
-// inconsistency nothing else in this area asks for.
+// 1, integral) but deliberately with NO upper cap — it is a duration in
+// milliseconds, and nothing here asks for a ceiling.
 const CONTEXT_EXPAND_STEP_MS_KEY = "philogg-context-expand-step-ms";
 let contextExpandStepMs = 500;
 function clampContextExpandStepMs(n) {
@@ -34882,7 +34715,7 @@ function buildHighlightRowUnit(i, frag, hc) {
   let markerHtml = colors && colors.length
     ? '<span class="hl-markers">' + colors.map(c => '<span class="hl-marker" style="background:' + c + '"></span>').join("") + '</span>'
     : "";
-  // Match rows carry the SAME dot the context/countContext filter draws next
+  // Match rows carry the SAME dot the context filter draws next
   // to its reference entries in the Filtered view (.ctx-anchor-dot) — one
   // marker per result, in the gutter lane, so a match reads as a match
   // without the row itself being decorated. Revealed context rows
@@ -35821,7 +35654,6 @@ function closeEscapeOverlays() {
   closeLinkDialog();
   closeAndOrDialog();
   closeGapDialog();
-  closeContextDialog();
   closeTimeRangeDialog();
   closeAssertDialog();
   closeClockOffsetDialog();
@@ -35848,7 +35680,7 @@ function closeEscapeOverlays() {
 function anyEscapeOverlayOpen() {
   const overlayIds = [
     "filterPopup", "settingsDialog", "formatDialog", "linkDialog", "andOrDialog", "gapDialog",
-    "contextDialog", "timeRangeDialog", "assertDialog", "noteDialog", "substDialog", "pruneDialog",
+    "timeRangeDialog", "assertDialog", "noteDialog", "substDialog", "pruneDialog",
     "csvExportDialog", "exportDialog", "sessionExportDialog", "filterLibrarySaveDialog",
     "filterLibraryDialog", "libraryMenu", "helpMenu", "themeEditorDialog", "columnsPanel", "repeatMenu", "colorPickerPopup", "contextMenu",
     "treeContextMenu", "extractContextMenu", "plotFullscreenOverlay", "findBar", "pairPickBanner", "burstPopover",
@@ -45975,9 +45807,8 @@ function openFilterPopup() {
 // Edit mode for an existing filter node: only "text" filters (extraction-
 // capable or not — there is no separate "extract" filterType anymore) have
 // a plain value the popup's single input can represent — and/or/link nodes
-// derive their value from two other nodes, and context filters have their
-// own before/after dialog (see openContextDialog), so this is a no-op for
-// anything else (callers already guard on filterType, this is a second line
+// derive their value from two other nodes, and context filters have none to
+// edit, so this is a no-op for anything else (callers already guard on filterType, this is a second line
 // of defense).
 function openEditFilterPopup(nodeId) {
   const node = state.nodes[nodeId];
@@ -49241,7 +49072,7 @@ function treeNodeTypeLabel(node) {
     case "and": return "AND";
     case "or": return "OR";
     case "link": return "Link";
-    case "context": case "countContext": return "Context";
+    case "context": return "Context";
     case "level": return "Level";
     case "bookmarks": return "Bookmarks";
     case "notes": return "Notes";
@@ -49573,9 +49404,8 @@ function performBulkAction(action, ids) {
 //
 // Enable matrix (a disabled button is never hidden):
 //  - 1 unlocked filter: Rename, Add to library always; Edit only for
-//    text/gap/time filters; Invert (NOT) for everything but link/context/
-//    countContext (same guards openTreeContextMenu's single-node branch
-//    applies).
+//    text/gap/time filters; Invert (NOT) for everything but link/context
+//    (same guards openTreeContextMenu's single-node branch applies).
 //  - 1 file: Adjust clock… only when it isn't merged and has entries (same
 //    guard openClockOffsetDialog itself enforces).
 //  - the locked "Bookmarks" node, nothing selected, or 2+ selected: all off
@@ -49588,8 +49418,8 @@ function performBulkAction(action, ids) {
 //
 // Applying a library preset is not on this toolbar: it is in the Library ▾
 // menu of #viewBar (openLibraryMenu). copy/cut/saveFilter/loadFilter stay on
-// the tree context menu; context/countContext have no creation entry point at all
-// (FEATURE_BACKLOG.md #79).
+// the tree context menu; context nodes are created by the Neighbors tab and the
+// assistant's create_window only.
 //
 // Returns { actions: [{action, label, icon, target, disabled, caption}] }; `caption`
 // ("Edit" / "Effect" / "Library") is the caption of the toolbar group the
@@ -49609,7 +49439,7 @@ function describeSidebarToolbarActions() {
       disabled: !(filter && (ft === "text" || ft === "gap" || isTimeFilterType(ft) || ((ft === "link" || ft === "and" || ft === "or") && hasBakedSides(filter)))) },
     { action: "linkWith", label: "Link with…", short: "Link", icon: ICON_LINK, target, caption: "Edit", disabled: !isLinkBakeableNode(filter) },
     { action: "invert", label: filter && filter.inverted ? "Remove NOT" : "Invert (NOT)", short: "NOT", icon: ICON_INVERT, target, caption: "Effect",
-      disabled: !(filter && ft !== "link" && ft !== "context" && ft !== "countContext") },
+      disabled: !(filter && ft !== "link" && ft !== "context") },
     { action: "mute", label: filter && filter.muted ? "Unmute" : "Mute", short: filter && filter.muted ? "Unmute" : "Mute", icon: filter && filter.muted ? ICON_EYE_OFF : ICON_EYE, target, caption: "Effect",
       disabled: !filter },
     { action: "clockOffset", label: "Adjust clock…", short: "Clock", icon: ICON_CLOCK, target, caption: "Effect",
@@ -49748,7 +49578,7 @@ function openTreeContextMenu(ev, clickedId) {
       // input can represent (see openEditFilterPopup); "after"/"before"/
       // "timerange" go through the dedicated time-range dialog instead (see
       // openTimeRangeDialog). and/or/link nodes derive their value from two
-      // other nodes, and context filters have their own before/after dialog.
+      // other nodes, and context filters have no editable value.
       if (node.filterType === "text" || node.filterType === "gap" || isTimeFilterType(node.filterType)) {
         edit.push({ action: "edit", label: "Edit filter…", icon: ICON_EDIT });
       } else if (node.filterType === "link" && hasBakedSides(node)) {
@@ -49770,7 +49600,7 @@ function openTreeContextMenu(ev, clickedId) {
       }
       if (canPruneToNode(node)) create.push({ action: "pruneToNode", label: "Prune file to this result…", icon: ICON_FILE_PRUNED });
       // "link" results are pair entries with no parent-relative complement
-      // (see getEntries), and "context"/"countContext" always contain their
+      // (see getEntries), and "context" always contains its
       // own reference entries so a parent-relative difference is always
       // empty — both excluded for the same reason. A "text" filter stays
       // invertible even with wildcards (NOT still makes sense on the
@@ -49778,7 +49608,7 @@ function openTreeContextMenu(ev, clickedId) {
       // NOT'd — i.e. non-wildcard-relevant — result, same as any other
       // inverted filter).
       if (node.filterType !== "link" &&
-          node.filterType !== "context" && node.filterType !== "countContext") {
+          node.filterType !== "context") {
         edit.push({
           action: "invert",
           label: node.inverted ? "Remove NOT" : "Invert (NOT)",
@@ -49797,19 +49627,6 @@ function openTreeContextMenu(ev, clickedId) {
         label: node.alert ? "Stop alerting" : "Alert on new matches",
         icon: ICON_BELL,
       });
-      // "Time context…"/"Count context…" — CREATION menu items removed
-      // (FEATURE_BACKLOG.md #79, person-confirmed): there is
-      // now no user-facing way to create a fresh context/countContext node,
-      // neither here nor on the sidebar toolbar (describeSidebarToolbarActions'
-      // own comment has the full reasoning/pointer). This ONLY removes these
-      // two menu-item pushes — openContextDialog/openCountContextDialog, the
-      // dialogs themselves, and every context/countContext filterType branch
-      // elsewhere (getEntries, rendering, all persistence carriers) are
-      // untouched and fully functional; an existing node of either type still
-      // loads, renders, evaluates, and can be renamed/deleted/copied/cut
-      // exactly as before. Leaving openContextDialog/openCountContextDialog
-      // now unreferenced by any menu item is expected, not dead code to clean
-      // up — see FEATURE_BACKLOG.md #79 for the planned replacement.
       clipFilter.push({ action: "copy", label: "Copy", icon: ICON_COPY });
       clipFilter.push({ action: "cut", label: "Cut", icon: ICON_CUT });
       if (node.filterType === "idset" && node.selectionFilter) {
@@ -50026,14 +49843,6 @@ treeContextMenu.addEventListener("click", ev => {
       toggleAlertWithUndo(treeCtxId);
       render();
     }
-    return;
-  }
-  if (action === "context") {
-    if (treeCtxId && state.nodes[treeCtxId]) openContextDialog(treeCtxId);
-    return;
-  }
-  if (action === "countContext") {
-    if (treeCtxId && state.nodes[treeCtxId]) openCountContextDialog(treeCtxId);
     return;
   }
   if (action === "saveFilter") {
@@ -51166,29 +50975,6 @@ gapValueInput.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.p
 el("#gapDialogCancel").addEventListener("click", closeGapDialog);
 gapDialogCreateBtn.addEventListener("click", commitGapDialog);
 
-/* ===================== Time context dialog (before / after duration) ===================== */
-
-const contextDialog = el("#contextDialog");
-const contextRefLabel = el("#contextRefLabel");
-const contextBeforeInput = el("#contextBeforeInput");
-const contextAfterInput = el("#contextAfterInput");
-let contextDialogRefId = null;
-
-function openContextDialog(refId) {
-  const ref = state.nodes[refId];
-  if (!ref) return;
-  contextDialogRefId = refId;
-  contextRefLabel.textContent = ref.name;
-  contextBeforeInput.value = 0;
-  contextAfterInput.value = 0;
-  contextDialog.classList.remove("hidden");
-  contextBeforeInput.focus();
-}
-function closeContextDialog() { contextDialog.classList.add("hidden"); contextDialogRefId = null; }
-contextDialog.addEventListener("click", ev => { if (ev.target === contextDialog) closeContextDialog(); });
-initNumberStepper("contextBeforeInput", { step: 1, min: 0 });
-initNumberStepper("contextAfterInput", { step: 1, min: 0 });
-
 /* ===================== CSV export dialog (extraction table) ===================== */
 
 const csvExportDialog = el("#csvExportDialog");
@@ -51303,7 +51089,7 @@ function exportOneLine(text, max) {
 
 const EXPORT_STEP_TYPE_WORDS = {
   after: "Time", before: "Time", timerange: "Time", level: "Level", and: "AND", or: "OR",
-  link: "Link", context: "Time context", countContext: "Count context", bookmarks: "Bookmarks",
+  link: "Link", context: "Time context", bookmarks: "Bookmarks",
   notes: "Notes", idset: "Entry set", sources: "Sources",
 };
 function exportColumnLabel(key) {
@@ -51886,57 +51672,6 @@ exportDialog.addEventListener("click", closeExportSaveMenu);
 exportDialog.querySelectorAll("[data-export-file]").forEach(b => b.addEventListener("click", () => { closeExportSaveMenu(); exportViewFile(b.dataset.exportFile); }));
 el("#exportClose").addEventListener("click", closeExportDialog);
 el("#exportCopy").addEventListener("click", copyTicketSnippet);
-el("#contextDialogCancel").addEventListener("click", closeContextDialog);
-el("#contextDialogCreate").addEventListener("click", () => {
-  const before = Math.max(0, Math.round(parseFloat(contextBeforeInput.value) || 0));
-  const after = Math.max(0, Math.round(parseFloat(contextAfterInput.value) || 0));
-  // At least one side has to be set, otherwise the "window" is just the
-  // reference entry itself and the filter would be a no-op.
-  if (contextDialogRefId && (before > 0 || after > 0)) {
-    if (createContextNode(contextDialogRefId, before, after)) revealFilteredView();
-  }
-  closeContextDialog();
-  render();
-});
-
-/* ===================== Count context dialog (entries before / after) =====================
-   Mirrors the Time context dialog above exactly — same open/close/backdrop
-   pattern — but the two inputs are entry counts (createCountContextNode)
-   instead of milliseconds. */
-
-const countContextDialog = el("#countContextDialog");
-const countContextRefLabel = el("#countContextRefLabel");
-const countContextBeforeInput = el("#countContextBeforeInput");
-const countContextAfterInput = el("#countContextAfterInput");
-let countContextDialogRefId = null;
-
-function openCountContextDialog(refId) {
-  const ref = state.nodes[refId];
-  if (!ref) return;
-  countContextDialogRefId = refId;
-  countContextRefLabel.textContent = ref.name;
-  countContextBeforeInput.value = 0;
-  countContextAfterInput.value = 0;
-  countContextDialog.classList.remove("hidden");
-  countContextBeforeInput.focus();
-}
-function closeCountContextDialog() { countContextDialog.classList.add("hidden"); countContextDialogRefId = null; }
-countContextDialog.addEventListener("click", ev => { if (ev.target === countContextDialog) closeCountContextDialog(); });
-initNumberStepper("countContextBeforeInput", { step: 1, min: 0 });
-initNumberStepper("countContextAfterInput", { step: 1, min: 0 });
-el("#countContextDialogCancel").addEventListener("click", closeCountContextDialog);
-el("#countContextDialogCreate").addEventListener("click", () => {
-  const before = Math.max(0, Math.round(parseFloat(countContextBeforeInput.value) || 0));
-  const after = Math.max(0, Math.round(parseFloat(countContextAfterInput.value) || 0));
-  // At least one side has to be set, otherwise the "window" is just the
-  // reference entry itself and the filter would be a no-op.
-  if (countContextDialogRefId && (before > 0 || after > 0)) {
-    if (createCountContextNode(countContextDialogRefId, before, after)) revealFilteredView();
-  }
-  closeCountContextDialog();
-  render();
-});
-
 /* ===================== Time range dialog (create/edit a "timerange" filter) =====================
    Single small dialog covering both create (mode "create", targetId = the
    new filter's parent) and edit (mode "edit", targetId = the node being
@@ -52521,7 +52256,7 @@ noteDialogInput.addEventListener("keydown", ev => {
 
 const FILTER_FILE_FORMAT = "philogg-filters";
 const FILTER_FILE_VERSION = 2;
-const FILTER_TYPES = new Set(["text", "after", "before", "timerange", "and", "or", "link", "context", "countContext", "level", "bookmarks", "notes", "sources", "idset", "gap"]);
+const FILTER_TYPES = new Set(["text", "after", "before", "timerange", "and", "or", "link", "context", "level", "bookmarks", "notes", "sources", "idset", "gap"]);
 
 // The one per-node field list of both filter serializers — serializeFilterBranch
 // (filter JSON file / library preset) and serializeFilterTreeForCache (session
@@ -52610,9 +52345,6 @@ function materializeBakedAsNode(baked, parentId) {
   } else if (baked.filterType === "context") {
     node.contextBefore = baked.contextBefore || 0;
     node.contextAfter = baked.contextAfter || 0;
-  } else if (baked.filterType === "countContext") {
-    node.countBefore = baked.countBefore || 0;
-    node.countAfter = baked.countAfter || 0;
   } else if (baked.filterType === "and" || baked.filterType === "or") {
     node.baked = JSON.parse(JSON.stringify(baked.baked));
   } else if (baked.filterType === "link") {
@@ -52783,9 +52515,6 @@ function materializeFilterNode(sn, parentId, refMap) {
   } else if (sn.filterType === "context") {
     node.contextBefore = Math.max(0, Math.round(+sn.contextBefore) || 0);
     node.contextAfter = Math.max(0, Math.round(+sn.contextAfter) || 0);
-  } else if (sn.filterType === "countContext") {
-    node.countBefore = Math.max(0, Math.round(+sn.countBefore) || 0);
-    node.countAfter = Math.max(0, Math.round(+sn.countAfter) || 0);
   } else if (sn.filterType === "text" && sn.assertions && typeof sn.assertions === "object") {
     node.assertions = sn.assertions;
   }

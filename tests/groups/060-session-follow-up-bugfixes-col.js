@@ -19,9 +19,9 @@
    list (11 items on a filter node) is now built into GROUP_ORDER buckets
    (edit/clipboard/library/danger) joined by .ctx-sep, the same grouping
    convention #contextMenu (the log-row menu) already established.
-   UPDATED, same-day later session: "Time context…"/"Count context…" removed
+   UPDATED, same-day later session: "Time context…" removed
    from the edit bucket entirely (FEATURE_BACKLOG.md #79) — there is no
-   longer any user-facing way to create a fresh context/countContext node.
+   context-menu way to create a fresh context node.
    60b's ordering assertions updated (edit group is now just edit/invert)
    and extended with an explicit absence guard plus a link-node regression
    check (see GROUP 220/221 for the sidebar toolbar's own side of this).
@@ -66,13 +66,11 @@ await withApp(async (w, d, T) => {
   // library (saveFilter) before danger (delete)
   // — verify relative order via each action's index.
   // ("Save to library…" moved out of this menu onto the sidebar toolbar's
-  // "Add to library…" action; "Apply from library…" moved to the Library ▾ menu. "Time
-  // context…"/"Count context…" were REMOVED from this menu entirely, this
-  // session — FEATURE_BACKLOG.md #79 — so the edit group is now just
-  // edit/invert; see the regression guard right below for their absence.)
+  // "Add to library…" action; "Apply from library…" moved to the Library ▾ menu. The edit group is edit/invert; there is
+  // no "Time context…" item, see the guard right below.)
   const indexOf = action => children.findIndex(c => c.dataset && c.dataset.action === action);
-  assert(indexOf("context") === -1 && indexOf("countContext") === -1,
-    "'Time context…'/'Count context…' no longer appear on a filter node's context menu — there is no user-facing way left to create a fresh one (FEATURE_BACKLOG.md #79)");
+  assert(indexOf("context") === -1,
+    "'Time context…' does not appear on a filter node's context menu");
   assert(indexOf("edit") < indexOf("invert"), "edit group stays together and in order: edit, invert");
   assert(indexOf("invert") < indexOf("copy") && indexOf("copy") < indexOf("cut"), "clipboard group (copy, cut) comes after the edit group");
   assert(indexOf("cut") < indexOf("saveFilter") && indexOf("saveFilter") < indexOf("delete"),
@@ -93,8 +91,8 @@ await withApp(async (w, d, T) => {
   w.closeTreeContextMenu();
 
   // A link filter (Invert excluded) still groups cleanly with just "edit"
-  // (Rename) in the edit group — regression guard that removing
-  // context/countContext didn't leave a dangling empty-group separator for
+  // (Rename) in the edit group — regression guard that the missing
+  // context item doesn't leave a dangling empty-group separator for
   // a filterType that also excludes invert.
   const f2 = await w.addFile("b.log", makeLog(0, 20, { msgPrefix: "other" }), () => {});
   const t1 = w.createFilterNode(f.id, "text", "message 1");
@@ -104,8 +102,8 @@ await withApp(async (w, d, T) => {
   fireContextMenu(d.querySelector('.tree-row[data-node-id="' + linkNode.id + '"]'), w);
   const linkChildren = [...d.querySelector("#treeContextMenu").children];
   const linkIndexOf = action => linkChildren.findIndex(c => c.dataset && c.dataset.action === action);
-  assert(linkIndexOf("context") === -1 && linkIndexOf("countContext") === -1 && linkIndexOf("invert") === -1,
-    "a link node's context menu offers none of invert/context/countContext");
+  assert(linkIndexOf("context") === -1 && linkIndexOf("invert") === -1,
+    "a link node's context menu offers neither invert nor context");
   assert(linkIndexOf("rename") < linkIndexOf("copy"), "rename (edit group) still precedes copy (clipboard group) for a link node");
   w.closeTreeContextMenu();
 

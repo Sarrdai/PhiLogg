@@ -342,7 +342,7 @@
     bursts: {
       label: "Error bursts",
       weight: 0.08,
-      hint: "Rare bursts of 20-80 WARN/ERROR lines within about a second. Timeline minimap bars, level bar counts, Count/Time context filters, find bar navigation.",
+      hint: "Rare bursts of 20-80 WARN/ERROR lines within about a second. Timeline minimap bars, level bar counts, time-context filters, find bar navigation.",
       make(g, ts) {
         const n = g.int(20, 80);
         let t = ts;
