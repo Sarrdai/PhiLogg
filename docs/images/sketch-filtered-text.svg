@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 720" font-family="'DejaVu Sans Mono','Courier New',monospace" font-size="12">
+  <defs>
+    <filter id="sketchy" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" result="n" seed="11"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/>
+    </filter>
+  </defs>
+  <style>
+    .ln{fill:none;stroke:#2b2b2b;stroke-width:1.6;filter:url(#sketchy)}
+    .fill{fill:#fffefb}
+    .accent{fill:#fff2cf}
+    .accent2{fill:#e4efff}
+    .lbl{fill:#111;font-weight:bold}
+    .sub{fill:#555;font-size:10.5px}
+    .tag{fill:#333;font-size:10.5px}
+  </style>
+  <rect width="1260" height="720" fill="#f5f2ea"/>
+  <text x="20" y="22" class="lbl" font-size="15">#viewBar + #fhSplit — Filtered (Surroundings aufklappen) und Text</text>
+  <rect class="ln accent" x="15" y="34" width="1230" height="30"/>
+  <text x="22" y="53" class="tag">#viewBar: #fhTabs  Patterns | Text | Filtered | Table | Plot    #levelBar    #breadcrumb</text>
+  <rect class="ln fill" x="15" y="70" width="615" height="630"/>
+  <text x="24" y="90" class="lbl">Filtered-View</text>
+  <text x="24" y="104" class="sub">#filterSlot — data-fh-tab="filter"</text>
+  <rect class="ln accent" x="24" y="116" width="597" height="26"/>
+  <text x="30" y="133" class="tag">#filteredToolbar:  Surroundings  [Expand around matches] [Expand all] [Collapse all]</text>
+  <rect class="ln fill" x="24" y="146" width="597" height="22"/>
+  <text x="30" y="161" class="tag">#tableHeader: Time  Δt  Level  Thread  Loc  Msg</text>
+  <rect class="ln fill" x="24" y="172" width="597" height="516"/>
+  <rect class="ln accent2" x="40" y="182" width="575" height="20"/>
+  <text x="46" y="196" class="tag">Treffer</text>
+  <rect class="ln fill" x="40" y="208" width="575" height="20"/>
+  <text x="46" y="222" class="tag">Show more</text>
+  <rect class="ln fill" x="40" y="234" width="575" height="20"/>
+  <text x="46" y="248" class="tag">umliegende Zeile</text>
+  <rect class="ln fill" x="40" y="260" width="575" height="20"/>
+  <text x="46" y="274" class="tag">umliegende Zeile</text>
+  <rect class="ln accent2" x="40" y="286" width="575" height="20"/>
+  <text x="46" y="300" class="tag">● Treffer (aufgeklappt)</text>
+  <rect class="ln fill" x="40" y="312" width="575" height="20"/>
+  <text x="46" y="326" class="tag">umliegende Zeile</text>
+  <rect class="ln fill" x="40" y="338" width="575" height="20"/>
+  <text x="46" y="352" class="tag">umliegende Zeile</text>
+  <rect class="ln fill" x="40" y="364" width="575" height="20"/>
+  <text x="46" y="378" class="tag">… N lines</text>
+  <rect class="ln accent2" x="40" y="390" width="575" height="20"/>
+  <text x="46" y="404" class="tag">Treffer</text>
+  <rect class="ln accent2" x="40" y="416" width="575" height="20"/>
+  <text x="46" y="430" class="tag">Treffer</text>
+  <text x="30" y="456" class="sub">Band links: Klick klappt den Abschnitt zu; Doppelklick / Enter auf der Zeile: auf-/zuklappen</text>
+  <rect class="ln fill" x="645" y="70" width="600" height="630"/>
+  <text x="654" y="90" class="lbl">Text-Tab (nur Plain-Text-Dateien)</text>
+  <text x="654" y="104" class="sub">#editorWrap — data-fh-tab="text"</text>
+  <rect class="ln accent" x="654" y="116" width="582" height="26"/>
+  <text x="660" y="133" class="tag">#textToolbar:  Pretty | Raw   Wrap   Text-Treffer</text>
+  <rect class="ln fill" x="654" y="146" width="582" height="22"/>
+  <text x="660" y="161" class="tag">#editorHeader</text>
+  <rect class="ln fill" x="654" y="172" width="582" height="516"/>
+  <text x="660" y="190" class="sub">#editorBody → #textEditor (virtualisiert, ganze Datei)</text>
+  <text x="664" y="216" class="sub">1</text>
+  <rect class="ln fill" x="690" y="202" width="540" height="18"/>
+  <text x="664" y="242" class="sub">2</text>
+  <rect class="ln fill" x="690" y="228" width="540" height="18"/>
+  <text x="664" y="268" class="sub">3</text>
+  <rect class="ln fill" x="690" y="254" width="540" height="18"/>
+  <text x="664" y="294" class="sub">4</text>
+  <rect class="ln accent2" x="690" y="280" width="540" height="18"/>
+  <text x="664" y="320" class="sub">5</text>
+  <rect class="ln fill" x="690" y="306" width="540" height="18"/>
+  <text x="664" y="346" class="sub">6</text>
+  <rect class="ln fill" x="690" y="332" width="540" height="18"/>
+  <text x="664" y="372" class="sub">7</text>
+  <rect class="ln fill" x="690" y="358" width="540" height="18"/>
+  <text x="664" y="398" class="sub">8</text>
+  <rect class="ln fill" x="690" y="384" width="540" height="18"/>
+  <text x="664" y="424" class="sub">9</text>
+  <rect class="ln accent2" x="690" y="410" width="540" height="18"/>
+  <text x="664" y="450" class="sub">10</text>
+  <rect class="ln fill" x="690" y="436" width="540" height="18"/>
+  <text x="664" y="476" class="sub">11</text>
+  <rect class="ln fill" x="690" y="462" width="540" height="18"/>
+  <text x="664" y="502" class="sub">12</text>
+  <rect class="ln fill" x="690" y="488" width="540" height="18"/>
+</svg>

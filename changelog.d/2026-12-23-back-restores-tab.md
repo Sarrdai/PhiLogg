@@ -1,0 +1,4 @@
+- **fix: Back and Forward restore the tab a node was left on (2026-12-23, person-requested)**
+  - Root cause: a node switch changed the tab before the place being left was recorded, so the history kept the new node's tab.
+  - `freezeLeftNavPlace` records it before the first tab change of a switch.
+  - **Tests**: GROUP 115 (115o). Docs: docs/ui-and-views.md.

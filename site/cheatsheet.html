@@ -131,7 +131,7 @@ kbd{font:600 12px var(--font-log);background:var(--bg-elevated);border:1px solid
         <ul>
           <li><b>Files &amp; Filters tree</b> (left): your files and the filter nodes below them. The selected node decides what the views show.</li>
           <li><b>Level chips and filter buttons</b> (row above the log): a view filter by level, plus the buttons that add filters.</li>
-          <li><b>View tabs</b>: Patterns, Context, Filtered, Table, Plot.</li>
+          <li><b>View tabs</b>: Patterns, Filtered, Table, Plot (plain-text files also have Text).</li>
           <li><b>Log toolbar</b>: find, columns, repeat folding and other view settings.</li>
           <li><b>Minimap</b>: the whole log as a time line, with zoom and time windows.</li>
           <li><b>Entry detail panel</b>: the selected row as Raw, Parsed or Pretty.</li>
@@ -144,7 +144,7 @@ kbd{font:600 12px var(--font-log);background:var(--bg-elevated);border:1px solid
           <li><b>Start broad, then narrow.</b> Use the level chips first, then add text filters below the node you are on. The tree keeps your steps readable later.</li>
           <li><b>Turn a view into a node.</b> The level chips are only a view filter. &ldquo;Add level filter&rdquo; (the button next to the chips) turns the selection into a node in the tree, so it survives switching nodes and saving.</li>
           <li><b>Fold spam.</b> &ldquo;Collapse repeats&rdquo; (Filtered view) folds consecutive rows into one with a &times;N badge. <i>Identical</i> needs equal text; <i>Same pattern</i> also folds rows that differ only in numbers, ids and paths.</li>
-          <li><b>See what led to it.</b> The Context view shows the rows around each hit, with expandable gaps in between. <kbd>Ctrl</kbd>+<kbd>&darr;</kbd> / <kbd>&uarr;</kbd> steps from hit to hit.</li>
+          <li><b>See what led to it.</b> Double-click a hit (or press <kbd>Enter</kbd>) to unfold the lines around it in place; again to hide them. <kbd>Ctrl</kbd>+<kbd>&darr;</kbd> / <kbd>&uarr;</kbd> steps from hit to hit.</li>
           <li><b>Measure durations with a link filter.</b> &ldquo;Link two events&hellip;&rdquo; pairs each start line with its end line (by thread or a captured id); you can then keep only the slow pairs.</li>
           <li><b>Use the minimap as a time window.</b> Drag on it to mark a window, then press Zoom to look closer or Filter to keep only that window.</li>
           <li><b>Bookmark and annotate.</b> <kbd>B</kbd> bookmarks the selected row, <kbd>Alt</kbd>+<kbd>N</kbd> adds a note. Both are kept in saved sessions.</li>
@@ -161,8 +161,10 @@ kbd{font:600 12px var(--font-log);background:var(--bg-elevated);border:1px solid
           <tbody>
             <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Find in the current view</td></tr>
             <tr><td><kbd>F3</kbd> / <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Next / previous find match</td></tr>
-            <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> &hellip; <kbd>5</kbd></td><td>Switch to view tab 1&ndash;5 (Patterns first)</td></tr>
-            <tr><td><kbd>Ctrl</kbd>+<kbd>&darr;</kbd> / <kbd>&uarr;</kbd></td><td>Context view: next / previous filter match</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> &hellip; <kbd>5</kbd></td><td>Switch to view tab 1&ndash;4, plain-text files 1&ndash;5 (Patterns first)</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>&darr;</kbd> / <kbd>&uarr;</kbd></td><td>Filtered view: next / previous filter match</td></tr>
+            <tr><td><kbd>Enter</kbd></td><td>Show / hide the lines around the selected row</td></tr>
+            <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Show the selected row in the parent filter / the full log</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>New filter on the selected node</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Edit the selected filter</td></tr>
             <tr><td><kbd>F2</kbd></td><td>Rename the selected filter</td></tr>

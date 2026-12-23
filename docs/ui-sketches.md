@@ -13,7 +13,7 @@ conversation.
 Top to bottom in `#content`: the (usually hidden) `#filterPopup` filter
 builder, `#timelineMinimap`, `#statusStrip`, then **`#viewBar`** — one row
 (per `philogg.html`'s own comment, it merges what used to be three separate
-rows) holding, left to right: `#fhTabs` (Context/Filtered/Stacked),
+rows) holding, left to right: `#fhTabs` (Patterns, Text, Filtered, Table, Plot),
 `#btnPinBookmarks`, `#btnNotes`, `#btnMultilineMsg`, `#btnColumns`,
 `#btnTextMatchHighlight`, `#btnHighlightMatchText`, `#levelBar` (level
 pills), `#btnApplyLevelToTree`, and `#breadcrumb` (the active filter
@@ -26,21 +26,20 @@ view) and `#detailPanel` ("Entry detail").
   `#sidebarToggle`) above `#tree`, the filter node tree; `#treeActionBar`
   appears on multi-select.
 
-## Filter views: Context / Filtered / Stacked
+## Log views: Filtered and Text
 
-![Context, Filtered, Stacked sketch](images/sketch-context-filtered-stacked.svg)
+![Filtered with unfolded surroundings, and the Text tab](images/sketch-filtered-text.svg)
 
 Switched via **`#fhTabs`** (`.view-tabs`, `data-fh-tab`):
 
-- **Context** (`data-fh-tab="highlight"`) — `#highlightWrap`. Internally
-  still named "highlight" throughout the code (legacy naming, documented in
-  `docs/ui-and-views.md`); Context-specific additions use a `context*`
-  prefix (`buildContextView`, `contextGaps`, `contextStrips`, …). Toolbar:
-  `#contextToolbar` (prev/next match, expand/collapse all).
-- **Filtered** (`data-fh-tab="filter"`, default active) — `#filterSlot`,
-  badge `.fh-panel-badge` "Filtered". Table: `#tableHeader`/`#tableBody`/`#tableRows`.
-- **Stacked** (`data-fh-tab="stacked"`) — both panels shown at once,
-  `fhLayout === "stacked"`, Context on top, Filtered below.
+- **Filtered** (`data-fh-tab="filter"`, default active) — `#filterSlot`.
+  Toolbar `#filteredToolbar` (with the "Surroundings" group `#unfoldAround`,
+  `#unfoldAll`, `#unfoldCollapse`), table `#tableHeader`/`#tableBody`/`#tableRows`.
+  A match row unfolds the lines around it in place (band, "Show more" and
+  "… N lines" filler rows).
+- **Text** (`data-fh-tab="text"`, plain-text files only) — `#editorWrap`:
+  `#textToolbar`, `#editorHeader`, `#editorBody` with the virtualized
+  editor `#textEditor` over the whole file.
 
 ## Filter tree & context menus
 
@@ -82,4 +81,4 @@ Switched via **`#fhTabs`** (`.view-tabs`, `data-fh-tab`):
 ---
 
 See `docs/ui-and-views.md` for the full prose description of how these
-regions interact (`renderMainView()` selection logic, `fhLayout`, theming).
+regions interact (`renderMainView()` selection logic, view tabs, theming).

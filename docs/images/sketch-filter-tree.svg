@@ -69,5 +69,5 @@
   <rect class="ln fill" x="400" y="436" width="110" height="20"/><text x="410" y="450" class="tag" font-size="9">#filterExtractBtn Extract</text>
   <rect class="ln accent" x="520" y="436" width="120" height="20"/><text x="530" y="450" class="tag" font-size="9">#filterSubmitBtn Add filter</text>
 
-  <text x="20" y="500" class="sub">Farb-Swatch öffnet #colorPickerPopup — schaltet die Highlight-Regel des Nodes, die die Context-View einfärbt.</text>
+  <text x="20" y="500" class="sub">Farb-Swatch öffnet #colorPickerPopup — schaltet die Highlight-Regel des Nodes, die ihre Treffer im Log einfärbt.</text>
 </svg>
