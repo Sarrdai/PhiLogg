@@ -1,0 +1,4 @@
+- **fix: more precise Settings search (2026-12-22, person-requested)**
+  - Terms match at word starts ("port" no longer finds "Export"), a shared section title no longer lists every row ("mcp"), and the found words are highlighted.
+  - Features the browser cannot offer take one line ("Desktop app only") instead of all their settings.
+  - **Tests**: GROUP settings-search. Docs: docs/ui-and-views.md.

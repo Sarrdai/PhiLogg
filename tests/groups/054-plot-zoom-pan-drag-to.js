@@ -75,7 +75,9 @@ await withApp(async (w, d, T) => {
   // Data point (50,50) sits at pixel (58+50*7.22, 362-50*3.46) = (419, 189)
   // given the home domain/708x332 plot rect established above.
   const anchorX = 419, anchorY = 189;
+  const beforeWheel = T.plotLastRender;
   svgEl.dispatchEvent(new w.WheelEvent("wheel", { bubbles: true, cancelable: true, clientX: anchorX, clientY: anchorY, deltaY: -100 }));
+  await waitFor(() => T.plotLastRender !== beforeWheel); // wheel zoom redraws once per frame
   const afterWheelIn = T.plotLastRender;
   const spanAfterWheelIn = afterWheelIn.xDomainMax - afterWheelIn.xDomainMin;
   assert(spanAfterWheelIn < 100 - 1e-6, "wheel-up (deltaY<0) over the chart zooms IN (span shrinks below the home span), got " + spanAfterWheelIn.toFixed(2));
@@ -83,6 +85,7 @@ await withApp(async (w, d, T) => {
   assert(Math.abs(dataXUnderCursor - 50) < 1, "wheel-zoom is anchored at the cursor — the data value under the mouse (50) stays under the mouse after zooming, got " + dataXUnderCursor.toFixed(2));
 
   svgEl.dispatchEvent(new w.WheelEvent("wheel", { bubbles: true, cancelable: true, clientX: anchorX, clientY: anchorY, deltaY: 100 }));
+  await waitFor(() => T.plotLastRender !== afterWheelIn);
   const spanAfterWheelOut = T.plotLastRender.xDomainMax - T.plotLastRender.xDomainMin;
   assert(spanAfterWheelOut > spanAfterWheelIn, "wheel-down (deltaY>0) at the same anchor zooms back OUT (span grows again)");
 

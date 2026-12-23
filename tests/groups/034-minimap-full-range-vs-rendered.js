@@ -98,5 +98,7 @@ await withApp(async (w, d, T) => {
   assert(firstGutter.closest(".pair-block").classList.contains("pair-selected"), "sanity: gutter re-selected");
   T.state.activeId = refNode.id;
   w.render();
-  assert(w.minimapMarkedEntries().length === 0, "a stale Link-view pair selection is ignored once a different, non-link node is active");
+  const marked = w.minimapMarkedEntries();
+  assert(marked.length === 1 && marked[0].id === fB.entries[0].id,
+    "a stale Link-view pair selection is ignored once a different, non-link node is active: only the entry the click showed stays selected, got " + marked.length);
 });

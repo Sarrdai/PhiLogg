@@ -453,6 +453,10 @@
 
   *{box-sizing:border-box;}
   html,body{height:100%;}
+  /* The page never gets wider than the window: an absolutely positioned (hidden)
+     button label sticking out would otherwise widen a phone/tablet viewport and
+     let the whole app pan sideways. */
+  html{overflow:hidden;}
   body{
     margin:0;
     background:var(--bg-app);
@@ -460,6 +464,7 @@
     font-family:var(--font-ui);
     font-size:13px;
     overflow:hidden;
+    overflow:clip;
   }
   button{font-family:inherit;}
   /* Native controls (design polish C3): real <select> / <input type=checkbox>
@@ -500,6 +505,7 @@
      are not natively selectable and the model is painted via the Custom
      Highlight API. Phone cards keep native behaviour. */
   body:not(.layout-phone) .log-row [data-sel-col]{user-select:none; -webkit-user-select:none;}
+  ::highlight(philogg-settings-search){background-color:color-mix(in srgb, var(--accent) 38%, transparent); color:inherit;}
   ::highlight(philogg-table-sel){background-color:color-mix(in srgb, var(--accent) 38%, transparent); color:inherit;}
 
   /* thin scrollbars */
@@ -613,6 +619,8 @@
   }
   #sidebarNormalContent{display:flex; flex-direction:column; min-height:0; height:100%; position:relative;}
   #sidebarScroll{flex:1 1 auto; overflow-y:auto; min-height:0;}
+  #sidebarScroll:focus{outline:none;}
+  #sidebarScroll:focus-visible{outline:2px solid var(--accent-strong); outline-offset:-2px;}
   #sidebarRail{
     display:none; width:40px; height:100%; flex-direction:column; align-items:center;
     padding:6px 0 10px; gap:10px;
@@ -634,7 +642,7 @@
      over the screen — see "Open collapsed views on hover" in PROJECT.md. */
   #sidebar.collapsed.peeking #sidebarNormalContent{
     position:absolute; top:0; left:0; bottom:0; z-index:30;
-    width:max-content; max-width:50vw;
+    width:max-content; max-width:calc(50vw / var(--ui-zoom, 1));
     background:var(--bg-panel); box-shadow:14px 0 34px rgba(0,0,0,.45);
   }
   .sidebar-rail-sep{width:20px; height:1px; background:var(--hairline); flex:0 0 auto;}
@@ -858,7 +866,7 @@
   #sidebarToolbar .stb-msg{font-size:11.5px; color:var(--text-secondary); flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-left:2px; cursor:default;}
   #sidebarToolbar .stb-sp{flex:1 1 auto;}
   #sidebarToolbar .stb-btn{
-    display:inline-flex; align-items:center; justify-content:center; gap:5px; height:28px; min-width:28px; padding:0 6px;
+    flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:5px; height:28px; min-width:28px; padding:0 6px;
     border:0; border-radius:6px; background:none; color:var(--text-secondary);
     font:inherit; font-size:12px; font-weight:500; white-space:nowrap; cursor:pointer;
   }
@@ -867,6 +875,8 @@
   #sidebarToolbar .stb-btn .icon{width:14px; height:14px; flex:0 0 auto;}
   #sidebarToolbar .stb-btn.stb-and .icon{color:var(--info);}
   #sidebarToolbar .stb-btn.stb-or .icon{color:var(--warn);}
+  /* Too narrow for all labels: fitSidebarBulkBar turns them off one by one (icon + title stay). */
+  #sidebarToolbar .stb-btn.stb-icon-only .stb-lbl{display:none;}
 
   /* tree rows */
   .tree-row{
@@ -926,7 +936,7 @@
   #treeDragLine.same, #treeDragLine.same::before{border-color:var(--text-tertiary);}
   #treeDragLine.same{border-top-style:dashed;}
   #treeDragChip{
-    position:fixed; z-index:201; display:flex; align-items:center; gap:8px; max-width:min(360px, calc(100vw - 8px));
+    position:fixed; z-index:201; display:flex; align-items:center; gap:8px; max-width:min(360px, calc(100vw / var(--ui-zoom, 1) - 8px));
     padding:5px 10px; border:1.5px solid var(--accent); border-radius:8px; background:var(--bg-elevated); color:var(--text-primary);
     font-size:12.5px; white-space:nowrap; box-shadow:0 6px 18px rgba(0,0,0,.3); pointer-events:none;
   }
@@ -2129,7 +2139,7 @@
   body.layout-phone .minimap-burst-chip{display:none;}
   body.layout-phone .minimap-burst{min-width:24px; height:18px; top:0;}
   #burstPopover{
-    position:fixed; z-index:60; box-sizing:border-box; width:min(380px, calc(100vw - 16px)); padding:10px 12px;
+    position:fixed; z-index:60; box-sizing:border-box; width:min(380px, calc(100vw / var(--ui-zoom, 1) - 16px)); padding:10px 12px;
     background:var(--bg-elevated); border:1px solid var(--border); border-radius:8px; box-shadow:0 12px 30px rgba(0,0,0,.5);
     font-size:12.3px; color:var(--text-primary);
   }
@@ -2162,7 +2172,7 @@
   /* FEATURE_BACKLOG #10, final shape (person-clarified after two wrong
      attempts, screenshots each time): the line stays at the TOP — flush
      with #timelineMinimapDragRect's own top edge, which JS pins exactly to
-     timelineMinimapSvg.offsetTop/offsetHeight (see showMinimapDragOverlay
+     the <svg>'s box (bandBox, see showMinimapDragOverlay
      below), so it reads as "inside, at the SVG's own top edge" even though
      this div is a DOM sibling of <svg>, not a child of it — deliberately
      kept outside the SVG's own innerHTML (see the comment above) so a
@@ -3135,7 +3145,7 @@
   #detailPanel.collapsed{overflow:visible; border-top:1px solid var(--hairline);}
   #detailPanel.collapsed.peeking #detailPanelInner{
     position:absolute; left:0; right:0; bottom:0; z-index:30;
-    height:auto; max-height:50vh;
+    height:auto; max-height:calc(50vh / var(--ui-zoom, 1));
     background:var(--bg-panel); box-shadow:0 -14px 34px rgba(0,0,0,.45);
   }
 
@@ -3668,6 +3678,9 @@
   .link-tool-group{display:inline-flex; align-items:center; gap:6px 12px; flex:0 0 auto;}
   #linkToolbar .toolbar-icon-btn{width:26px; height:26px;}
   body.layout-phone #linkToolbar .toolbar-icon-btn{width:36px; height:36px;}
+  /* Phone, entry sheet open: the link summary bar makes way, so the tapped pair
+     stays visible above the sheet (showLinkPairEntry). */
+  body.layout-phone.sheet-open #linkToolbar{display:none;}
   #linkWrap{
     --link-indent:16px;
     --link-cols:minmax(0,1fr) calc(92px * var(--log-text-scale)) calc(92px * var(--log-text-scale)) calc(62px * var(--log-text-scale)) 110px;
@@ -3796,6 +3809,12 @@
   .lvl-other .pair-dot{background:var(--text-tertiary);}
   .pair-row-time{font-family:var(--font-log); font-size:calc(10.8px * var(--log-text-scale)); color:var(--text-secondary); font-variant-numeric:tabular-nums; flex:0 0 auto;}
   .pair-row-msg{font-family:var(--font-log); font-size:calc(11.6px * var(--log-text-scale)); color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; min-width:0;}
+  /* Phone: rows are twice as high (linkRowHeight). Time and level on the first
+     line, the message below on the full width; both it and a tree row's text wrap to two
+     lines. */
+  body.layout-phone .pair-row{flex-wrap:wrap; align-content:center; row-gap:1px;}
+  body.layout-phone .pair-row-msg{flex:1 0 100%;}
+  body.layout-phone .pair-row-msg, body.layout-phone .tr-msg{white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; line-height:calc(16px * var(--log-text-scale));}
 
   /* ---------- Link dialog ---------- */
   #linkDialog, #gapDialog, #andOrDialog{
@@ -3855,10 +3874,10 @@
 
   /* Link dialog v2: Start / End side rows, the sentence between them, the
      "Same" key chips, the "▾" filter picker menu. */
-  #linkDialog .link-dialog-card, #andOrDialog .link-dialog-card{position:relative; max-height:calc(100vh - 32px); overflow-y:auto; box-sizing:border-box;}
+  #linkDialog .link-dialog-card, #andOrDialog .link-dialog-card{position:relative; max-height:calc(100vh / var(--ui-zoom, 1) - 32px); overflow-y:auto; box-sizing:border-box;}
   /* The link dialog grows as steps are added: it hangs from a fixed top edge instead of staying centred (which moved the top up). */
-  #linkDialog{align-items:flex-start; padding-top:max(16px, 10vh); box-sizing:border-box;}
-  #linkDialog .link-dialog-card{max-height:calc(100vh - max(16px, 10vh) - 16px);}
+  #linkDialog{align-items:flex-start; padding-top:max(16px, calc(10vh / var(--ui-zoom, 1))); box-sizing:border-box;}
+  #linkDialog .link-dialog-card{max-height:calc(100vh / var(--ui-zoom, 1) - max(16px, calc(10vh / var(--ui-zoom, 1))) - 16px);}
   .link-side{display:flex; align-items:center; gap:6px; margin-bottom:6px; position:relative;}
   .link-side-lab{flex:0 0 40px; font-size:10.5px; font-weight:650; letter-spacing:.5px; text-transform:uppercase; color:var(--text-tertiary);}
   .link-side input.link-side-input{flex:1 1 auto; min-width:0; width:auto;}
@@ -4185,7 +4204,7 @@
   }
   #filterLibrarySaveDialog.hidden, #filterLibraryDialog.hidden{display:none;}
   #filterLibraryDialog .link-dialog-card{width:min(500px, 92%);}
-  #filterLibraryList{max-height:min(360px, 50vh); overflow-y:auto; margin:-2px 0 14px;}
+  #filterLibraryList{max-height:min(360px, calc(50vh / var(--ui-zoom, 1))); overflow-y:auto; margin:-2px 0 14px;}
   #formatProvidedNotice:empty{display:none;}
   .filter-library-empty{padding:14px 2px; font-size:11.5px; color:var(--text-tertiary); line-height:1.5;}
   .filter-library-row{display:flex; align-items:center; gap:8px; padding:8px 2px; border-bottom:1px solid var(--hairline);}
@@ -4260,7 +4279,7 @@
   #btnLibrary:focus-visible{outline:2px solid var(--accent-strong); outline-offset:2px;}
   #btnLibrary .icon{width:13px; height:13px;}
   #libraryMenu{
-    position:fixed; z-index:50; width:min(320px, calc(100vw - 16px)); max-height:min(560px, calc(100vh - 80px));
+    position:fixed; z-index:50; width:min(320px, calc(100vw / var(--ui-zoom, 1) - 16px)); max-height:min(560px, calc(100vh / var(--ui-zoom, 1) - 80px));
     display:flex; flex-direction:column; font-size:12.5px; overflow:hidden;
   }
   #libraryMenu.hidden{display:none;}
@@ -4323,8 +4342,8 @@
      row layout above for both the format list and the rule list; Add/Edit
      format/rule embed INLINE within their section instead of opening
      another dialog on top (.settings-inline-panel). ---------- */
-  /* Dialog cards size in % of their fixed overlay (not vh/vw): viewport units ignore
-     the root `zoom` of UI scale, so a card sized in vh outgrew the window at >100%. */
+  /* Dialog cards size in % of their fixed overlay: viewport units ignore the root
+     `zoom` of UI scale. Where a rule needs vh/vw it divides by --ui-zoom. */
   #settingsDialog{
     position:fixed; inset:0; z-index:75; background:rgba(16,19,26,.72); backdrop-filter:blur(2px);
     display:flex; align-items:center; justify-content:center;
@@ -4410,6 +4429,7 @@
   .settings-inactive-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--hairline);}
   .settings-inactive-name{font-size:13.5px; font-weight:650; color:var(--text-primary);}
   .settings-inactive-badge{font-size:11px; color:var(--text-secondary); border:1px solid var(--border); border-radius:999px; padding:1px 8px;}
+  .settings-inactive-head:last-child{border-bottom:none;}
   .settings-inactive-head button{margin-left:auto;}
   .settings-inactive-row{padding:10px 18px; border-bottom:1px solid var(--hairline); opacity:.6;}
   .settings-inactive-row:last-child{border-bottom:none;}
@@ -5172,8 +5192,23 @@
   .plot-checkbox-row label{cursor:pointer;}
   .plot-note{font-size:10.5px; color:var(--text-tertiary); line-height:1.5;}
   #plotChartArea{flex:1 1 auto; min-width:0; display:flex; align-items:stretch; justify-content:stretch; padding:14px; position:relative;}
-  #plotSvg{width:100%; height:100%; overflow:visible; touch-action:none; cursor:crosshair;}
+  #plotSvg{width:100%; height:100%; overflow:visible; touch-action:none; cursor:crosshair; user-select:none; -webkit-user-select:none;}
   #plotSvg.hidden{display:none;}
+  /* "Split series by" legend: HTML buttons above the chart (one per series) */
+  #plotChartArea.has-split-legend{flex-direction:column;}
+  #plotChartArea.has-split-legend #plotSvg{flex:1 1 0; min-height:0; height:auto;}
+  #plotSplitLegend{display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; margin-bottom:6px;}
+  #plotSplitLegend.hidden{display:none;}
+  .plot-legend-item{
+    display:inline-flex; align-items:center; gap:5px; max-width:260px; padding:2px 6px; border:1px solid transparent;
+    border-radius:4px; background:none; color:var(--text-secondary); font-family:var(--font-mono); font-size:11px; cursor:pointer;
+  }
+  .plot-legend-item:hover{background:var(--accent-soft);}
+  .plot-legend-item[aria-pressed="false"]{opacity:.45;}
+  .plot-legend-item[aria-pressed="false"] .plot-legend-text{text-decoration:line-through;}
+  .plot-legend-swatch{width:8px; height:8px; border-radius:2px; flex:0 0 auto;}
+  .plot-legend-text{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .plot-legend-note{font-size:10.5px; color:var(--text-tertiary); padding:0 4px;}
   #plotSvg.plot-over-mark{cursor:pointer;}
   #plotMarksCanvas{position:absolute; pointer-events:none;}
   #plotMarksCanvas.hidden{display:none;}
@@ -5302,7 +5337,7 @@
   #copyToast.hidden{display:none;}
   /* Outcome toasts (showCopyToast kind: ok / download / neutral / error): a
      leading icon, a border per outcome, a long file name ellipsizes. */
-  #copyToast[data-kind]{display:flex; align-items:center; gap:8px; max-width:calc(100vw - 24px);}
+  #copyToast[data-kind]{display:flex; align-items:center; gap:8px; max-width:calc(100vw / var(--ui-zoom, 1) - 24px);}
   #copyToast[data-kind]::before{flex:none; font-weight:700; line-height:1;}
   #copyToast[data-kind="ok"]::before{content:"\2713"; color:var(--accent-strong);}
   #copyToast[data-kind="download"]::before{content:"\2193"; color:var(--accent-strong);}
@@ -5343,11 +5378,13 @@
   #whereIsWhat .wiw-sr{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}
   #whereHint, #hoverNudge{
     position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:79;
-    display:flex; align-items:center; gap:10px; max-width:calc(100vw - 24px);
+    display:flex; align-items:center; gap:10px; max-width:calc(100vw / var(--ui-zoom, 1) - 24px);
     background:var(--bg-elevated); border:1px solid var(--accent); color:var(--text-primary);
     padding:7px 10px 7px 14px; border-radius:8px; font-size:12px; box-shadow:0 10px 24px rgba(0,0,0,.4);
   }
   #whereHint.hidden, #hoverNudge.hidden{display:none;}
+  /* Kept (not dismissed) while a modal dialog is open, see "Dialog keyboard behaviour". */
+  body.modal-open #whereHint, body.modal-open #hoverNudge{display:none;}
   #whereHint .btn-mini-outline, #hoverNudge .btn-mini-outline{flex:none;}
   body.layout-phone #whereHint, body.layout-phone #whereIsWhat, body.layout-phone #hoverNudge, body.layout-phone #helpMenu{display:none !important;}
   /* "?" quick-switch menu: same shell as the other click-dismissed menus. */
@@ -5374,7 +5411,7 @@
   #filterPopup{
     position:absolute; top:56px; left:50%; transform:translateX(-50%);
     padding:10px; display:flex; flex-direction:column; gap:6px; z-index:40;
-    width:min(620px, 92%); max-height:calc(100vh - 76px); overflow-y:auto;
+    width:min(620px, 92%); max-height:calc(100vh / var(--ui-zoom, 1) - 76px); overflow-y:auto;
   }
   #filterPopup.hidden{display:none;}
   /* The input row: a bordered wrap that looks like the input and holds the
@@ -5480,6 +5517,8 @@
     display:flex; align-items:center; gap:10px; flex-wrap:wrap;
     padding-top:9px; border-top:1px solid var(--hairline);
   }
+  .filter-all-columns{font-size:11px; color:var(--text-tertiary); white-space:nowrap;}
+  .filter-all-columns.hidden{display:none;}
   .filter-token-chips{display:flex; align-items:center; gap:4px; flex-wrap:wrap;}
   .filter-token-chips.hidden{display:none;}
   /* Insert chips are actions, not toggles — they keep the app's framed
@@ -5764,7 +5803,7 @@
     padding-top:106px;
   }
   #substDialog.hidden{display:none;}
-  #substDialog .link-dialog-card{max-height:calc(100vh - 140px); overflow-y:auto; box-sizing:border-box;}
+  #substDialog .link-dialog-card{max-height:calc(100vh / var(--ui-zoom, 1) - 140px); overflow-y:auto; box-sizing:border-box;}
   .subst-chips{display:flex; flex-wrap:wrap; gap:4px; max-height:120px; overflow-y:auto;}
   .subst-chip{
     font-family:var(--font-mono); font-size:12px; padding:2px 7px; border-radius:6px; cursor:pointer;
@@ -5967,7 +6006,7 @@
   body.layout-compact #btnDrawer, body.layout-phone #btnDrawer{display:flex;}
   body.layout-compact #sidebar, body.layout-phone #sidebar{
     position:fixed; top:0; left:0; bottom:0; z-index:60;
-    width:min(340px, 86vw) !important; max-width:none;
+    width:min(340px, calc(86vw / var(--ui-zoom, 1))) !important; max-width:none;
     border-right:1px solid var(--hairline);
     transform:translateX(-100%); visibility:hidden;
     transition:transform .18s ease, visibility 0s linear .18s;
@@ -6002,7 +6041,7 @@
      covers the header's left part. */
   body.layout-compact.drawer-open #toolbar, body.layout-phone.drawer-open #toolbar{position:relative; z-index:56;}
   body.layout-compact .toolbar-right{gap:10px; min-width:0;}
-  body.layout-compact .status-text{min-width:0; max-width:34vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;}
+  body.layout-compact .status-text{min-width:0; max-width:calc(34vw / var(--ui-zoom, 1)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer;}
 
   /* ---------- Phone shell (layout-phone, < 600px) ----------
      Reader mode: header reduced to drawer / title / find / settings, one-line
@@ -6146,8 +6185,8 @@
      the page. Popups opened at a point are clamped by fitPopupToViewport(). */
   body.layout-phone .ctx-item, body.layout-phone #libraryMenu .lib-it{min-height:40px; box-sizing:border-box; font-size:14px;}
   body.layout-phone #libraryMenu .lib-search input{font-size:16px; min-height:40px;}
-  body.layout-phone #libraryMenu{left:8px; top:60px; width:calc(100vw - 16px);}
-  body.layout-phone .link-dialog-card{width:calc(100% - 16px); box-sizing:border-box; max-height:calc(100vh - 32px); overflow-y:auto; padding:16px;}
+  body.layout-phone #libraryMenu{left:8px; top:60px; width:calc(100vw / var(--ui-zoom, 1) - 16px);}
+  body.layout-phone .link-dialog-card{width:calc(100% - 16px); box-sizing:border-box; max-height:calc(100vh / var(--ui-zoom, 1) - 32px); overflow-y:auto; padding:16px;}
   body.layout-phone #substDialog, body.layout-phone #timeRangeDialog, body.layout-phone #noteDialog, body.layout-phone #clockOffsetDialog, body.layout-phone #pruneDialog, body.layout-phone #assertDialog,
   body.layout-phone #contextDialog, body.layout-phone #countContextDialog, body.layout-phone #exportScopeDialog{padding-top:16px;}
   body.layout-phone .link-dialog-card select, body.layout-phone .link-dialog-card input[type="number"],
@@ -6193,7 +6232,7 @@
   body.layout-phone .link-fieldlab{flex:1 0 100%; padding-top:0;}
   body.layout-phone .link-more summary{line-height:40px; margin-bottom:0;} /* stays display:list-item: keeps the ▸/▾ marker */
   body.layout-phone .link-side-menu .ctx-item{min-height:40px; display:flex; align-items:center;}
-  body.layout-phone #filterPopup{width:calc(100% - 16px); overflow-x:hidden; max-height:calc(100vh - 124px);}
+  body.layout-phone #filterPopup{width:calc(100% - 16px); overflow-x:hidden; max-height:calc(100vh / var(--ui-zoom, 1) - 124px);}
   body.layout-phone #filterPopup #btnCloseFilterPopup{width:40px; height:40px; flex:0 0 auto; align-items:center; justify-content:center; padding:0;}
   body.layout-phone #filterInput{font-size:16px; min-height:40px; padding:0 10px 0 0;}
   body.layout-phone .filter-scope-hint{max-width:38%; overflow:hidden; text-overflow:ellipsis;}
@@ -6231,6 +6270,11 @@
   }
   body.layout-phone #settingsDialog .settings-nav::-webkit-scrollbar{display:none;}
   body.layout-phone #settingsDialog .settings-nav-item{flex:0 0 auto; min-height:40px; white-space:nowrap; padding:6px 12px;}
+  /* Phone: a sideways-scrolling strip (settings nav, sheet tabs) fades the edge
+     that has more behind it (classes set by updateStripFade). */
+  body.layout-phone .has-more-left{-webkit-mask-image:linear-gradient(to right, transparent, #000 28px); mask-image:linear-gradient(to right, transparent, #000 28px);}
+  body.layout-phone .has-more-right{-webkit-mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent);}
+  body.layout-phone .has-more-left.has-more-right{-webkit-mask-image:linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);}
   body.layout-phone #settingsDialog .settings-nav-footnote{display:none;}
   body.layout-phone #settingsNavItemShortcuts, body.layout-phone #settingsSectionShortcuts,
   body.layout-phone #settingsCustomThemesTitle, body.layout-phone #customThemeListCard,
@@ -6257,6 +6301,15 @@
   /* Phone: the column is the full row width, so the stepper keeps its natural
      (44px-button) width and the pill toggle stays at the left like before. */
   body.layout-phone #settingsDialog .settings-row-control .pill-toggle{margin-left:0;}
+  /* A row whose only control is a switch (plus its feature's "Settings" button)
+     keeps it right of the label and hint; selects, segments and fields stack. */
+  body.layout-phone #settingsDialog .settings-row:has(> .settings-row-control > .pill-toggle):not(:has(select, input)){grid-template-columns:minmax(0, 1fr) auto; align-items:center;}
+  body.layout-phone #settingsDialog .settings-row:has(> .settings-row-control > .pill-toggle):not(:has(select, input)) > .settings-row-control{justify-self:end; flex-wrap:nowrap;}
+  /* Format cards: the Edit / Export buttons are hidden, so the name gets the
+     whole row and wraps, its badge after it. */
+  body.layout-phone #formatList .filter-library-row, body.layout-phone #formatRuleList .filter-library-row{grid-template-columns:minmax(0, 1fr);}
+  body.layout-phone #formatList .filter-library-row-name{flex-wrap:wrap;}
+  body.layout-phone #formatList .filter-library-row-title, body.layout-phone #formatRuleList .filter-library-row-name{white-space:normal; overflow-wrap:anywhere;}
   body.layout-phone #settingsDialog .license-holder, body.layout-phone #licenseContent{overflow-wrap:anywhere;}
   body.layout-phone #detailPanel{
     position:fixed; left:0; right:0; bottom:0; z-index:50; height:var(--sheet-h) !important; min-height:0;
@@ -6293,7 +6346,11 @@
   /* Sheet tabs "Entry | Facets" (JS: phoneSheetTab) share the first row with prev / next / close; the entry meta
      (or the facet count) and the Raw/Parsed/Pretty switch follow on their own rows. */
   body.layout-phone #detailToggle{display:none !important;}
-  body.layout-phone #lowerTabs{order:0; flex:1 1 auto; min-width:0; align-self:center;}
+  /* flex-basis 0: the tabs take what prev / next / close leave of the first row
+     and scroll sideways, so the three buttons never wrap. */
+  body.layout-phone #lowerTabs{order:0; flex:1 1 0; min-width:0; align-self:center; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;}
+  body.layout-phone #lowerTabs::-webkit-scrollbar{display:none;}
+  body.layout-phone .lower-tab{flex:0 0 auto;}
   body.layout-phone .lt-full{display:none;}
   body.layout-phone .lt-short{display:inline-block;}
   body.layout-phone .lower-tab{min-height:40px; padding:0 12px; font-size:12px;}
@@ -6331,7 +6388,7 @@
      are computed in JS (CARD_* constants, see "Card rows") and must match:
      10px padding, 20px head row + 4px row gap, 14px/19px message clamped to
      4 lines, 1px border-bottom. */
-  body.layout-phone { --sheet-h:62vh; }
+  body.layout-phone { --sheet-h:calc(62vh / var(--ui-zoom, 1)); }
   /* compact: the wrap button is locked on (always wrapped) but keeps its tooltip */
   body.layout-compact .toggle-wrap:disabled{pointer-events:auto; cursor:default; opacity:.7;}
   body.layout-phone #tableWrap:not(.text-mode) #tableHeader{display:none;}
@@ -6358,6 +6415,9 @@
     font-size:14px; line-height:19px;
   }
   body.layout-phone.multiline-messages #tableRows .log-row.row-grid > .col-msg{white-space:pre-wrap;}
+  /* Technical strings whose browser break points cannot be predicted wrap at any
+     character (see cardWrapForEntry), so the card is exactly as high as its text. */
+  body.layout-phone #tableRows .log-row.row-grid > .col-msg.card-anywhere{line-break:anywhere;}
   /* msgCharWidth() measures with a bare body > .col-msg probe: it must carry the card font size. */
   body.layout-phone > .col-msg{font-size:14px;}
   body.layout-phone #tableRows .hl-markers, body.layout-phone #tableRows .ctx-bracket,
@@ -6421,15 +6481,14 @@
     body.layout-phone .tree-swatch, body.layout-compact .tree-swatch{position:relative; width:18px; height:18px;}
     body.layout-phone .tree-swatch::before, body.layout-compact .tree-swatch::before{content:""; position:absolute; inset:-13px;}
     body.layout-phone .tree-swatch{pointer-events:none;}
+    body.layout-compact .tree-row:hover .tree-mute, body.layout-compact .tree-row:hover .tree-del,
     body.layout-compact .tree-row.active .tree-mute, body.layout-compact .tree-row.active .tree-del{opacity:1; width:44px; height:44px; margin-block:-4px; padding:0; align-items:center; justify-content:center;}
     body.layout-phone .tree-mute, body.layout-phone .tree-del{display:none;}
-    /* Delete x on touch: every row that shows it gets a >=44px hit area. The
-       active tree row grows the button itself (rule above); a hovered tree
-       row and an opened folder-watch/ZIP entry row (always shows it) get an
-       invisible ::before instead, so the row layout is untouched. Hidden
-       (opacity 0) buttons get none, so a stray tap can't delete. */
-    body.layout-compact .tree-row:not(.active):hover .tree-del, body.layout-compact .folder-watch-file .tree-del{position:relative;}
-    body.layout-compact .tree-row:not(.active):hover .tree-del::before, body.layout-compact .folder-watch-file .tree-del::before{content:""; position:absolute; inset:-12px;}
+    /* Delete x on touch: an opened folder-watch/ZIP entry row (always shows
+       it, and is no .tree-row) gets an invisible ::before as its hit area. Tree
+       rows that show mute/delete (active or hovered) grow the buttons (above). */
+    body.layout-compact .folder-watch-file .tree-del{position:relative;}
+    body.layout-compact .folder-watch-file .tree-del::before{content:""; position:absolute; inset:-12px;}
     body.layout-compact .folder-watch-file .tree-del{opacity:1;}
     body.layout-phone #findInput, body.layout-phone #findCloseBtn, body.layout-phone #findAddFilterBtn, body.layout-phone #findBar .find-opt, body.layout-phone #findBar .find-nav-btn{height:44px;}
     body.layout-phone #findCloseBtn, body.layout-phone #findBar .find-opt, body.layout-phone #findBar .find-nav-btn{min-width:44px;}
@@ -6458,6 +6517,12 @@
     body.layout-phone #exportDialog #exportFirstN{font-size:16px; width:64px;}
     body.layout-phone .link-dialog-card .pill-toggle::before{content:""; position:absolute; inset:-12px -6px;}
     body.layout-compact .tree-mute .icon{width:18px; height:18px;}
+    body.layout-compact #findInput, body.layout-compact #findCloseBtn, body.layout-compact #findAddFilterBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{box-sizing:border-box; height:44px;}
+    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-opt, body.layout-compact #findBar .find-nav-btn{min-width:44px;}
+    body.layout-compact #findCloseBtn, body.layout-compact #findBar .find-nav-btn{width:44px; padding:0; display:flex; align-items:center; justify-content:center;}
+    body.layout-compact .facet-value:not(.facet-link-colhead){min-height:36px;}
+    /* The burst flag keeps its size; a 44px square around it takes the finger. */
+    body.layout-phone .minimap-burst::after, body.layout-compact .minimap-burst::after{content:""; position:absolute; left:50%; top:-14px; width:max(100%, 44px); height:44px; transform:translateX(-50%);}
     body.layout-phone #settingsDialog .settings-nav-item, body.layout-compact #settingsDialog .settings-nav-item{min-height:44px;}
     body.layout-phone #settingsDialog .settings-search{height:44px;}
     body.layout-compact #settingsDialog .settings-search{height:44px;}
@@ -6477,6 +6542,17 @@
     body.layout-phone #settingsDialog .pill-toggle[aria-checked="true"]::after, body.layout-compact #settingsDialog .pill-toggle[aria-checked="true"]::after{transform:translate(24px,-50%);}
     body.layout-phone #settingsDialog .accent-swatch, body.layout-compact #settingsDialog .accent-swatch{width:32px; height:32px;}
     body.layout-phone #settingsDialog .accent-picker, body.layout-compact #settingsDialog .accent-picker{gap:12px;}
+    /* Tablet with "Inline" button labels: the 44px squares above must grow to
+       their label again, and the filter toolbar's groups wrap inside the bar
+       instead of widening the page. */
+    body.layout-compact.level-labels-inline .level-btn, body.layout-compact.level-labels-inline .level-apply,
+    body.layout-compact.filter-toolbar-labels-inline .row-action-btn:not(.rect):not(.level-btn):not(.level-apply),
+    body.layout-compact.sidebar-toolbar-labels-inline .toolbar-icon-btn.sidebar-btn,
+    body.layout-compact.view-toolbar-labels-inline .toolbar-icon-btn.row-action-btn.rect:not(.sidebar-btn),
+    body.layout-compact.view-toolbar-labels-inline .toolbar-icon-btn:has(.tb-hit):not(.repeat-chevron){width:auto; min-width:44px;}
+    body.layout-compact.filter-toolbar-labels-inline #viewBar, body.layout-compact.level-labels-inline #viewBar{flex-wrap:wrap; overflow:visible; row-gap:6px;}
+    body.layout-compact.filter-toolbar-labels-inline #viewBar .vb-group-row, body.layout-compact.level-labels-inline #viewBar .vb-group-row{flex-wrap:wrap;}
+    body.layout-compact.level-labels-inline #levelBar{flex-wrap:wrap; justify-content:flex-start;}
   }
 
   /* ---------- Picture-in-picture (desktop build) ----------
@@ -6758,7 +6834,7 @@
           </button>
         </div>
         <div id="sidebarToolbar"></div>
-        <div id="sidebarScroll">
+        <div id="sidebarScroll" tabindex="0" role="tree" aria-label="Files and filters" aria-multiselectable="true">
           <div id="folderWatchList"></div>
           <div id="zipList"></div>
           <div id="tree"></div>
@@ -6780,7 +6856,7 @@
         <button type="button" id="tourBannerClose" aria-label="Close the tour hint">× close tour</button>
       </div>
 
-      <div id="filterPopup" class="hidden">
+      <div id="filterPopup" class="hidden" aria-label="Filter">
         <form id="filterForm">
           <div class="filter-input-section">
             <div class="filter-input-row">
@@ -6831,6 +6907,7 @@
                  renderFilterColumnChipButtons (Custom Columns feature: the
                  column set is per-format/dynamic) — see activeTextFilterColumns(). -->
             <div class="filter-toggle-set" id="filterColumnChipGroup" role="group" aria-label="Search in"></div>
+            <span id="filterAllColumns" class="filter-all-columns">all columns</span>
           </div>
           <div id="filterPatternPreview" class="hidden"></div>
           <!-- Live result summary: big match count + meta lines left, a
@@ -7176,7 +7253,7 @@
             <div id="linkToolbar">
               <span id="linkInfo"></span>
               <!-- Pairs' references without an end (node._linkUnmatched): off -> inline -> only these. View only. -->
-              <button type="button" id="linkUnChip" class="link-un-chip hidden" aria-pressed="false"></button>
+              <button type="button" id="linkUnChip" class="link-un-chip hidden" aria-pressed="false" aria-label="Events without an end"></button>
               <span id="linkStats"></span>
               <!-- Why the pairs' references have no end: what typically follows them (analysisNeighbors, see renderLinkUnpairedWhy). -->
               <span id="linkUnWhy" class="link-un-why hidden"></span>
@@ -7389,6 +7466,7 @@
           <div id="plotBody">
             <div id="plotControls"></div>
             <div id="plotChartArea">
+              <div id="plotSplitLegend" class="hidden" role="group" aria-label="Plot series"></div>
               <svg id="plotSvg" xmlns="http://www.w3.org/2000/svg"></svg>
               <canvas id="plotMarksCanvas" class="hidden"></canvas>
               <canvas id="plot3dCanvas" class="hidden"></canvas>
@@ -7707,7 +7785,7 @@
        Theme mode the wheel is hidden and the presets become the ACTIVE
        theme's own highlight palette instead of the generic curated set —
        see getActiveHighlightPalette()/setColorPickerMode(). -->
-  <div id="colorPickerPopup" class="hidden">
+  <div id="colorPickerPopup" class="hidden" aria-label="Highlight colour">
     <div class="cp-mode-row assert-mode-row">
       <button type="button" class="assert-mode-btn" id="cpModeFree" data-cp-mode="free">Free</button>
       <button type="button" class="assert-mode-btn" id="cpModeTheme" data-cp-mode="theme">Theme</button>
@@ -7748,7 +7826,7 @@
           <label class="link-toggle-label" for="linkDtInput">Show only pairs with Δt</label>
           <span class="link-option-controls">
             <select id="linkDtOp"><option value="&gt;">&gt;</option><option value="&lt;">&lt;</option></select>
-            <input type="number" id="linkDtValue" min="0" step="any" value="500">
+            <input type="number" id="linkDtValue" min="0" step="any" value="500" aria-label="Time between events">
             <select id="linkDtUnit"><option value="ms">ms</option><option value="s">s</option><option value="min">min</option></select>
             <button type="button" role="switch" aria-checked="false" class="pill-toggle" id="linkDtInput"></button>
           </span>
@@ -7826,7 +7904,7 @@
         <label>Entries of <span id="gapBaseLabel" class="link-target-label"></span> after a gap of at least</label>
         <div class="link-field-row">
           <span class="link-inline-text">Gap ≥</span>
-          <input type="number" id="gapValueInput" min="0" step="any" value="1">
+          <input type="number" id="gapValueInput" min="0" step="any" value="1" aria-label="Gap duration">
           <select id="gapUnitSelect"><option value="ms">ms</option><option value="s">s</option><option value="min">min</option></select>
           <span class="link-inline-text">measured per</span>
           <select id="gapPerSelect"></select>
@@ -8091,7 +8169,7 @@
           <span class="settings-row-hint">Desired timestamp of the file's first log line.</span>
         </div>
         <div class="settings-row-control">
-          <input type="datetime-local" id="clockStartInput" step="0.001">
+          <input type="datetime-local" id="clockStartInput" step="0.001" aria-label="New time of the first entry">
         </div>
       </div>
       <div class="clock-offset-current" id="clockOffsetCurrent"></div>
@@ -9434,7 +9512,7 @@ SOFTWARE.</pre>
         </div>
         <div id="formatEditMetaTargets"></div>
         <div id="formatEditMetaAdd">
-          <select id="formatEditMetaTargetSelect"></select>
+          <select id="formatEditMetaTargetSelect" aria-label="Target format to add"></select>
           <button type="button" id="formatEditMetaAddBtn" class="btn-mini-outline">Add</button>
         </div>
         <div class="session-dialog-note">A file resolved to this format is split into one virtual file per target format at load time (classified line by line, first matching target wins), then automatically merged back into one chronological file. Needs at least 2 targets.</div>
@@ -11055,6 +11133,7 @@ let logTextScale = FONT_SCALE_DEFAULT;
 function applyFontScale(scale) {
   fontScale = Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, scale));
   document.documentElement.style.zoom = fontScale / 100;
+  document.documentElement.style.setProperty("--ui-zoom", String(fontScale / 100)); // vh/vw are scaled by zoom too: divide by this
   localStorage.setItem(FONT_SCALE_STORAGE_KEY, String(fontScale));
   const valueEl = document.getElementById("fontScaleValue");
   if (valueEl) valueEl.textContent = fontScale + "%";
@@ -11069,6 +11148,17 @@ function layoutRect(node) {
   return { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z };
 }
 function layoutViewport() { return { w: window.innerWidth / uiZoom(), h: window.innerHeight / uiZoom() }; }
+// A pointer event's position inside node, in layout px (what style.left/top inside it take).
+function layoutPoint(ev, node) {
+  const r = layoutRect(node), z = uiZoom();
+  return { x: ev.clientX / z - r.left, y: ev.clientY / z - r.top };
+}
+// Top/height (whole layout px) of an overlay covering node inside container. Measured from the
+// boxes: an <svg> has no offsetTop/offsetHeight.
+function bandBox(node, container) {
+  const r = layoutRect(node);
+  return { top: Math.round(r.top - layoutRect(container).top), height: Math.round(r.height) };
+}
 // Puts an open popup at a pointer position (visual px), 8px inside the window; guessW/guessH
 // stand in for a size that can't be measured.
 function placePopupAt(popup, x, y, guessW, guessH) {
@@ -19326,7 +19416,7 @@ function snapshotSubtree(nodeId) {
   };
   if (node.type === "file") {
     // Files are never structurally nested (always root-level), so this
-    // branch only ever runs for the top-level node of a "deleteFile" action
+    // branch only ever runs for the top-level node of a file-removing action
     // — its filter-type children still go through the branch below. Entries
     // and the live tail handle are kept by reference (not cloned) — the
     // same objects just get unplugged from entryIndex/rootIds on delete and
@@ -19340,13 +19430,17 @@ function snapshotSubtree(nodeId) {
     // formatId decides how the level bar is built (formatLevels), how tailed
     // text is parsed (appendTailText) and how the session cache reparses the
     // file on restore — losing it across an undo silently reverted a
-    // custom-format file to the builtin default. folderId rides along for the
-    // same reason (a folder-owned file never reaches this branch today, since
-    // deleteFilterNodeWithUndo routes it to closeFolderFile, but the snapshot
-    // shouldn't be the thing that makes that true).
+    // custom-format file to the builtin default. folderId / zipId put a
+    // closed watched-folder or ZIP file back into its section (see
+    // restoreFileSnapshot), localPath / sourceUrl keep "Open File Location"
+    // and the desktop wrapper's cache record working.
     if (node.formatId) copy.formatId = node.formatId;
     if (node.folderId) copy.folderId = node.folderId;
     if (node.folderRelPath) copy.folderRelPath = node.folderRelPath;
+    if (node.zipId) copy.zipId = node.zipId;
+    if (node.localPath) copy.localPath = node.localPath;
+    if (node.sourceUrl) copy.sourceUrl = node.sourceUrl;
+    if (node.collapsed) copy.collapsed = true;
     // A text file (.txt/.json/.xml) keeps its syntax and, for JSON, the
     // layout and the file's own text a layout switch re-parses from.
     if (node.textSyntax !== undefined) copy.textSyntax = node.textSyntax;
@@ -19417,6 +19511,10 @@ function restoreSubtree(snap) {
     if (snap.formatId) node.formatId = snap.formatId;
     if (snap.folderId) node.folderId = snap.folderId;
     if (snap.folderRelPath) node.folderRelPath = snap.folderRelPath;
+    if (snap.zipId) node.zipId = snap.zipId;
+    if (snap.localPath) node.localPath = snap.localPath;
+    if (snap.sourceUrl) node.sourceUrl = snap.sourceUrl;
+    if (snap.collapsed) node.collapsed = true;
     if (snap.textSyntax !== undefined) node.textSyntax = snap.textSyntax;
     if (snap.textLayout) node.textLayout = snap.textLayout;
     if (typeof snap.textRaw === "string") node.textRaw = snap.textRaw;
@@ -19455,6 +19553,34 @@ function restoreSubtree(snap) {
   return node;
 }
 
+// Puts a removed file node back at its old root position, with its filters.
+// A file whose watched folder / ZIP source no longer exists comes back as a
+// plain top-level file (inside the section it would be an invisible orphan).
+function restoreFileSnapshot(snapshot, index) {
+  const restored = restoreSubtree(snapshot);
+  if (restored.folderId && !state.folders.some(f => f.id === restored.folderId)) { delete restored.folderId; delete restored.folderRelPath; }
+  if (restored.zipId && !state.zips.some(z => z.id === restored.zipId)) delete restored.zipId;
+  const idx = index === -1 || index == null ? state.rootIds.length : Math.min(index, state.rootIds.length);
+  state.rootIds.splice(idx, 0, restored.id);
+  // Cascade-restored hidden sources (see snapshotSubtree/restoreSubtree)
+  // aren't structural children — restoreSubtree already recreated them
+  // in state.nodes, but every file node must live in state.rootIds too
+  // (deleteNode's own invariant), so splice each one in right after the
+  // merge itself.
+  if (restored.hiddenSourceIds) {
+    const at = state.rootIds.indexOf(restored.id);
+    restored.hiddenSourceIds.forEach((hid, i) => {
+      if (state.nodes[hid]) state.rootIds.splice(at + 1 + i, 0, hid);
+    });
+    restored.hiddenSourceIds.forEach(hid => {
+      if (state.nodes[hid]) persistFileNode(state.nodes[hid]);
+    });
+    delete restored.hiddenSourceIds;
+  }
+  persistFileNode(restored); // fire-and-forget — re-adds the cache record deleteNode dropped
+  return restored;
+}
+
 // The only function that pushes a NEW action — always clears the redo stack,
 // since a fresh action makes any previously-undone branch unreachable (same
 // as every standard undo/redo implementation). undo()/redo() below move
@@ -19481,8 +19607,8 @@ function deleteFilterNodeWithUndo(nodeId) {
   // A file loaded from a watched folder (node.folderId) doesn't get fully
   // removed on close — it returns to the folder's grayed listing instead of
   // vanishing, per FEATURE_BACKLOG.md "Folder watch + lazy loading". See
-  // closeFolderFile in the "Folder watch" section.
-  if (node.type === "file" && node.folderId) { closeFolderFile(nodeId); maybeQuitOnLastFileClosed(); return; }
+  // closeFolderFileWithUndo in the "Folder watch" section.
+  if (node.type === "file" && node.folderId) { closeFolderFileWithUndo(nodeId); maybeQuitOnLastFileClosed(); return; }
   if (node.type === "file") {
     const index = state.rootIds.indexOf(nodeId);
     const snapshot = snapshotSubtree(nodeId);
@@ -19671,7 +19797,12 @@ function remapColumnSettings(node, map, tally) {
   // plotConfig is edited in place: the global `plotConfig` reference may point at this very object.
   const c = node.plotConfig;
   if (c) {
-    ["xCol", "zCol", "colorCol", "arrayCol"].forEach(k => { if (c[k] != null) c[k] = one(c[k]); });
+    ["xCol", "zCol", "colorCol", "arrayCol", "splitCol"].forEach(k => { if (c[k] != null) c[k] = one(c[k]); });
+    // splitHidden keys are "<Y column>:<value>" (plotSplitKey)
+    if (Array.isArray(c.splitHidden)) c.splitHidden = c.splitHidden.map(key => {
+      const at = key.indexOf(":"), to = one(Number(key.slice(0, at)));
+      return to == null ? null : to + key.slice(at);
+    }).filter(v => v != null);
     ["yCols", "yColsMulti", "multiCols"].forEach(k => { if (Array.isArray(c[k])) c[k] = list(c[k]); });
   }
 }
@@ -19845,6 +19976,7 @@ function insertAt(parent, nodeId, index) {
 const UNDO_KIND_LABELS = {
   delete: "delete", deleteFile: "file delete", move: "move", edit: "edit",
   clockOffset: "clock adjust", create: "filter creation", batch: "assistant round", annotate: "annotation",
+  closeFolderFile: "file close", removeContainer: "close",
 };
 
 function undo() {
@@ -19860,17 +19992,21 @@ function undo() {
   // or a whole batch of them, and undo is rare enough that the trivially-correct sweep is fine.
   invalidateAllCaches();
   render();
+  // A folder file the person has opened again meanwhile is not restored a second time.
+  if (action.kind === "closeFolderFile" && action.skipped) { showCopyToast(action.snapshot.name + " is already open, nothing restored"); return; }
   showCopyToast((action.label || UNDO_KIND_LABELS[action.kind] || action.kind) + " undone");
 }
 
 // A removal shows a toast with an Undo button on every layout (phone has no visible Undo button
 // and no keyboard; elsewhere the toast is the quick way back). prevTop = undoStack's top before
-// the removal; nothing to offer when no new action was pushed (folder-watch file close).
+// the removal; nothing to offer when no new action was pushed.
 // The button only undoes while that very action is still on top.
 function offerUndoToast(prevTop, text) {
   const action = undoStack[undoStack.length - 1];
   if (!action || action === prevTop) return;
-  showCopyToast(text || (action.kind === "deleteFile" ? "File removed" : "Filter removed"), {
+  // A closed watched-folder file stays listed, so it is "closed", not "removed".
+  const fallback = action.kind === "deleteFile" ? "File removed" : action.kind === "closeFolderFile" ? "File closed" : "Filter removed";
+  showCopyToast(text || fallback, {
     label: "Undo",
     onClick: () => { if (undoStack[undoStack.length - 1] === action) undo(); },
   });
@@ -19898,30 +20034,17 @@ function undoAction(action) {
   } else if (action.kind === "annotate") {
     applyAnnotateChanges(action.changes, false);
   } else if (action.kind === "delete") {
+    // The parent can be gone for good (its file was auto-closed, or reopened as a new node).
+    if (!state.nodes[action.parentId]) return;
     const restored = restoreSubtree(action.snapshot);
     insertAt(state.nodes[action.parentId], restored.id, action.index);
     state.activeId = restored.id;
   } else if (action.kind === "deleteFile") {
-    const restored = restoreSubtree(action.snapshot);
-    const idx = action.index === -1 || action.index == null ? state.rootIds.length : Math.min(action.index, state.rootIds.length);
-    state.rootIds.splice(idx, 0, restored.id);
-    // Cascade-restored hidden sources (see snapshotSubtree/restoreSubtree)
-    // aren't structural children — restoreSubtree already recreated them
-    // in state.nodes, but every file node must live in state.rootIds too
-    // (deleteNode's own invariant), so splice each one in right after the
-    // merge itself.
-    if (restored.hiddenSourceIds) {
-      const at = state.rootIds.indexOf(restored.id);
-      restored.hiddenSourceIds.forEach((hid, i) => {
-        if (state.nodes[hid]) state.rootIds.splice(at + 1 + i, 0, hid);
-      });
-      restored.hiddenSourceIds.forEach(hid => {
-        if (state.nodes[hid]) persistFileNode(state.nodes[hid]);
-      });
-      delete restored.hiddenSourceIds;
-    }
-    state.activeId = restored.id;
-    persistFileNode(restored); // fire-and-forget — re-adds the cache record deleteNode dropped
+    state.activeId = restoreFileSnapshot(action.snapshot, action.index).id;
+  } else if (action.kind === "closeFolderFile") {
+    reopenFolderFile(action);
+  } else if (action.kind === "removeContainer") {
+    restoreContainer(action);
   } else if (action.kind === "move") {
     const node = state.nodes[action.nodeId];
     if (node) {
@@ -19970,6 +20093,7 @@ function redo() {
   updateUndoRedoButtons();
   invalidateAllCaches(); // global sweep on purpose, same reasoning as undo()
   render();
+  if (action.kind === "closeFolderFile" && action.skipped) return;
   showCopyToast((action.label || UNDO_KIND_LABELS[action.kind] || action.kind) + " redone");
 }
 
@@ -19985,6 +20109,12 @@ function redoAction(action) {
     state.activeId = action.parentId;
   } else if (action.kind === "deleteFile") {
     if (state.nodes[action.snapshot.id]) deleteNode(action.snapshot.id); // sets state.activeId itself
+  } else if (action.kind === "closeFolderFile") {
+    // Nothing to close again when the undo restored nothing (see reopenFolderFile).
+    const node = !action.skipped && state.nodes[action.snapshot.id];
+    if (node) Object.assign(action, captureFolderFileClose(node.id));
+  } else if (action.kind === "removeContainer") {
+    if (containerList(action.ownerKind).includes(action.owner)) Object.assign(action, takeContainer(action.ownerKind, action.owner));
   } else if (action.kind === "move") {
     if (state.nodes[action.nodeId]) {
       moveNode(action.nodeId, action.newParentId, action.newIndex);
@@ -21578,7 +21708,7 @@ facetPanelBody.addEventListener("mouseover", ev => {
   const nameEl = row && row.querySelector(".facet-value-name.facet-trunc");
   if (!nameEl || row.contains(ev.relatedTarget)) return;
   if (nameEl.dataset.full != null) nameEl.textContent = nameEl.dataset.full;
-  nameEl.style.setProperty("--facet-hover-max", Math.max(60, Math.floor(facetPanelBody.getBoundingClientRect().right - nameEl.getBoundingClientRect().left - 4)) + "px");
+  nameEl.style.setProperty("--facet-hover-max", Math.max(60, Math.floor(layoutRect(facetPanelBody).right - layoutRect(nameEl).left - 4)) + "px");
 });
 facetPanelBody.addEventListener("mouseout", ev => {
   const row = ev.target.closest && ev.target.closest(".facet-value");
@@ -21870,6 +22000,7 @@ const plotControls = el("#plotControls");
 const plotChartArea = el("#plotChartArea");
 const plotSvg = el("#plotSvg");
 const plotMarksCanvas = el("#plotMarksCanvas");
+const plotSplitLegend = el("#plotSplitLegend");
 const plot3dCanvas = el("#plot3dCanvas");
 const tableToolbar = el("#tableToolbar");
 const plot2dToolsGroup = el("#plot2dToolsGroup");
@@ -22048,7 +22179,7 @@ function renderViewTabs(extractCapable) {
   const tabs = currentViewTabsList(extractCapable);
   const activeVal = fhLayout === "stacked" && !isOffLogTab(fhActiveTab) ? "stacked" : fhActiveTab;
   setHtmlSynced(fhTabs, tabs.map(t =>
-    `<button type="button" class="view-tab${t.tab === activeVal ? " active" : ""}" data-fh-tab="${t.tab}" title="${escapeHtml(t.title)}"${t.disabled ? " disabled" : ""}>${t.label}</button>`
+    `<button type="button" class="view-tab${t.tab === activeVal ? " active" : ""}" data-fh-tab="${t.tab}" aria-pressed="${t.tab === activeVal}" title="${escapeHtml(t.title)}"${t.disabled ? " disabled" : ""}>${t.label}</button>`
   ).join(""));
 }
 // Ctrl+1-5: jump to the Nth tab currently shown in the View Selector (1-based,
@@ -22062,6 +22193,7 @@ function jumpToViewTab(n) {
   const t = tabs[n - 1];
   if (!t || t.disabled) return; // a disabled Table/Plot slot is a silent no-op, same as before it was omitted
   clearSidebarForcedPeek();
+  leaveFilterTreeFocus();
   if (phoneViewsOnly()) { applyFhView("filter"); state.entriesView = "filter"; state.focusRegion = "entries"; return; } // phone: Filtered only
   applyFhView(t.tab);
   state.entriesView = t.tab === "highlight" ? "highlight" : "filter";
@@ -23366,11 +23498,64 @@ function renderTree() {
     freshTree.push(vrow);
   });
   syncChildren(treeEl, freshTree);
+  syncTreeActiveDescendant();
   updateTreeDrag(); // a render during a drag (live tail, an opened node) replaced the marked rows
   renderSidebarToolbar();
   // Keep the collapsed rail's markers (active-node ancestor chain) in sync
   // with the full tree.
   if (isSidebarCollapsed()) renderSidebarRail();
+}
+
+const sidebarScrollEl = el("#sidebarScroll");
+function syncTreeActiveDescendant() {
+  const id = state.activeId ? "treeNode-" + state.activeId : "";
+  const value = id && document.getElementById(id) ? id : null;
+  if (sidebarScrollEl.getAttribute("aria-activedescendant") === value) return;
+  if (value) sidebarScrollEl.setAttribute("aria-activedescendant", value);
+  else sidebarScrollEl.removeAttribute("aria-activedescendant");
+}
+
+/* ---------- The tree as one keyboard stop ---------- */
+function isKeyboardFocus(e) {
+  try { return e.matches(":focus-visible"); } catch (err) { return true; }
+}
+function focusFilterTree() { sidebarScrollEl.focus({ preventScroll: true }); }
+function leaveFilterTreeFocus() { if (document.activeElement === sidebarScrollEl) sidebarScrollEl.blur(); }
+// Tab onto the tree = the tree region (arrows and tree shortcuts act on it).
+sidebarScrollEl.addEventListener("focus", () => {
+  state.focusRegion = "tree";
+  if (isKeyboardFocus(sidebarScrollEl) && !state.nodes[state.activeId] && state.rootIds.length && !treeCursorId()) {
+    state.activeId = state.rootIds[0];
+    render();
+  }
+});
+// ... and Tab onto a log view surface = the log views, like a press inside it.
+el("#content").addEventListener("focusin", ev => {
+  if (!ev.target.matches("button, input, select, textarea, a[href]") && isKeyboardFocus(ev.target)) state.focusRegion = "entries";
+});
+
+// Shift+F10 / ContextMenu key: the active row's context menu, operable by keyboard.
+function openTreeContextMenuByKeyboard() {
+  const node = state.nodes[state.activeId];
+  const row = node && !treeCursorId() && sidebarScrollEl.querySelector('.tree-row[data-node-id="' + CSS.escape(state.activeId) + '"]');
+  if (!row) return false;
+  focusFilterTree();
+  if (row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+  const rect = row.getBoundingClientRect();
+  openTreeContextMenu({ clientX: rect.left + 24, clientY: rect.bottom }, state.activeId);
+  // Colour has no other keyboard path (the row swatch is not a Tab stop).
+  if (node.type === "filter" && treeSelectionIds().size < 2) {
+    const item = document.createElement("div");
+    item.className = "ctx-item";
+    item.dataset.action = "color";
+    item.innerHTML = '<svg class="icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/></svg>Highlight colour…';
+    const edit = treeContextMenu.querySelector('[data-action="alert"]'); // end of the "Edit" group
+    if (edit) edit.after(item); else treeContextMenu.appendChild(item);
+  }
+  const items = [...treeContextMenu.querySelectorAll(".ctx-item")];
+  items.forEach(i => { i.tabIndex = -1; i.setAttribute("role", "menuitem"); });
+  if (items[0]) items[0].focus({ preventScroll: true });
+  return true;
 }
 
 // Flattened depth-first node-id order, matching the tree's visual
@@ -24088,7 +24273,6 @@ const TREE_DRAG_SCROLL_ZONE_PX = 32;
 const TREE_DRAG_COUNT_MAX = 200000;   // more entries to test (per dragged filter): no match count while hovering
 const TREE_DRAG_COUNT_MS = 100;       // the count is evaluated once a target was aimed at this long
 let treeDrag = null; // { id, x, y, active, touch, cx, cy, target, plan, warnCache } while the button/finger is down
-const sidebarScrollEl = el("#sidebarScroll");
 const treeDragLine = el("#treeDragLine");
 const treeDragChip = el("#treeDragChip");
 const TREE_DRAG_HOVER_SEL = ".tree-row, .folder-watch-file, .tree-row-queued, .folder-watch-header";
@@ -24674,8 +24858,8 @@ function renderRenameInput(id, node) {
   input.addEventListener("click", ev => ev.stopPropagation());
   input.addEventListener("keydown", ev => {
     ev.stopPropagation(); // don't let Delete/arrows/etc. reach the tree's global keydown handler while typing
-    if (ev.key === "Enter") { ev.preventDefault(); commit(); }
-    else if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+    if (ev.key === "Enter") { ev.preventDefault(); commit(); focusFilterTree(); }
+    else if (ev.key === "Escape") { ev.preventDefault(); cancel(); focusFilterTree(); }
   });
   input.addEventListener("blur", commit);
   requestAnimationFrame(() => { input.focus(); input.select(); });
@@ -24748,6 +24932,11 @@ function renderNode(id, depth, opts) {
   // a still-loading file needs its own count to keep updating live too.
   row.dataset.nodeId = id;
   row._syncToken = [node, opts && opts.mergeSourceColor];
+  if (!(opts && opts.mergeSourceColor)) row.id = "treeNode-" + id; // aria-activedescendant target
+  row.setAttribute("role", "treeitem");
+  row.setAttribute("aria-level", String(depth + 1));
+  row.setAttribute("aria-selected", id === state.activeId || state.multiSelect.has(id) ? "true" : "false");
+  if (nodeHasCollapsibleChildren(node)) row.setAttribute("aria-expanded", node.collapsed ? "false" : "true");
 
   // Expand/collapse chevron — ALWAYS in the same fixed-width slot, whether
   // or not this particular row actually has anything to collapse (person-
@@ -24767,6 +24956,7 @@ function renderNode(id, depth, opts) {
   if (hasRealChildren) {
     const chevron = document.createElement("button");
     chevron.type = "button";
+    chevron.tabIndex = -1; // the tree is one Tab stop; arrows expand/collapse
     const expanded = !node.collapsed;
     chevron.className = "tree-chevron" + (expanded ? " expanded" : "");
     chevron.title = node.collapsed ? "Expand" : "Collapse";
@@ -24794,6 +24984,7 @@ function renderNode(id, depth, opts) {
   if (node.type === "filter") {
     const swatch = document.createElement("button");
     swatch.type = "button";
+    swatch.tabIndex = -1;
     swatch.className = "tree-swatch" + (node.highlightColor ? "" : " empty");
     if (node.highlightColor) swatch.style.background = node.highlightColor;
     swatch.title = node.highlightColor
@@ -24812,6 +25003,7 @@ function renderNode(id, depth, opts) {
     const src = opts.mergeSourceColor;
     const swatch = document.createElement("button");
     swatch.type = "button";
+    swatch.tabIndex = -1;
     swatch.className = "tree-swatch" + (src.color ? "" : " empty");
     if (src.color) swatch.style.background = src.color;
     swatch.title = src.color
@@ -24956,6 +25148,7 @@ function renderNode(id, depth, opts) {
   if (isInvertibleNode(node) && !(opts && opts.mergeSourceColor)) {
     const inv = document.createElement("button");
     inv.className = "tree-invert";
+    inv.tabIndex = -1;
     inv.innerHTML = ICON_INVERT;
     inv.title = node.inverted ? "Remove NOT" : "Invert (NOT)";
     inv.addEventListener("click", ev => { ev.stopPropagation(); toggleInvertWithUndo(id); render(); });
@@ -24964,6 +25157,7 @@ function renderNode(id, depth, opts) {
   if (isMutableNode(node) && !(opts && opts.mergeSourceColor)) {
     const mute = document.createElement("button");
     mute.className = "tree-mute";
+    mute.tabIndex = -1;
     mute.innerHTML = node.muted ? ICON_EYE_OFF : ICON_EYE;
     mute.title = node.muted ? "Unmute (M)" : "Mute — pass entries through unchanged (M)";
     mute.addEventListener("click", ev => { ev.stopPropagation(); toggleMuteWithUndo([id]); render(); });
@@ -24972,6 +25166,7 @@ function renderNode(id, depth, opts) {
   if (!node.locked && !(opts && opts.mergeSourceColor)) {
     const del = document.createElement("button");
     del.className = "tree-del";
+    del.tabIndex = -1;
     del.innerHTML = ICON_CLOSE;
     del.title = node.type === "file"
       ? (node.folderId ? "Close file (stays listed in its watched folder)" : "Remove file")
@@ -25240,10 +25435,14 @@ function renderPathTreeDirRow(owner, dir, depth, expanded) {
     row.className = "tree-row tree-dir-row" + (active ? " tree-cursor" : ""); // cursor-only: dashed outline, not the filled .active
     row.style.paddingLeft = (8 + depth * TREE_INDENT_STEP) + "px";
     row.title = dir.path;
+    row.setAttribute("role", "treeitem");
+    row.setAttribute("aria-level", String(depth + 1));
+    row.setAttribute("aria-expanded", expanded ? "true" : "false");
     const slot = document.createElement("span");
     slot.className = "tree-chevron-slot";
     const chevron = document.createElement("button");
     chevron.type = "button";
+    chevron.tabIndex = -1;
     chevron.className = "tree-chevron" + (expanded ? " expanded" : "");
     chevron.title = expanded ? "Collapse" : "Expand";
     chevron.innerHTML = '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>';
@@ -25371,6 +25570,7 @@ function renderLevelBar() {
     btn.type = "button";
     btn._syncKey = "l:" + lvl;
     btn.dataset.level = lvl; // queried directly by name elsewhere (tests, format editor rows) without needing a rebuild
+    btn.setAttribute("aria-pressed", isActive ? "true" : "false");
     const label = levelBarTitle(lvl, counts[lvl] || 0);
     btn.title = label; // accessible name, since the button itself carries no visible text
     const n = counts[lvl] || 0;
@@ -26356,14 +26556,16 @@ function plotRolesOf(ci) {
   if (t === "scatter" || t === "3d" ? c.yCols[0] === ci : c.yCols.includes(ci)) r.push("Y");
   if (t === "3d" && c.zCol === ci) r.push("Z");
   if ((t === "scatter" || t === "3d") && c.colorCol === ci) r.push("C");
+  const split = plotSplitColumn();
+  if (split && split.colIndex === ci) r.push("S");
   return r;
 }
 function fillRoleBadges(chip) {
   const ci = +chip.dataset.col;
   let box = chip.querySelector(".pattern-chip-roles");
-  if (!plotChipIsPlottable(ci)) { if (box) box.remove(); return; }
-  if (!box) { box = document.createElement("span"); box.className = "pattern-chip-roles"; chip.appendChild(box); }
   const roles = plotRolesOf(ci);
+  if (!plotChipIsPlottable(ci) && !roles.includes("S")) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("span"); box.className = "pattern-chip-roles"; chip.appendChild(box); }
   const color = columnColor(ci);
   box.innerHTML = roles.length
     ? roles.map(r => '<span class="pattern-role" style="background:' + color + '">' + r + "</span>").join("")
@@ -26382,6 +26584,7 @@ function setPlotColumnRole(role, ci) {
     c.yCols = single ? [ci].concat(c.yCols.filter(v => v !== ci)) : (c.yCols.includes(ci) ? c.yCols.filter(v => v !== ci) : c.yCols.concat(ci));
   }
   else if (role === "z") c.zCol = ci;
+  else if (role === "split") { c.splitCol = c.splitCol === ci ? null : ci; c.splitHidden = []; }
   else if (role === "color") c.colorCol = c.colorCol === ci ? null : ci;
   else if (role === "nocolor") c.colorCol = null;
   else if (role === "cols") {
@@ -26394,6 +26597,7 @@ function setPlotColumnRole(role, ci) {
     if (c.colorCol === ci) c.colorCol = null;
     if (c.multiCols.includes(ci)) { c.multiCols = c.multiCols.filter(v => v !== ci); plotParallelBrushes.delete(ci); }
   }
+  if (role === "x" || role === "y" || role === "z") c.axesChosen = true;
   plotZoom = null;
   renderPlotControls();
   renderPlotChart();
@@ -26428,12 +26632,16 @@ function plotRoleMenuItems(ci) {
     const removable = roles.some(r => r === "C") || roles.some(r => /^\d+$/.test(r)) || (roles.includes("Y") && !(t === "scatter" || t === "3d") && !valueChart);
     items.push({ t: "Not plotted", dis: !removable, note: !removable && roles.length ? "pick another column" : "", fn: () => setPlotColumnRole("none", ci) });
   }
+  if (PLOT_SPLIT_TYPES.has(t) && isSplitColumn(ec)) {
+    const on = roles.includes("S");
+    items.push({ t: on ? "Stop splitting" : "Split by " + ec.name, kb: "S", on, fn: () => setPlotColumnRole("split", ci) });
+  }
   if (ci >= 0 && lastPatternViewArgs && lastPatternViewArgs[2] && lastPatternViewArgs[2].onToggle) {
     const col = lastPatternViewArgs[1][ci];
     if (items.length) items.push({ sep: true });
     items.push({ t: col && col.ignored ? "Include column" : "Ignore column", fn: () => lastPatternViewArgs[2].onToggle(ci) });
     // A word/text column: "Keep only <value of the selected row>" turns its placeholder into that literal
-    // (the small step towards FEATURE_BACKLOG #127, a real split by value).
+    // ("Split by" above draws every value instead).
     const keep = lastPatternViewArgs[2].onKeepOnly;
     if (keep && col && (col.type === "word" || col.type === "text") && !col.ignored) {
       const selRow = state.selectedId != null ? extractRowsData.find(r => r.entry && r.entry.id === state.selectedId) : null;
@@ -26589,6 +26797,7 @@ function renderLinkView(node) {
   if (linkNodeId !== node.id) {
     linkNodeId = node.id;
     linkSelectedPairIndex = null;
+    dropLinkShownEntry();
     linkViewUnmatched = 0;
     linkViewSort = "time";
     linkViewMode = "tree";
@@ -26611,6 +26820,7 @@ function renderLinkView(node) {
   linkUnChip.setAttribute("aria-pressed", linkViewUnmatched > 0 ? "true" : "false");
   linkUnChip.textContent = linkViewUnmatched === 2 ? "only " + fmt(unmatched.length) + " without end"
     : fmt(unmatched.length) + " without end" + (linkViewUnmatched === 1 ? " · inline" : "");
+  linkUnChip.setAttribute("aria-label", linkUnChip.textContent);
   linkSortSeg.querySelectorAll("[data-link-sort]").forEach(b => b.setAttribute("aria-pressed", b.dataset.linkSort === linkViewSort ? "true" : "false"));
   renderLinkUnpairedWhy(node, unmatched);
   // Tree layout: a single-step nested link, view mode Tree, and not the "only without end" chip state (flat list).
@@ -26753,16 +26963,20 @@ linkUnWhyDetails.addEventListener("click", ev => {
   finishAnalysisFilter(f, null);
 });
 
+// One row's height: the Log-text-scaled base, two of them on phone (the message
+// gets the full width below / two lines, see the layout-phone .pair-row CSS).
+function linkRowHeight() { return currentLayoutTier === "phone" ? LINK_PAIR_ROW_HEIGHT * 2 : LINK_PAIR_ROW_HEIGHT; }
+
 // height(n real entries) = n rows + the block's own bottom margin; an
 // unmatched block carries one more row-height line (the "no … found" row).
 function linkBlockHeight(n, unmatched) {
-  return (n + (unmatched ? 1 : 0)) * LINK_PAIR_ROW_HEIGHT + LINK_BLOCK_MARGIN;
+  return (n + (unmatched ? 1 : 0)) * linkRowHeight() + LINK_BLOCK_MARGIN;
 }
 function computeLinkBlockOffsets() {
   const offsets = new Array(linkPairsData.length + 1);
   offsets[0] = 0;
   for (let i = 0; i < linkPairsData.length; i++) {
-    offsets[i + 1] = offsets[i] + (linkTreeMode ? LINK_PAIR_ROW_HEIGHT : linkBlockHeight(linkPairsData[i].realEntries.length, linkPairsData[i].unmatched));
+    offsets[i + 1] = offsets[i] + (linkTreeMode ? linkRowHeight() : linkBlockHeight(linkPairsData[i].realEntries.length, linkPairsData[i].unmatched));
   }
   linkBlockOffsets = offsets;
 }
@@ -26858,6 +27072,7 @@ window.addEventListener("resize", () => { renderLinkVisibleBlocks(); updateLinkN
 // what the row-action buttons ("Message"/"Extract", see singleMessageActionEntry) and
 // the minimap marker act on, so both follow it (backlog #129).
 function linkSelectionChanged() {
+  if (linkSelectedPairIndex == null) dropLinkShownEntry();
   applyLinkSelectionClasses();
   updateMinimapSelectionMarkers();
   updateRowActionButtons();
@@ -26867,6 +27082,46 @@ function applyLinkSelectionClasses() {
   if (linkSelectedPairIndex == null) return;
   const block = linkBody.querySelector('.pair-block[data-pair-index="' + linkSelectedPairIndex + '"], .link-trow[data-pair-index="' + linkSelectedPairIndex + '"]');
   if (block) block.classList.add("pair-selected");
+}
+
+// The entry selection showLinkPairEntry made goes away with the pair selection
+// it came from (deselect, relayout, another link node).
+let linkShownEntryId = null;
+function dropLinkShownEntry() {
+  const id = linkShownEntryId;
+  linkShownEntryId = null;
+  if (id === null || state.selectedId !== id) return;
+  state.selectedId = null;
+  updateSelectedRowClass(id);
+  updateDetailPanel();
+  updateRowActionButtons();
+}
+// Shows `entry` (of the pair at `index`) in the entry detail while the pair
+// stays the Link view's selection, without scrolling the list away or changing
+// the view. `openSheet` (a tap/click): on phone this opens the sheet, like
+// tapping a card does.
+function showLinkPairEntry(index, entry, openSheet) {
+  const heightWas = linkScroll.clientHeight;
+  const previousId = applySelection(entry.id); // drops the pair selection, restored below
+  linkSelectedPairIndex = index;
+  linkShownEntryId = entry.id;
+  state.entriesView = "filter"; // Up/Down keep moving the pair selection
+  if (openSheet && currentLayoutTier === "phone") {
+    phoneSheetOpen = true;
+    if (phoneSheetTab !== "why") phoneSheetTab = "entry";
+  }
+  updateSelectedRowClass(previousId);
+  updateDetailPanel();
+  linkSelectionChanged();
+  // The sheet / detail panel took height from the list: keep the pair above it.
+  const sel = linkScroll.clientHeight < heightWas && linkBody.querySelector(".pair-selected");
+  if (sel) {
+    const r = layoutRect(sel), view = layoutRect(linkScroll);
+    if (r.bottom > view.bottom) {
+      linkScroll.scrollTop += Math.min(r.top - view.top, r.bottom - view.bottom);
+      renderLinkVisibleBlocks();
+    }
+  }
 }
 
 // Up/Down navigation for the Link view's block selection (mirrors
@@ -26888,6 +27143,8 @@ function setLinkSelectionIndex(next) {
   else if (bottom > linkScroll.scrollTop + linkScroll.clientHeight) linkScroll.scrollTop = bottom - linkScroll.clientHeight;
   renderLinkVisibleBlocks();
   linkSelectionChanged();
+  const it = linkPairsData[next];
+  if (it) showLinkPairEntry(next, it.realEntries[0], false);
 }
 
 // Tree mode, ←/→: → expands a collapsed pair, otherwise moves to its first child; ← collapses an expanded
@@ -26916,7 +27173,7 @@ function buildPairBlock(entryData, index) {
   const block = document.createElement("div");
   block.className = "pair-block" + (entryData.unmatched ? " pair-unmatched" : "");
   block.dataset.pairIndex = index;
-  block.style.setProperty("--pair-h", LINK_PAIR_ROW_HEIGHT + "px");
+  block.style.setProperty("--pair-h", linkRowHeight() + "px");
   // Listeners capture the pair and its entries (context menu, dblclick reveal) and each row carries
   // `_pickEntry` (buildPairRow): all of them are part of the token, so a block over other objects is replaced.
   block._syncToken = [pair, ...realEntries];
@@ -26939,9 +27196,17 @@ function buildPairBlock(entryData, index) {
   // to nothing. dblclick/contextmenu on a row (buildPairRow) still target
   // that single real entry, since click and dblclick are independent DOM
   // events.
-  block.addEventListener("click", () => {
-    linkSelectedPairIndex = linkSelectedPairIndex === index ? null : index;
-    linkSelectionChanged();
+  // A click also shows one entry in the entry detail: the clicked row's, else
+  // the first. A second click deselects (not on phone, where it is the way to
+  // reopen the closed sheet).
+  block.addEventListener("click", ev => {
+    if (linkSelectedPairIndex === index && currentLayoutTier !== "phone") {
+      linkSelectedPairIndex = null;
+      linkSelectionChanged();
+      return;
+    }
+    const row = ev.target.closest(".pair-row");
+    showLinkPairEntry(index, row ? row._pickEntry : realEntries[0], true);
   });
 
   const rowsWrap = document.createElement("div");
@@ -26949,7 +27214,7 @@ function buildPairBlock(entryData, index) {
   realEntries.forEach((entry, i) => {
     const cell = document.createElement("div");
     cell.className = "pair-g-cell " + levelClass(entry.level, entry.formatId);
-    cell.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+    cell.style.height = linkRowHeight() + "px";
     const dt = document.createElement("span");
     dt.className = "pair-dt";
     if (i > 0) {
@@ -26969,13 +27234,13 @@ function buildPairBlock(entryData, index) {
   if (entryData.unmatched) {
     const cell = document.createElement("div");
     cell.className = "pair-g-cell pair-g-missing";
-    cell.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+    cell.style.height = linkRowHeight() + "px";
     cell.innerHTML = '<span class="pair-dt">\u2014</span><span class="pair-rail"><span class="pair-dot"></span></span>';
     gutter.appendChild(cell);
     const missing = document.createElement("div");
     missing.className = "pair-missing";
-    missing.style.height = LINK_PAIR_ROW_HEIGHT + "px";
-    missing.style.lineHeight = LINK_PAIR_ROW_HEIGHT + "px";
+    missing.style.height = linkRowHeight() + "px";
+    missing.style.lineHeight = linkRowHeight() + "px";
     missing.textContent = linkMissingText;
     missing.title = linkMissingText;
     rowsWrap.appendChild(missing);
@@ -26990,7 +27255,7 @@ function buildPairRow(entry) {
   const row = document.createElement("div");
   row.className = "pair-row " + levelClass(entry.level, entry.formatId) + pairPickRowClass(entry);
   row._pickEntry = entry; // read by the pick-mode click interceptor (pickedEntryOfRow)
-  row.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+  row.style.height = linkRowHeight() + "px";
   row.innerHTML =
     '<span class="pair-row-time">' + escapeHtml(entryTimeText(entry)) + '</span>' +
     levelBadgeHtml(entry) +
@@ -27079,7 +27344,7 @@ function buildPairTreeRow(it, index, zero) {
   row.className = "link-trow " + (it.unmatched ? "tr-open" : levelClass(endE.level, endE.formatId));
   row.dataset.pairIndex = index;
   row.dataset.key = it.key;
-  row.style.height = LINK_PAIR_ROW_HEIGHT + "px";
+  row.style.height = linkRowHeight() + "px";
   row.style.setProperty("--d", it.depth);
   row.title = it.unmatched ? entryTimeText(startE) + " \u00B7 " + linkMissingText : entryTimeText(startE) + " \u2192 " + entryTimeText(endE);
   let guides = "";
@@ -27142,8 +27407,9 @@ linkBody.addEventListener("click", ev => {
     if (it) toggleLinkTreeKey(it.key); // the key itself, not its string form in dataset (Collapse all stores the same values)
     return;
   }
-  linkSelectedPairIndex = +row.dataset.pairIndex;
-  linkSelectionChanged();
+  const index = +row.dataset.pairIndex, it = linkPairsData[index];
+  if (!it) return;
+  showLinkPairEntry(index, it.unmatched ? it.pair : (ev.target.closest(".tr-endt") ? it.pair.second : it.pair.first), true);
 });
 // Double-click: the End cell reveals the end entry in the Context view, anywhere else the start entry.
 linkBody.addEventListener("dblclick", ev => {
@@ -27189,7 +27455,7 @@ function defaultPlotConfig() {
   // Y series and so truncate yCols down to it, see the plot-type-btn click
   // handler below — doesn't lose the rest of it; switching back to Line/Bar
   // restores yCols from here instead of staying stuck on the single column.
-  return { type: "line", xCol: null, yCols: [], yColsMulti: [], zCol: null, colorCol: null, colorMap: "default", xMin: "", xMax: "", yMin: "", yMax: "", zMin: "", zMax: "", normalize: false, axisEqual: false, axisEqual3d: "off", yColsInit: false, arrayCol: null, profileRow: -1, arraySource: "array", multiCols: [], multiColsInit: false };
+  return { type: "line", xCol: null, yCols: [], yColsMulti: [], zCol: null, colorCol: null, colorMap: "default", xMin: "", xMax: "", yMin: "", yMax: "", zMin: "", zMax: "", normalize: false, axisEqual: false, axisEqual3d: "off", yColsInit: false, arrayCol: null, profileRow: -1, arraySource: "array", multiCols: [], multiColsInit: false, splitCol: null, splitHidden: [], axesChosen: false };
 }
 const PLOT_CHART_TYPES = new Set(["line", "bar", "scatter", "3d", "heatmap", "profile", "radar", "parallel"]);
 const PLOT_AXIS_EQUAL_3D_MODES = new Set(["off", "all", "xy", "xz", "yz"]);
@@ -27219,6 +27485,9 @@ function sanitizePlotConfig(raw) {
   if (raw.arraySource === "array" || raw.arraySource === "columns") cfg.arraySource = raw.arraySource;
   if (Array.isArray(raw.multiCols)) cfg.multiCols = [...new Set(raw.multiCols.filter(Number.isInteger))];
   if (typeof raw.multiColsInit === "boolean") cfg.multiColsInit = raw.multiColsInit;
+  if (Number.isInteger(raw.splitCol)) cfg.splitCol = raw.splitCol;
+  if (Array.isArray(raw.splitHidden)) cfg.splitHidden = raw.splitHidden.filter(v => typeof v === "string");
+  if (typeof raw.axesChosen === "boolean") cfg.axesChosen = raw.axesChosen;
   return cfg;
 }
 // The full plot definition (chart type, axes, color-by, axis-equal,
@@ -27356,6 +27625,90 @@ function parseValueForPlot(raw, type) {
   return NaN;
 }
 function isPlottableType(type) { return type === "float" || type === "int" || type === "hex" || type === "time"; }
+
+/* ---------- "Split series by" ----------
+   Line/Bar/Scatter can draw one series per distinct value of a word/text
+   column (plotConfig.splitCol). The legend (#plotSplitLegend, HTML buttons)
+   hides single series: plotConfig.splitHidden holds their plotSplitKey. */
+const PLOT_SPLIT_TYPES = new Set(["line", "bar", "scatter"]);
+const PLOT_SPLIT_MAX_SERIES = 12;
+// The series colours: the column palette, extended so that all 12 series differ.
+const PLOT_SPLIT_PALETTE = ["#4fc7c3", "#c792ea", "#e8a94a", "#6fa8ff", "#f0708a", "#8bd17c",
+  "#e0553d", "#b5b83a", "#8a6fe0", "#b9835a", "#2f9e6e", "#8d99ae"];
+function isSplitColumn(c) { return !!c && (c.type === "word" || c.type === "text"); }
+// The column the current chart is split by, or null (none chosen, not a
+// Line/Bar/Scatter, or the stored column is gone / no longer a word/text one).
+function plotSplitColumn() {
+  if (plotConfig.splitCol == null || !PLOT_SPLIT_TYPES.has(plotConfig.type)) return null;
+  const c = findExtractColumn(plotConfig.splitCol);
+  return isSplitColumn(c) ? c : null;
+}
+function plotSplitKey(yCol, value) { return yCol + ":" + value; }
+// The values of column ci to draw, in order of first appearance: at most
+// `max`, the most frequent ones; `omitted` counts the others.
+function plotSplitValues(ci, max) {
+  const counts = new Map(); // insertion order = first appearance
+  for (const row of extractRowsData) {
+    const v = String(row.values[ci] == null ? "" : row.values[ci]);
+    counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  let values = [...counts.keys()];
+  if (values.length > max) {
+    const top = new Set(values.slice().sort((a, b) => counts.get(b) - counts.get(a)).slice(0, max));
+    values = values.filter(v => top.has(v));
+  }
+  return { values, omitted: counts.size - values.length };
+}
+// Shows/updates the split legend (null hides it). The buttons are only
+// rebuilt when the series change, so keyboard focus survives a toggle.
+let plotSplitLegendKey = null;
+function renderPlotSplitLegend(series, omitted) {
+  const box = plotSplitLegend;
+  box.classList.toggle("hidden", !series);
+  plotChartArea.classList.toggle("has-split-legend", !!series);
+  if (!series) { box.innerHTML = ""; plotSplitLegendKey = null; return; }
+  const key = JSON.stringify([series.map(s => [s.key, s.name, s.color]), omitted]);
+  if (key !== plotSplitLegendKey) {
+    plotSplitLegendKey = key;
+    box.innerHTML = series.map(s =>
+      '<button type="button" class="plot-legend-item" data-key="' + escapeHtml(s.key) + '" title="' + escapeHtml(s.name) + '">' +
+      '<span class="plot-legend-swatch" style="background:' + s.color + '"></span><span class="plot-legend-text">' + escapeHtml(s.name) + "</span></button>"
+    ).join("") + (omitted ? '<span class="plot-legend-note">+ ' + formatCount(omitted) + " more value" + (omitted === 1 ? "" : "s") + ", not shown</span>" : "");
+  }
+  box.querySelectorAll(".plot-legend-item").forEach((b, i) => b.setAttribute("aria-pressed", series[i].hidden ? "false" : "true"));
+}
+// The same legend painted onto the PNG export (the SVG does not contain it):
+// returns its height; draws only when `draw`.
+function paintPlotSplitLegend(ctx, width, draw) {
+  const items = [...plotSplitLegend.children];
+  if (!items.length) return 0;
+  const css = getComputedStyle(plotSplitLegend.firstElementChild);
+  ctx.font = css.fontSize + " " + css.fontFamily;
+  ctx.textBaseline = "middle";
+  const ROW = 18, PAD = 14;
+  let x = PAD, y = PAD;
+  items.forEach(it => {
+    const button = it.classList.contains("plot-legend-item");
+    const text = it.textContent;
+    const w = ctx.measureText(text).width + (button ? 13 : 0);
+    if (x > PAD && x + w > width - PAD) { x = PAD; y += ROW; }
+    if (draw) {
+      const off = it.getAttribute("aria-pressed") === "false";
+      ctx.globalAlpha = off ? 0.45 : 1;
+      if (button) {
+        ctx.fillStyle = it.querySelector(".plot-legend-swatch").style.backgroundColor;
+        ctx.fillRect(x, y + ROW / 2 - 4, 8, 8);
+      }
+      ctx.fillStyle = css.color;
+      const tx = x + (button ? 13 : 0);
+      ctx.fillText(text, tx, y + ROW / 2);
+      if (off) ctx.fillRect(tx, y + ROW / 2, w - 13, 1);
+      ctx.globalAlpha = 1;
+    }
+    x += w + 14;
+  });
+  return y + ROW;
+}
 
 // --- Color scale for the optional 3rd ("color by value") scatter/3D dimension ---
 // PLOT_COLOR_MAP_DEFAULT stays the pre-existing blue->yellow->red scale (the
@@ -27531,6 +27884,13 @@ function selectPlotEntry(entry) {
   updateSelectedRowClass(previousId); // also refreshes the plot's ring/highlight, see refreshPlotSelection
   updateDetailPanel();
 }
+el("#plotSplitLegend").addEventListener("click", ev => {
+  const b = ev.target.closest(".plot-legend-item");
+  if (!b) return;
+  const key = b.dataset.key, hidden = plotConfig.splitHidden;
+  plotConfig.splitHidden = hidden.includes(key) ? hidden.filter(k => k !== key) : hidden.concat(key);
+  renderPlotChart();
+});
 plotSvg.addEventListener("click", ev => {
   if (plotDragSuppressClick) { plotDragSuppressClick = false; return; }
   const entry = plotMarkEntry(ev);
@@ -27633,10 +27993,7 @@ function plotSvgPointFromEvent(ev) {
     y: (ev.clientY - rect.top) * (plotLastRender.H / rect.height),
   };
 }
-function plotChartAreaPointFromEvent(ev) {
-  const rect = plotChartArea.getBoundingClientRect();
-  return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
-}
+function plotChartAreaPointFromEvent(ev) { return layoutPoint(ev, plotChartArea); }
 function plotDataXFromSvgX(svgX) {
   const r = plotLastRender;
   return r.xDomainMin + (svgX - r.left) / r.plotW * (r.xDomainMax - r.xDomainMin);
@@ -27655,12 +28012,38 @@ function plotPointInPlotArea(svgPt) {
 // un-clamped here; renderPlotChart clamps it against the home view.
 function zoomPlotAt(dataX, dataY, factor) {
   if (!plotLastRender) return;
-  const r = plotLastRender;
+  const d = plotViewDomain();
   plotZoom = {
-    x0: dataX - (dataX - r.xDomainMin) * factor, x1: dataX + (r.xDomainMax - dataX) * factor,
-    y0: dataY - (dataY - r.yDomainMin) * factor, y1: dataY + (r.yDomainMax - dataY) * factor,
+    x0: dataX - (dataX - d.xDomainMin) * factor, x1: dataX + (d.xDomainMax - dataX) * factor,
+    y0: dataY - (dataY - d.yDomainMin) * factor, y1: dataY + (d.yDomainMax - dataY) * factor,
   };
   renderPlotChart();
+}
+
+// Wheel zoom redraws once per animation frame: each event only moves the view state (plotZoom /
+// plot3dView); renderPlotChart drops a redraw that is still pending.
+let plotRedrawRaf = 0;
+function schedulePlotRedraw() {
+  if (plotRedrawRaf) return;
+  plotRedrawRaf = requestAnimationFrame(() => { plotRedrawRaf = 0; if (extractView === "plot") renderPlotChart(); });
+}
+// The domain the next redraw will show: plotLastRender's, or the accumulated zoom while one is pending.
+function plotViewDomain() {
+  const r = plotLastRender;
+  if (!plotRedrawRaf || !plotZoom) return r;
+  const [xDomainMin, xDomainMax] = clampZoomAxis(r.xHomeDomainMin, r.xHomeDomainMax, plotZoom.x0, plotZoom.x1);
+  const [yDomainMin, yDomainMax] = clampZoomAxis(r.yHomeDomainMin, r.yHomeDomainMax, plotZoom.y0, plotZoom.y1);
+  return { xDomainMin, xDomainMax, yDomainMin, yDomainMax };
+}
+function wheelZoomPlotAt(svgPt, factor) {
+  const r = plotLastRender, d = plotViewDomain();
+  const dataX = d.xDomainMin + (svgPt.x - r.left) / r.plotW * (d.xDomainMax - d.xDomainMin);
+  const dataY = d.yDomainMin + (r.top + r.plotH - svgPt.y) / r.plotH * (d.yDomainMax - d.yDomainMin);
+  plotZoom = {
+    x0: dataX - (dataX - d.xDomainMin) * factor, x1: dataX + (d.xDomainMax - dataX) * factor,
+    y0: dataY - (dataY - d.yDomainMin) * factor, y1: dataY + (d.yDomainMax - dataY) * factor,
+  };
+  schedulePlotRedraw();
 }
 
 // #viewBar's row-actions group is context-aware across Filtered/Table/Plot
@@ -27827,7 +28210,8 @@ function composePlotExport(ctx, width, height) {
   ctx.restore();
   return true;
 }
-function svgToPngDataUrl(svgEl, width, height, bgColor, compose) {
+// `header`: { height, paint(ctx) } drawn in a band above the SVG (the split legend).
+function svgToPngDataUrl(svgEl, width, height, bgColor, compose, header) {
   return new Promise((resolve, reject) => {
     const clone = svgEl.cloneNode(true);
     clone.setAttribute("width", width);
@@ -27840,11 +28224,13 @@ function svgToPngDataUrl(svgEl, width, height, bgColor, compose) {
     img.onload = () => {
       const scale = window.devicePixelRatio || 1;
       const canvas = document.createElement("canvas");
-      canvas.width = width * scale; canvas.height = height * scale;
+      const top = header ? header.height : 0;
+      canvas.width = width * scale; canvas.height = (height + top) * scale;
       const ctx = canvas.getContext("2d");
       ctx.scale(scale, scale);
       ctx.fillStyle = bgColor;
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(0, 0, width, height + top);
+      if (header) { header.paint(ctx); ctx.translate(0, top); }
       ctx.drawImage(img, 0, 0, width, height);
       if (compose) compose(ctx, width, height);
       URL.revokeObjectURL(url);
@@ -27876,7 +28262,14 @@ async function exportPlotImage() {
       dataUrl = canvas.toDataURL("image/png");
     } else {
       const rect = plotChartArea.getBoundingClientRect();
-      dataUrl = await svgToPngDataUrl(plotSvg, Math.round(rect.width), Math.round(rect.height), bg, composePlotExport);
+      const width = Math.round(rect.width);
+      let height = Math.round(rect.height), header = null;
+      if (!plotSplitLegend.classList.contains("hidden")) {
+        height -= Math.round(plotSplitLegend.getBoundingClientRect().height);
+        const measure = document.createElement("canvas").getContext("2d");
+        header = { height: paintPlotSplitLegend(measure, width, false), paint: ctx => paintPlotSplitLegend(ctx, width, true) };
+      }
+      dataUrl = await svgToPngDataUrl(plotSvg, width, height, bg, composePlotExport, header);
     }
   } catch (e) {
     showCopyToast("Could not save the plot image.");
@@ -27907,6 +28300,16 @@ function getPlotViewportEntries() {
   // Checking X alone previously counted such off-screen points as "visible."
   const yTypes = plotConfig.yCols.map(yCol => findExtractColumn(yCol).type);
   const out = [];
+  if (plotLastRender.split) {
+    // Split series: only what is drawn counts (hidden and left-out values do not).
+    const rows = new Set();
+    for (const p of visiblePlotPoints()) {
+      const x = isBarChart ? p.rowIndex + 0.5 : p.x;
+      if (x >= xDomainMin - 1e-9 && x <= xDomainMax + 1e-9 && p.y >= yDomainMin - 1e-9 && p.y <= yDomainMax + 1e-9) rows.add(p.rowIndex);
+    }
+    extractRowsData.forEach((row, r) => { if (rows.has(r) && row.entry) out.push(row.entry); });
+    return out;
+  }
   extractRowsData.forEach((row, r) => {
     // Bar's X is categorical row-index space (see renderPlotChart) — each
     // row occupies the pixel slot [r, r+1), so its center is what a visible
@@ -27929,7 +28332,7 @@ plotSvg.addEventListener("wheel", ev => {
   const pt = plotSvgPointFromEvent(ev);
   if (!pt || !plotPointInPlotArea(pt)) return;
   ev.preventDefault();
-  zoomPlotAt(plotDataXFromSvgX(pt.x), plotDataYFromSvgY(pt.y), ev.deltaY < 0 ? PLOT_ZOOM_WHEEL_FACTOR : 1 / PLOT_ZOOM_WHEEL_FACTOR);
+  wheelZoomPlotAt(pt, ev.deltaY < 0 ? PLOT_ZOOM_WHEEL_FACTOR : 1 / PLOT_ZOOM_WHEEL_FACTOR);
 }, { passive: false });
 
 // Middle-click-drag panning (rAF-batched like every other high-frequency
@@ -28084,6 +28487,10 @@ function plotHandleHoverMove(ev) {
   if (!row) { plotTooltip.classList.add("hidden"); return; }
   let html = plotTooltipColumnLine(hit.xCol, row) + "<br>" + plotTooltipColumnLine(hit.yCol, row, hit.seriesName);
   if (hit.colorCol != null) html += "<br>" + plotTooltipColumnLine(hit.colorCol, row);
+  if (hit.splitCol != null) {
+    const col = findExtractColumn(hit.splitCol);
+    html += "<br>" + escapeHtml(col.name) + ": <b>" + escapeHtml(String(row.values[hit.splitCol] || "(empty)")) + "</b>";
+  }
   plotTooltip.innerHTML = html;
   plotTooltip.classList.remove("hidden"); // needs to be visible (not display:none) before offsetWidth/Height below can measure it
   positionPlotTooltip(plotChartAreaPointFromEvent(ev));
@@ -28102,7 +28509,7 @@ const PLOT_TOOLTIP_MARGIN = 4; // min distance from the chart area's own edges
 // rendered size — not a guessed one — so it's correct regardless of how
 // long the column names/values in it happen to be.
 function positionPlotTooltip(areaPt) {
-  const areaRect = plotChartArea.getBoundingClientRect();
+  const areaRect = layoutRect(plotChartArea);
   const tw = plotTooltip.offsetWidth, th = plotTooltip.offsetHeight;
 
   let left = areaPt.x + PLOT_TOOLTIP_GAP;
@@ -28812,6 +29219,11 @@ function renderPlotControls() {
     '</select></div>';
 
   const arrayChart = isValueChartType(plotConfig.type);
+  const split = plotSplitColumn();
+  const splitColumns = PLOT_SPLIT_TYPES.has(plotConfig.type) ? extractColumns.filter(isSplitColumn) : [];
+  const splitField = !splitColumns.length ? "" :
+    '<div class="plot-field"><label>Split series by</label><select id="plotSplitSelect"><option value="">None</option>' +
+    splitColumns.map(c => '<option value="' + c.colIndex + '">' + escapeHtml(c.name) + " (" + c.type + ")</option>").join("") + "</select></div>";
   let html = '<div class="plot-field"><label>Chart type</label><div class="plot-type-row" id="plotTypeRow">';
   html += ['line', 'bar', 'scatter', '3d', 'heatmap', 'profile', 'radar', 'parallel'].map(t =>
     '<div class="plot-type-btn' + (plotConfig.type === t ? ' active' : '') + '" data-type="' + t + '">' + plotTypeIcon(t) +
@@ -28855,15 +29267,19 @@ function renderPlotControls() {
 
   if (plotConfig.type === "scatter") {
     html += '<div class="plot-field"><label>Y axis</label><select id="plotYSelectSingle">' + colOptions + '</select></div>';
-    html += '<div class="plot-field"><label>Color by (optional)</label><select id="plotColorSelect"><option value="">None</option>' + colOptions + '</select></div>';
-    html += colorMapField;
+    html += splitField;
+    html += '<div class="plot-field"><label>Color by (optional)</label><select id="plotColorSelect"' +
+      (split ? ' disabled title="Off while the series are split: each series has its own color"' : "") +
+      '><option value="">None</option>' + colOptions + '</select></div>';
+    if (!split) html += colorMapField;
   } else if (plotConfig.type !== "3d" && !arrayChart) {
     html += '<div class="plot-field"><label>Y axis (select one or more)</label><div class="plot-y-list" id="plotYList">' +
       plottable.filter(c => c.index !== plotConfig.xCol).map((c, i) =>
         '<label class="plot-y-item"><input type="checkbox" data-col="' + c.index + '"' + (plotConfig.yCols.includes(c.index) ? " checked" : "") + '>' +
         '<span class="plot-y-swatch" style="background:' + columnColor(c.index) + '"></span>' + escapeHtml(c.name) + (c.unit ? ' <span class="plot-y-unit">' + escapeHtml(c.unit) + '</span>' : '') + '</label>'
       ).join("") + '</div></div>';
-    if (plottable.length > 2) {
+    html += splitField;
+    if (plottable.length > 2 || split) {
       html += '<div class="plot-checkbox-row"><button type="button" role="switch" aria-checked="' + (plotConfig.normalize ? "true" : "false") + '" class="pill-toggle" id="plotNormalize"></button><label for="plotNormalize">Normalize each series (0\u20131)</label></div>';
     }
   }
@@ -28903,7 +29319,7 @@ function renderPlotControls() {
   // The selected values (select .value / checkbox state) are set after the
   // markup below, so they belong in the cache key too — a role chip or axis
   // menu changes plotConfig without rebuilding anything else.
-  const controlsKey = html + "\0" + JSON.stringify([plotConfig.xCol, plotConfig.yCols, plotConfig.zCol, plotConfig.colorCol, plotConfig.multiCols, plotConfig.arraySource, plotConfig.arrayCol]);
+  const controlsKey = html + "\0" + JSON.stringify([plotConfig.xCol, plotConfig.yCols, plotConfig.zCol, plotConfig.colorCol, plotConfig.multiCols, plotConfig.arraySource, plotConfig.arrayCol, plotConfig.splitCol]);
   if (controlsKey === lastPlotControlsHtml) return;
   lastPlotControlsHtml = controlsKey;
   plotControls.innerHTML = html;
@@ -28911,6 +29327,7 @@ function renderPlotControls() {
   plotControls.querySelectorAll(".plot-type-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const wasSingleYType = plotConfig.type === "scatter" || plotConfig.type === "3d";
+      const was3d = plotConfig.type === "3d";
       plotConfig.type = btn.dataset.type;
       const isSingleYType = plotConfig.type === "scatter" || plotConfig.type === "3d";
       if (isSingleYType && !wasSingleYType && plotConfig.yCols.length) {
@@ -28923,6 +29340,19 @@ function renderPlotControls() {
       } else if (!isSingleYType && wasSingleYType && plotConfig.yColsMulti.length) {
         plotConfig.yCols = plotConfig.yColsMulti.slice();
       }
+      // 3D without a chosen axis: the first three numeric pattern columns as
+      // X/Y/Z (a position). Leaving 3D again drops that X, so the other
+      // charts get their time default back.
+      if (plotConfig.type === "3d" && !plotConfig.axesChosen) {
+        const own = plottable.filter(c => c.index !== INDEX_COL && c.index !== ELAPSED_COL && c.index !== DT_COL);
+        if (own.length >= 3) {
+          plotConfig.xCol = own[0].index;
+          plotConfig.yCols = [own[1].index];
+          plotConfig.zCol = own[2].index;
+        }
+      } else if (was3d && plotConfig.type !== "3d" && !plotConfig.axesChosen) {
+        plotConfig.xCol = null;
+      }
       // A heatmap's X is a time axis first of all — the Index default
       // every other chart starts from is swapped for t(ms) on the way in.
       if (plotConfig.type === "heatmap" && plotConfig.xCol === INDEX_COL && findExtractColumn(ELAPSED_COL)) plotConfig.xCol = ELAPSED_COL;
@@ -28934,21 +29364,32 @@ function renderPlotControls() {
   });
   if (arrayChart) { wireValueChartControls(); return; }
   el("#plotXSelect").value = plotConfig.xCol;
-  el("#plotXSelect").addEventListener("change", ev => { plotConfig.xCol = +ev.target.value; plotZoom = null; renderPlotControls(); renderPlotChart(); });
+  el("#plotXSelect").addEventListener("change", ev => { plotConfig.xCol = +ev.target.value; plotConfig.axesChosen = true; plotZoom = null; renderPlotControls(); renderPlotChart(); });
+  const splitSel = el("#plotSplitSelect");
+  if (splitSel) {
+    splitSel.value = split ? split.colIndex : "";
+    splitSel.addEventListener("change", ev => {
+      plotConfig.splitCol = ev.target.value === "" ? null : +ev.target.value;
+      plotConfig.splitHidden = [];
+      plotZoom = null;
+      renderPlotControls();
+      renderPlotChart();
+    });
+  }
 
   if (plotConfig.type === "scatter" || plotConfig.type === "3d") {
     el("#plotYSelectSingle").value = plotConfig.yCols[0];
-    el("#plotYSelectSingle").addEventListener("change", ev => { plotConfig.yCols = [+ev.target.value]; plotZoom = null; renderPlotChart(); });
+    el("#plotYSelectSingle").addEventListener("change", ev => { plotConfig.yCols = [+ev.target.value]; plotConfig.axesChosen = true; plotZoom = null; renderPlotChart(); });
     el("#plotColorSelect").value = plotConfig.colorCol == null ? "" : plotConfig.colorCol;
     el("#plotColorSelect").addEventListener("change", ev => { plotConfig.colorCol = ev.target.value === "" ? null : +ev.target.value; renderPlotControls(); renderPlotChart(); });
-    if (plotConfig.colorCol != null) {
+    if (plotConfig.colorCol != null && !split) {
       el("#plotColorMapSelect").value = plotConfig.colorMap;
       el("#plotColorMapSelect").addEventListener("change", ev => { plotConfig.colorMap = ev.target.value; renderPlotChart(); });
     }
   }
   if (plotConfig.type === "3d") {
     el("#plotZSelect").value = plotConfig.zCol;
-    el("#plotZSelect").addEventListener("change", ev => { plotConfig.zCol = +ev.target.value; renderPlotChart(); });
+    el("#plotZSelect").addEventListener("change", ev => { plotConfig.zCol = +ev.target.value; plotConfig.axesChosen = true; renderPlotChart(); });
     el("#plotAxisEqual3d").value = plotConfig.axisEqual3d;
     el("#plotAxisEqual3d").addEventListener("change", ev => { plotConfig.axisEqual3d = ev.target.value; renderPlotChart(); });
     el("#plot3dResetBtn").addEventListener("click", () => { resetPlot3dView(); renderPlotChart(); });
@@ -28958,6 +29399,7 @@ function renderPlotControls() {
         const col = +cb.dataset.col;
         if (cb.checked) { if (!plotConfig.yCols.includes(col)) plotConfig.yCols.push(col); }
         else { plotConfig.yCols = plotConfig.yCols.filter(c => c !== col); }
+        plotConfig.axesChosen = true;
         plotZoom = null;
         renderPlotControls();
         renderPlotChart();
@@ -29119,13 +29561,14 @@ function plotMarksTransform(svgRect, dpr) {
 function drawPlotMarksCanvas() {
   plotMarksCanvas.classList.remove("hidden");
   const r = plotLastRender;
+  // CSS box in layout px; backing store and transform in visual px (getScreenCTM's unit), which keeps it sharp.
   const svgRect = plotSvg.getBoundingClientRect();
-  const areaRect = plotChartArea.getBoundingClientRect();
+  const box = layoutRect(plotSvg), area = layoutRect(plotChartArea);
   const cssW = svgRect.width, cssH = svgRect.height;
-  plotMarksCanvas.style.left = (svgRect.left - areaRect.left) + "px";
-  plotMarksCanvas.style.top = (svgRect.top - areaRect.top) + "px";
-  plotMarksCanvas.style.width = cssW + "px";
-  plotMarksCanvas.style.height = cssH + "px";
+  plotMarksCanvas.style.left = (box.left - area.left) + "px";
+  plotMarksCanvas.style.top = (box.top - area.top) + "px";
+  plotMarksCanvas.style.width = box.width + "px";
+  plotMarksCanvas.style.height = box.height + "px";
   const ctx = plotMarksCanvas.getContext("2d");
   if (!ctx) return;
   const dpr = window.devicePixelRatio || 1;
@@ -29161,9 +29604,27 @@ function clearPlotMarks() {
   plotSetHoverHighlight(null); // every re-render starts without a (possibly stale) hover highlight
 }
 
+// A wanted zoom domain clamped against the home view (PLOT_ZOOM_OUT_BUFFER beyond it at most).
+function clampZoomAxis(homeLo, homeHi, wantLo, wantHi) {
+  const homeSpan = homeHi - homeLo || 1;
+  const buffer = homeSpan * PLOT_ZOOM_OUT_BUFFER;
+  const boundLo = homeLo - buffer, boundHi = homeHi + buffer;
+  const maxSpan = boundHi - boundLo;
+  let span = wantHi - wantLo;
+  if (!(span > 0) || !Number.isFinite(span)) span = homeSpan;
+  if (span > maxSpan) span = maxSpan;
+  let lo = wantLo, hi = wantLo + span;
+  if (!Number.isFinite(lo)) { lo = homeLo; hi = lo + span; }
+  if (lo < boundLo) { lo = boundLo; hi = lo + span; }
+  if (hi > boundHi) { hi = boundHi; lo = hi - span; }
+  return [lo, hi];
+}
+
 function renderPlotChart() {
+  if (plotRedrawRaf) { cancelAnimationFrame(plotRedrawRaf); plotRedrawRaf = 0; }
   refreshPlotRoleBadges();
   clearPlotMarks();
+  if (!plotSplitColumn()) renderPlotSplitLegend(null);
   if (isValueChartType(plotConfig.type)) {
     plotSvg.classList.remove("hidden");
     plot3dCanvas.classList.add("hidden");
@@ -29194,6 +29655,7 @@ function renderPlotChart() {
   const assertNode = state.nodes[extractNodeId];
   const plottable = extractColumns.map(c => ({ ...c, index: c.colIndex })).filter(c => isPlottableType(c.type));
   if (plottable.length === 0 || plotConfig.xCol == null || plotConfig.yCols.length === 0) {
+    renderPlotSplitLegend(null);
     plotSvg.innerHTML = '<text class="plot-empty-label" x="16" y="24">Select an X and at least one Y column to plot.</text>';
     plotLastRender = null;
     plotLastSeries = null;
@@ -29205,43 +29667,80 @@ function renderPlotChart() {
     return;
   }
 
+  const split = plotSplitColumn();
+  const hasColorScale = plotConfig.type === "scatter" && plotConfig.colorCol != null && !split;
+  const xType = findExtractColumn(plotConfig.xCol).type;
+
+  // One point of one series, or null when x or y is not a number.
+  const makePoint = (row, r, x, yCol, yType) => {
+    const y = parseValueForPlot(row.values[yCol], yType);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    let colorVal = null;
+    if (hasColorScale) {
+      const cv = parseValueForPlot(row.values[plotConfig.colorCol], findExtractColumn(plotConfig.colorCol).type);
+      if (Number.isFinite(cv)) colorVal = cv;
+    }
+    // A point is flagged if EITHER axis's own column has a violated
+    // assertion — e.g. a scatter plot of "reading" vs "timestamp" should
+    // still flag a bad reading even though the violation lives on Y, not X.
+    const violated = !!assertNode && (
+      checkAssertion(assertNode, yCol, row.values[yCol], yType) === true ||
+      checkAssertion(assertNode, plotConfig.xCol, row.values[plotConfig.xCol], xType) === true
+    );
+    return { x, y, colorVal, rowIndex: r, violated };
+  };
+
+  // Build one series per selected Y column — split: per value and Y column —
+  // as [{x, y, colorVal, rowIndex}], NaNs dropped.
+  let series, omitted = 0;
+  if (split) {
+    const yCols = plotConfig.type === "scatter" ? plotConfig.yCols.slice(0, 1) : plotConfig.yCols;
+    const picked = plotSplitValues(split.colIndex, Math.max(1, Math.floor(PLOT_SPLIT_MAX_SERIES / yCols.length)));
+    omitted = picked.omitted;
+    const hidden = new Set(plotConfig.splitHidden);
+    series = [];
+    const byValue = new Map();
+    picked.values.forEach(v => {
+      byValue.set(v, yCols.map((yCol, slot) => {
+        const label = v === "" ? "(empty)" : v, key = plotSplitKey(yCol, v), name = findExtractColumn(yCol).name;
+        const s = { col: yCol, name, label: yCols.length > 1 ? label + " \u00b7 " + name : label, key, slot,
+          color: PLOT_SPLIT_PALETTE[series.length % PLOT_SPLIT_PALETTE.length], hidden: hidden.has(key), pts: [] };
+        series.push(s);
+        return s;
+      }));
+    });
+    const yTypes = yCols.map(yCol => findExtractColumn(yCol).type);
+    extractRowsData.forEach((row, r) => {
+      const own = byValue.get(String(row.values[split.colIndex] == null ? "" : row.values[split.colIndex]));
+      if (!own) return;
+      const x = parseValueForPlot(row.values[plotConfig.xCol], xType);
+      for (let i = 0; i < own.length; i++) {
+        const p = makePoint(row, r, x, yCols[i], yTypes[i]);
+        if (p) own[i].pts.push(p);
+      }
+    });
+  } else {
+    series = plotConfig.yCols.map(yCol => {
+      const yType = findExtractColumn(yCol).type;
+      const pts = [];
+      extractRowsData.forEach((row, r) => {
+        const p = makePoint(row, r, parseValueForPlot(row.values[plotConfig.xCol], xType), yCol, yType);
+        if (p) pts.push(p);
+      });
+      return { col: yCol, name: findExtractColumn(yCol).name, color: columnColor(yCol), pts };
+    });
+  }
+  // The legend takes its height from the chart, so it comes before measuring.
+  if (split) renderPlotSplitLegend(series.map(s => ({ key: s.key, name: s.label, color: s.color, hidden: s.hidden })), omitted);
+
   const W = Math.max(280, plotChartArea.clientWidth || 700);
-  const H = Math.max(200, plotChartArea.clientHeight || 380);
-  const hasColorScale = plotConfig.type === "scatter" && plotConfig.colorCol != null;
+  const H = Math.max(200, (plotChartArea.clientHeight || 380) - (split ? plotSplitLegend.offsetHeight + 6 : 0));
   const rightMargin = hasColorScale ? 88 : PLOT_MARGIN.right;
   const left = PLOT_MARGIN.left, top = PLOT_MARGIN.top;
   const plotW = W - left - rightMargin, plotH = H - top - PLOT_MARGIN.bottom;
   plotSvg.setAttribute("viewBox", "0 0 " + W + " " + H);
 
   if (plotW < 40 || plotH < 40) { plotSvg.innerHTML = ""; plotLastRender = null; plotLastSeries = null; plotHoverPoints = []; updatePlotZoomIndicator(); updatePlotFilterInfo(); return; }
-
-  const xType = findExtractColumn(plotConfig.xCol).type;
-
-  // Build one series per selected Y column: [{x, y, colorVal, rowIndex}], NaNs dropped.
-  let series = plotConfig.yCols.map(yCol => {
-    const yType = findExtractColumn(yCol).type;
-    const pts = [];
-    extractRowsData.forEach((row, r) => {
-      const x = parseValueForPlot(row.values[plotConfig.xCol], xType);
-      const y = parseValueForPlot(row.values[yCol], yType);
-      if (Number.isFinite(x) && Number.isFinite(y)) {
-        let colorVal = null;
-        if (hasColorScale) {
-          const cv = parseValueForPlot(row.values[plotConfig.colorCol], findExtractColumn(plotConfig.colorCol).type);
-          if (Number.isFinite(cv)) colorVal = cv;
-        }
-        // A point is flagged if EITHER axis's own column has a violated
-        // assertion — e.g. a scatter plot of "reading" vs "timestamp" should
-        // still flag a bad reading even though the violation lives on Y, not X.
-        const violated = !!assertNode && (
-          checkAssertion(assertNode, yCol, row.values[yCol], yType) === true ||
-          checkAssertion(assertNode, plotConfig.xCol, row.values[plotConfig.xCol], xType) === true
-        );
-        pts.push({ x, y, colorVal, rowIndex: r, violated });
-      }
-    });
-    return { col: yCol, name: findExtractColumn(yCol).name, color: columnColor(yCol), pts };
-  });
 
   if (plotConfig.type !== "scatter" && plotConfig.normalize && series.length > 1) {
     series = series.map(s => {
@@ -29266,6 +29765,8 @@ function renderPlotChart() {
 
   const allX = series.flatMap(s => s.pts.map(p => p.x));
   const allY = series.flatMap(s => s.pts.map(p => p.y));
+  // Domains come from every series; hidden ones are only not drawn, so the axes stay put.
+  const drawn = split ? series.filter(s => !s.hidden) : series;
   const isBarChart = plotConfig.type === "bar";
   const rowCount = extractRowsData.length;
 
@@ -29324,20 +29825,6 @@ function renderPlotChart() {
   // there) can be panned/zoomed to fully, with a little padding around it —
   // the home view itself (plotZoom === null) is completely unaffected,
   // since this function is only ever called once plotZoom is actually set.
-  function clampZoomAxis(homeLo, homeHi, wantLo, wantHi) {
-    const homeSpan = homeHi - homeLo || 1;
-    const buffer = homeSpan * PLOT_ZOOM_OUT_BUFFER;
-    const boundLo = homeLo - buffer, boundHi = homeHi + buffer;
-    const maxSpan = boundHi - boundLo;
-    let span = wantHi - wantLo;
-    if (!(span > 0) || !Number.isFinite(span)) span = homeSpan;
-    if (span > maxSpan) span = maxSpan;
-    let lo = wantLo, hi = wantLo + span;
-    if (!Number.isFinite(lo)) { lo = homeLo; hi = lo + span; }
-    if (lo < boundLo) { lo = boundLo; hi = lo + span; }
-    if (hi > boundHi) { hi = boundHi; lo = hi - span; }
-    return [lo, hi];
-  }
   let xDomainMin = xHomeDomainMin, xDomainMax = xHomeDomainMax, yDomainMin = yHomeDomainMin, yDomainMax = yHomeDomainMax;
   if (plotZoom) {
     [xDomainMin, xDomainMax] = clampZoomAxis(xHomeDomainMin, xHomeDomainMax, plotZoom.x0, plotZoom.x1);
@@ -29401,7 +29888,7 @@ function renderPlotChart() {
   // them all anyway.
   const xAxisLabel = plotXIsClock() && findExtractColumn(ELAPSED_COL).name === "t (ms)" ? "Time" : columnAxisLabel(findExtractColumn(plotConfig.xCol));
   parts.push('<text class="plot-axis-title plot-axis-clickable" data-axis="x" x="' + (left + plotW / 2) + '" y="' + (top + plotH + 34) + '" text-anchor="middle">' + escapeHtml(xAxisLabel) + "</text>");
-  if (series.length === 1) {
+  if (split ? series.every(s => s.col === series[0].col) : series.length === 1) {
     const yTitleX = 14, yTitleY = top + plotH / 2;
     parts.push('<text class="plot-axis-title plot-axis-clickable" data-axis="y" x="' + yTitleX + '" y="' + yTitleY + '" text-anchor="middle" transform="rotate(-90 ' + yTitleX + ' ' + yTitleY + ')">' + escapeHtml(columnAxisLabel(findExtractColumn(series[0].col))) + "</text>");
   }
@@ -29432,8 +29919,10 @@ function renderPlotChart() {
     if (p.violated && !rings.has(key)) rings.set(key, { kind: "ring", x: px, y: py, r: ringR, color: PLOT_ASSERT_COLOR, width: 1.6 });
   };
   let scatterColorMin = 0, scatterColorMax = 1; // set inside the scatter branch below, read afterward by its (unclipped) legend
+  // Tooltip extra of a split chart: the value's own line.
+  const splitCol = split ? split.colIndex : null;
   if (plotConfig.type === "line") {
-    series.forEach(s => {
+    drawn.forEach(s => {
       const n = s.pts.length;
       if (n === 0) return;
       const xs = new Float64Array(n), ys = new Float64Array(n);
@@ -29443,7 +29932,7 @@ function renderPlotChart() {
         const p = s.pts[i];
         const px = xPix(p.x), py = yPix(p.y);
         xs[i] = px; ys[i] = py;
-        plotHoverPoints.push({ kind: "point", px, py, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, seriesName: s.name, seriesColor: s.color });
+        plotHoverPoints.push({ kind: "point", px, py, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, splitCol, seriesName: s.name, seriesColor: s.color });
         if (!inCull(px, py)) continue;
         const key = cellKey(px, py);
         const op = cells.get(key);
@@ -29463,9 +29952,12 @@ function renderPlotChart() {
     // groupW from plotW/rowCount directly — that's what makes bar-chart X
     // zoom/pan (a subset of rows, wider) fall out for free.
     const groupW = xPix(1) - xPix(0);
-    const barW = (groupW * 0.7) / series.length;
+    // Split: a row belongs to one value only, so the slots are per Y column.
+    const slots = split ? new Set(series.map(s => s.col)).size : series.length;
+    const barW = (groupW * 0.7) / slots;
     const zeroY = yPix(0);
-    series.forEach((s, si) => {
+    drawn.forEach((s, i) => {
+      const si = split ? s.slot : i;
       // Bars of one series sharing a pixel column and width all contain the
       // zero line, so their union is one rect from the highest top to the
       // lowest bottom.
@@ -29477,7 +29969,7 @@ function renderPlotChart() {
         const h = zeroY - by;
         const w = Math.max(1, barW - 1);
         const top = Math.min(by, zeroY), bh = Math.abs(h);
-        plotHoverPoints.push({ kind: "bar", bx, by: top, bw: w, bh: bh || 1, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, seriesName: s.name, seriesColor: s.color });
+        plotHoverPoints.push({ kind: "bar", bx, by: top, bw: w, bh: bh || 1, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, splitCol, seriesName: s.name, seriesColor: s.color });
         if (bx + w < left - 2 || bx > left + plotW + 2) return;
         const key = (Math.round(bx) + 100) * 1000000 + Math.min(999999, Math.round(w));
         const op = bars.get(key);
@@ -29496,21 +29988,23 @@ function renderPlotChart() {
       for (const r of strokeOps) ops.push(r);
     });
   } else { // scatter
-    const s = series[0];
+    const list = split ? drawn : series.slice(0, 1);
     scatterColorMin = 0; scatterColorMax = 1;
     if (hasColorScale) {
-      const vals = s.pts.map(p => p.colorVal).filter(Number.isFinite);
+      const vals = series[0].pts.map(p => p.colorVal).filter(Number.isFinite);
       scatterColorMin = vals.length ? arrayMin(vals) : 0;
       scatterColorMax = vals.length ? arrayMax(vals) : 1;
     }
-    const cells = new Map(), rings = new Map();
-    s.pts.forEach(p => {
-      const px = xPix(p.x), py = yPix(p.y);
-      const fill = hasColorScale && p.colorVal != null ? plotColorScale((p.colorVal - scatterColorMin) / ((scatterColorMax - scatterColorMin) || 1), plotConfig.colorMap) : s.color;
-      addCircle(cells, rings, p, px, py, 4, 6.5, fill, 0.85);
-      plotHoverPoints.push({ kind: "point", px, py, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, colorCol: hasColorScale ? plotConfig.colorCol : null, seriesName: s.name, seriesColor: fill });
+    list.forEach(s => {
+      const cells = new Map(), rings = new Map();
+      s.pts.forEach(p => {
+        const px = xPix(p.x), py = yPix(p.y);
+        const fill = hasColorScale && p.colorVal != null ? plotColorScale((p.colorVal - scatterColorMin) / ((scatterColorMax - scatterColorMin) || 1), plotConfig.colorMap) : s.color;
+        addCircle(cells, rings, p, px, py, 4, 6.5, fill, 0.85);
+        plotHoverPoints.push({ kind: "point", px, py, rowIndex: p.rowIndex, xCol: plotConfig.xCol, yCol: s.col, splitCol, colorCol: hasColorScale ? plotConfig.colorCol : null, seriesName: s.name, seriesColor: fill });
+      });
+      for (const r of rings.values()) ops.push(r);
     });
-    for (const r of rings.values()) ops.push(r);
   }
   plotMarkOps = ops;
 
@@ -29528,7 +30022,7 @@ function renderPlotChart() {
   }
 
   // Legend for multi-series line/bar
-  if (plotConfig.type !== "scatter" && series.length > 1) {
+  if (!split && plotConfig.type !== "scatter" && series.length > 1) {
     let lx = left;
     series.forEach(s => {
       parts.push('<rect x="' + lx + '" y="2" width="8" height="8" fill="' + s.color + '"/>');
@@ -29545,11 +30039,11 @@ function renderPlotChart() {
   // most recent render's pixel<->data mapping from here instead of
   // recomputing the whole chart on every mouse event.
   plotLastRender = {
-    W, H, left, top, plotW, plotH, isBarChart,
+    W, H, left, top, plotW, plotH, isBarChart, split: !!split,
     xDomainMin, xDomainMax, yDomainMin, yDomainMax,
     xHomeDomainMin, xHomeDomainMax, yHomeDomainMin, yHomeDomainMax,
   };
-  plotLastSeries = series;
+  plotLastSeries = drawn;
   drawPlotMarksCanvas();
   updatePlotSelectionRing();
   updatePlotZoomIndicator();
@@ -29605,9 +30099,11 @@ function renderPlot3D() {
     stroke() {}, arc() {}, fill() {}, setTransform() {},
     createLinearGradient: () => ({ addColorStop() {} }),
   };
-  const cssW = Math.max(280, plotChartArea.clientWidth || 700);
-  const cssH = Math.max(200, plotChartArea.clientHeight || 380);
-  const dpr = window.devicePixelRatio || 1;
+  // The canvas's own box (the area's clientWidth includes its padding, which would squeeze the picture
+  // away from the hover/click hit test); the fallbacks are for no layout (jsdom).
+  const cssW = plot3dCanvas.clientWidth || Math.max(280, plotChartArea.clientWidth || 700);
+  const cssH = plot3dCanvas.clientHeight || Math.max(200, plotChartArea.clientHeight || 380);
+  const dpr = (window.devicePixelRatio || 1) * uiZoom(); // device px per layout px
   if (plot3dCanvas.width !== Math.round(cssW * dpr) || plot3dCanvas.height !== Math.round(cssH * dpr)) {
     plot3dCanvas.width = Math.round(cssW * dpr);
     plot3dCanvas.height = Math.round(cssH * dpr);
@@ -29788,10 +30284,7 @@ let plot3dDragMode = null; // null | "rotate" | "pan"
 let plot3dDragLast = null;
 let plot3dDragMoved = false;
 
-function plot3dPointFromEvent(ev) {
-  const rect = plot3dCanvas.getBoundingClientRect();
-  return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
-}
+function plot3dPointFromEvent(ev) { return layoutPoint(ev, plot3dCanvas); }
 
 plot3dCanvas.addEventListener("mousedown", ev => {
   if (!plot3dLastRender) return;
@@ -29841,7 +30334,7 @@ plot3dCanvas.addEventListener("wheel", ev => {
   ev.preventDefault();
   const factor = ev.deltaY < 0 ? 1 / PLOT_ZOOM_WHEEL_FACTOR : PLOT_ZOOM_WHEEL_FACTOR;
   plot3dView.zoom = Math.max(0.05, Math.min(50, plot3dView.zoom * factor));
-  renderPlotChart();
+  schedulePlotRedraw();
 }, { passive: false });
 
 // Nearest plotted point within PLOT_3D_HOVER_MAX_DIST_PX of the event (hover, click and double-click share it).
@@ -30760,7 +31253,9 @@ function cardMode() { return currentLayoutTier === "phone" && !filteredTextMode;
 // that does not fit moves to the next line first and is only split into
 // cols-sized chunks when it is longer than a whole line; a whitespace run that
 // does not fit hangs at the line end (never causes a break by itself).
-function cardWrapPartLines(text, cols) {
+// `anywhere` (line-break:anywhere, see cardWrapForEntry): every character is a
+// break opportunity, a word just fills up the line and runs on.
+function cardWrapPartLines(text, cols, anywhere) {
   if (!text) return 1;
   let lines = 1, used = 0;
   const re = /(\s+)|(\S+)/g;
@@ -30772,26 +31267,62 @@ function cardWrapPartLines(text, cols) {
       used = Math.min(used + n, cols); // hangs at the end of a full line
       continue;
     }
-    const len = m[2].length;
+    const len = anywhere ? cardTextColumns(m[2]) : m[2].length;
     if (used + len <= cols) { used += len; continue; }
+    if (anywhere) {
+      const over = len - (cols - used);
+      lines += Math.ceil(over / cols);
+      used = over % cols || cols;
+      continue;
+    }
     if (used > 0) { lines++; used = 0; }
     if (len > cols) { lines += Math.ceil(len / cols) - 1; used = len % cols || cols; }
     else used = len;
   }
   return lines;
 }
-// Visible card message lines: wrapped line count clamped to CARD_MAX_LINES.
-// multiline on: literal "\n"s split first and each part wraps; off: runs of
-// whitespace collapse to one space first (white-space:normal).
-function cardLinesForEntry(e, cols) {
-  let n;
-  if (cols < 1) n = state.multilineMessages ? messageLineCount(e.message) : 1;
-  else if (state.multilineMessages) {
-    n = 0;
-    for (const part of (e.message ? e.message.split("\n") : [""])) n += cardWrapPartLines(part, cols);
-  } else n = cardWrapPartLines(e.message ? e.message.replace(/\s+/g, " ").trim() : "", cols);
-  return Math.min(n, CARD_MAX_LINES);
+// Wide glyphs (CJK, emoji) take two columns.
+function cardTextColumns(word) {
+  let n = word.length;
+  for (let i = 0; i < word.length; i++) if (word.charCodeAt(i) >= 0x2E80) n++;
+  return n;
 }
+// A word no browser breaks inside: letters, digits, _ . , : ; = plus brackets
+// and quotes at its ends. Anything else ("[0.06,0.73", "J-00028", "a?b") has
+// browser-specific break opportunities that a character count cannot predict.
+const CARD_SOLID_WORD = /^[(<\[{]*["']?[A-Za-z0-9_.,:;=]*(\(\))?[)\]}>!%"']*$/;
+// True when greedy word wrap would have to move such a word to the next line:
+// the browser might break inside it instead and use one line less.
+function cardPartNeedsAnywhere(text, cols) {
+  let used = 0;
+  const re = /(\s+)|(\S+)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m[1]) { used = Math.min(used + m[1].length, cols); continue; }
+    const len = m[2].length;
+    if (used + len <= cols) { used += len; continue; }
+    if (!CARD_SOLID_WORD.test(m[2])) return true;
+    used = len > cols ? len % cols || cols : len;
+  }
+  return false;
+}
+// { lines, anywhere } of a card's message. multiline on: literal "\n"s split
+// first and each part wraps; off: runs of whitespace collapse to one space
+// first (white-space:normal). `anywhere`: the row is wrapped character by
+// character (class card-anywhere), so that estimate and browser agree without
+// measuring the row. lines is the visible count, clamped to CARD_MAX_LINES.
+function cardWrapForEntry(e, cols) {
+  let n = 0, anywhere = false;
+  if (cols < 1) n = state.multilineMessages ? messageLineCount(e.message) : 1;
+  else {
+    const parts = state.multilineMessages ? (e.message ? e.message.split("\n") : [""])
+      : [e.message ? e.message.replace(/\s+/g, " ").trim() : ""];
+    anywhere = parts.some(p => cardPartNeedsAnywhere(p, cols));
+    for (const part of parts) n += cardWrapPartLines(part, cols, anywhere);
+  }
+  return { lines: Math.min(n, CARD_MAX_LINES), anywhere };
+}
+function cardLinesForEntry(e, cols) { return cardWrapForEntry(e, cols).lines; }
 function cardHeightForEntry(e, cols) {
   return CARD_HEAD + cardLinesForEntry(e, cols) * CARD_LINE + CARD_VPAD;
 }
@@ -30993,8 +31524,8 @@ function captureViewAnchor(entries, offsets, scrollEl) {
 // captureViewAnchor's "wasn't visible before" case.
 function captureRowScreenOffset(rowEl, scrollEl) {
   if (!rowEl) return null;
-  const rowRect = rowEl.getBoundingClientRect();
-  const containerRect = scrollEl.getBoundingClientRect();
+  const rowRect = layoutRect(rowEl); // layout px, like the scrollTop it is restored into
+  const containerRect = layoutRect(scrollEl);
   const offset = rowRect.top - containerRect.top;
   return (offset >= 0 && offset <= containerRect.height) ? offset : null;
 }
@@ -31404,7 +31935,7 @@ function scheduleTempAnchorFade() {
       updateMinimapSelectionMarkers();
       return;
     }
-    rowEl.style.height = rowEl.getBoundingClientRect().height + "px"; // pin the current height so the collapse below has something to transition FROM
+    rowEl.style.height = layoutRect(rowEl).height + "px"; // pin the current height so the collapse below has something to transition FROM
     rowEl.classList.add("temp-anchor-fading");
     // Two nested rAFs: the height pin above and the collapse below must land
     // in separate paint frames, or the browser coalesces them into one and
@@ -31791,7 +32322,14 @@ function appendLogRow(frag, i, rc) {
     (rc.messageVisible ? '<span class="' + msgColClass(e) + '" data-col="message" data-sel-col="message">' + msgHtml + '</span>' : "");
   if (!rc.textMode && cardMode()) {
     const msgEl = row.querySelector(":scope > .col-msg");
-    if (msgEl) msgEl.style.webkitLineClamp = String(cardLinesForEntry(e, tableWrapCols));
+    if (msgEl) {
+      const wrap = cardWrapForEntry(e, tableWrapCols);
+      msgEl.style.webkitLineClamp = String(wrap.lines);
+      // Exactly the estimate's column count (plus half a character for rounding),
+      // so the browser cannot fit one character more per line than counted.
+      if (tableWrapCols) msgEl.style.maxWidth = (tableWrapCols + 0.5) + "ch";
+      if (wrap.anywhere) msgEl.classList.add("card-anywhere");
+    }
   }
   const pm = rc.prunedMarks && rc.prunedMarks.get(e.id);
   if (pm) {
@@ -34111,7 +34649,7 @@ detailResizer.addEventListener("pointerdown", ev => {
   if (typeof detailResizer.setPointerCapture === "function" && ev.pointerId !== undefined) {
     try { detailResizer.setPointerCapture(ev.pointerId); } catch (_) { /* pointer already gone */ }
   }
-  resizeStartHeight = detailPanel.getBoundingClientRect().height;
+  resizeStartHeight = layoutRect(detailPanel).height;
   detailResizer.classList.add("dragging");
   document.body.style.cursor = "row-resize";
   document.body.style.userSelect = "none";
@@ -34129,8 +34667,8 @@ detailResizer.addEventListener("pointerdown", ev => {
 let detailResizeTicking = false;
 window.addEventListener("pointermove", ev => {
   if (!resizing) return;
-  const deltaY = ev.clientY - resizeStartY; // dragging down (positive) shrinks the panel
-  const maxHeight = Math.max(150, window.innerHeight - 260); // leave room for header/table
+  const deltaY = (ev.clientY - resizeStartY) / uiZoom(); // dragging down (positive) shrinks the panel
+  const maxHeight = Math.max(150, layoutViewport().h - 260); // leave room for header/table
   const newHeight = Math.max(80, Math.min(maxHeight, resizeStartHeight - deltaY));
   detailPanel.style.height = newHeight + "px";
   if (detailResizeTicking) return;
@@ -34156,7 +34694,7 @@ let sidebarResizeStartWidth = 0;
 sidebarResizer.addEventListener("mousedown", ev => {
   sidebarResizing = true;
   sidebarResizeStartX = ev.clientX;
-  sidebarResizeStartWidth = sidebarEl.getBoundingClientRect().width;
+  sidebarResizeStartWidth = layoutRect(sidebarEl).width;
   sidebarResizer.classList.add("dragging");
   document.body.style.cursor = "col-resize";
   document.body.style.userSelect = "none";
@@ -34172,8 +34710,8 @@ sidebarResizer.addEventListener("mousedown", ev => {
 let sidebarResizeTicking = false;
 window.addEventListener("mousemove", ev => {
   if (!sidebarResizing) return;
-  const deltaX = ev.clientX - sidebarResizeStartX; // dragging right grows the sidebar
-  const maxWidth = Math.max(200, window.innerWidth - 360); // leave room for the content area
+  const deltaX = (ev.clientX - sidebarResizeStartX) / uiZoom(); // dragging right grows the sidebar
+  const maxWidth = Math.max(200, layoutViewport().w - 360); // leave room for the content area
   const newWidth = Math.max(160, Math.min(maxWidth, sidebarResizeStartWidth + deltaX));
   sidebarEl.style.width = newWidth + "px";
   if (sidebarResizeTicking) return;
@@ -34381,7 +34919,7 @@ function toggleSidebarCollapsed(collapsed) {
   sidebarForcedPeek = false;
   sidebarAltPeek = false;
   if (collapsed) {
-    sidebarLastWidth = sidebarEl.getBoundingClientRect().width || sidebarLastWidth;
+    sidebarLastWidth = layoutRect(sidebarEl).width || sidebarLastWidth;
     sidebarEl.classList.add("collapsed");
     sidebarEl.style.width = "40px";
     renderSidebarRail();
@@ -34488,7 +35026,7 @@ function toggleDetailCollapsed(collapsed) {
   detailPanel.classList.remove("peeking");
   if (collapsed) {
     // While the empty bar (.no-sel) shows, the box is 34px: the remembered height is the inline one.
-    detailLastHeight = (detailPanel.classList.contains("no-sel") ? parseFloat(detailPanel.style.height) : detailPanel.getBoundingClientRect().height) || detailLastHeight;
+    detailLastHeight = (detailPanel.classList.contains("no-sel") ? parseFloat(detailPanel.style.height) : layoutRect(detailPanel).height) || detailLastHeight;
     detailPanel.classList.add("collapsed");
     detailPanel.style.height = "34px";
   } else {
@@ -34504,8 +35042,14 @@ function toggleDetailCollapsed(collapsed) {
 
 detailToggleBtn.addEventListener("click", () => toggleDetailCollapsed());
 detailViewTabBtns.forEach(btn => btn.addEventListener("click", () => setDetailView(btn.dataset.detailView)));
+// Hover only: a finger tap also fires mouseenter, between the touch and the
+// click. Peeking there moves the panel up under the finger, so the click lands
+// on the newly shown content (a facet row got filtered) instead of the tapped
+// tab, and the collapsed panel does not open.
+let detailPointerIsTouch = false;
+["pointerenter", "pointerdown"].forEach(t => detailPanel.addEventListener(t, ev => { detailPointerIsTouch = !!ev.pointerType && ev.pointerType !== "mouse"; }));
 detailPanel.addEventListener("mouseenter", () => {
-  if (!isDetailCollapsed() || !hoverExpandDetail || detailPanel.classList.contains("detail-strip-only")) return;
+  if (detailPointerIsTouch || !isDetailCollapsed() || !hoverExpandDetail || detailPanel.classList.contains("detail-strip-only")) return;
   detailPanel.classList.add("peeking");
   updateDetailToggleIcon();
   updateDetailPanel(); // header swaps from the truncated line to the full field set — see its own isDetailPeeking() branch
@@ -34580,11 +35124,141 @@ function toggleFocusMode(on) {
     setDesktopFullscreen(false);
   }
 }
+/* ===================== Dialog keyboard behaviour =====================
+   ONE mechanism for every modal overlay (the `div[id$="Dialog"]` elements) and
+   the two non-modal popups (filter popup, colour picker), driven by their
+   "hidden" class (MutationObserver), so the open/close functions stay as they
+   are. Modal: role="dialog" + aria-modal + label, focus moves in on open,
+   Tab wraps inside the topmost one, focus returns to the opener on close,
+   body.modal-open hides the first-start hints. Popups: role + label + focus
+   return only (no trap, the app stays usable). */
+const modalDialogs = [...document.querySelectorAll('div[id$="Dialog"]')];
+const floatingDialogs = [document.getElementById("filterPopup"), document.getElementById("colorPickerPopup")];
+const dialogStack = []; // open ones, bottom first: {el, opener}
+const focusTrail = [];  // recently focused elements (null: focus went to nothing)
+function noteFocus(target) { focusTrail.push(target); if (focusTrail.length > 8) focusTrail.shift(); }
+document.addEventListener("focusin", ev => noteFocus(ev.target), true);
+document.addEventListener("focusout", ev => { if (!ev.relatedTarget) noteFocus(null); }, true);
+function topModalDialog() {
+  for (let i = dialogStack.length - 1; i >= 0; i--) if (modalDialogs.includes(dialogStack[i].el)) return dialogStack[i].el;
+  return null;
+}
+function isShownForFocus(e) {
+  if (e.checkVisibility) return e.checkVisibility({ visibilityProperty: true });
+  return !e.closest(".hidden, [hidden]");
+}
+function focusablesIn(root) {
+  const all = [...root.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex], [contenteditable="true"]')]
+    .filter(e => !e.disabled && e.tabIndex >= 0 && e.type !== "hidden" && isShownForFocus(e));
+  // A radio group is one Tab stop: the checked one (else the first).
+  return all.filter(e => e.type !== "radio" || !e.name || e.checked ||
+    !all.some(o => o !== e && o.type === "radio" && o.name === e.name && (o.checked || all.indexOf(o) < all.indexOf(e))));
+}
+function isTextField(e) {
+  return !!e && (e.tagName === "TEXTAREA" || e.isContentEditable ||
+    (e.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "range", "color", "file"].includes(e.type)));
+}
+function focusIntoDialog(d) {
+  if (d.contains(document.activeElement)) return; // the open function already focused something
+  let target = focusablesIn(d)[0];
+  if (!target || (isCoarsePointer() && isTextField(target))) target = d.firstElementChild || d; // touch: no keyboard popping up
+  target.focus({ preventScroll: true });
+}
+// The element that had focus before dialog `d` took it.
+function dialogOpenerFor(d) {
+  for (let i = focusTrail.length - 1; i >= 0; i--) {
+    const e = focusTrail[i];
+    if (!e || !d.contains(e)) return e;
+  }
+  return null;
+}
+function restoreDialogFocus(closed) {
+  const active = document.activeElement;
+  const inClosed = !!active && closed.some(s => s.el.contains(active));
+  // Something else was focused on purpose (or, for a popup, the person clicked elsewhere): leave it.
+  if (active && active !== document.body && !inClosed) return;
+  if (!inClosed && !closed.some(s => modalDialogs.includes(s.el))) return;
+  const opener = closed[0].opener;
+  if (opener && opener !== document.body && opener.isConnected && isShownForFocus(opener)) {
+    opener.focus({ preventScroll: true });
+    if (document.activeElement === opener) return;
+  }
+  const top = topModalDialog();
+  if (top) focusIntoDialog(top);
+  else if (inClosed) active.blur();
+}
+function syncDialogStack() {
+  const closed = [];
+  for (let i = dialogStack.length - 1; i >= 0; i--) {
+    if (dialogStack[i].el.classList.contains("hidden")) closed.unshift(...dialogStack.splice(i, 1));
+  }
+  const opened = modalDialogs.concat(floatingDialogs)
+    .filter(d => !d.classList.contains("hidden") && !dialogStack.some(s => s.el === d));
+  opened.forEach(d => {
+    let opener = dialogOpenerFor(d);
+    const from = opener && closed.find(s => s.el.contains(opener)); // one dialog replaced another: inherit
+    if (from) opener = from.opener;
+    dialogStack.push({ el: d, opener });
+  });
+  document.body.classList.toggle("modal-open", !!topModalDialog());
+  if (opened.length) {
+    const top = topModalDialog();
+    if (top && opened.includes(top)) focusIntoDialog(top);
+  } else if (closed.length) restoreDialogFocus(closed);
+}
+function initDialogs() {
+  const observer = new MutationObserver(syncDialogStack);
+  modalDialogs.concat(floatingDialogs).forEach(d => {
+    d.setAttribute("role", "dialog");
+    observer.observe(d, { attributes: true, attributeFilter: ["class"] });
+  });
+  modalDialogs.forEach(d => {
+    d.setAttribute("aria-modal", "true");
+    const title = d.querySelector(".link-dialog-title, .settings-page-title");
+    if (title) {
+      if (!title.id) title.id = d.id + "Title";
+      d.setAttribute("aria-labelledby", title.id);
+    }
+    const card = d.firstElementChild;
+    if (card) card.tabIndex = -1;
+  });
+}
+initDialogs();
+// Tab / Shift+Tab wrap inside the topmost modal dialog.
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Tab" || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+  const top = topModalDialog();
+  if (!top) return;
+  const active = document.activeElement;
+  if (active && !top.contains(active) && active.closest("#colorPickerPopup")) return; // floats above its dialog
+  const list = focusablesIn(top);
+  const first = list[0], last = list[list.length - 1];
+  let to = null;
+  if (!list.length) to = top.firstElementChild;
+  else if (!active || !top.contains(active)) to = ev.shiftKey ? last : first;
+  else if (ev.shiftKey && (active === first || active === top.firstElementChild)) to = last;
+  else if (!ev.shiftKey && active === last) to = first;
+  if (to) { ev.preventDefault(); to.focus(); }
+}, true);
+
+// A popup opened INSIDE a dialog: Esc (and Back) closes only that, keeping what was typed.
+function openNestedDialogPopup() {
+  const open = id => !document.getElementById(id).classList.contains("hidden");
+  if (open("linkDialog") && open("linkSideMenu")) return closeLinkSideMenu;
+  if (open("andOrDialog") && open("andOrSideMenu")) return closeAndOrSideMenu;
+  if (open("exportDialog") && open("exportSaveMenu")) return closeExportSaveMenu;
+  if (accentPopoverOpen) return () => setAccentPopoverOpen(false);
+  if (topModalDialog() && open("colorPickerPopup")) return closeColorPicker;
+  return null;
+}
+
 // Closes whatever Esc closes (and the browser Back gesture, see the popstate
 // handler): the format wizard first, else the theme editor / its color picker
 // (both stack above Settings, so only that one closes), else the drawer and
 // every popup/menu/dialog. One list for both so they can't drift.
 function closeEscapeOverlays() {
+  const closeNested = openNestedDialogPopup();
+  if (closeNested) { closeNested(); return; }
   if (formatDialogOpen()) { closeFormatEditDialog(); return; }
   if (themeEditorOpen()) {
     if (!colorPickerPopup.classList.contains("hidden")) closeColorPicker(); else closeThemeEditor();
@@ -34663,7 +35337,7 @@ let fhResizeStartHeight = 0;
 fhSplitResizer.addEventListener("mousedown", ev => {
   fhResizing = true;
   fhResizeStartY = ev.clientY;
-  fhResizeStartHeight = filterSlot.getBoundingClientRect().height;
+  fhResizeStartHeight = layoutRect(filterSlot).height;
   fhSplitResizer.classList.add("dragging");
   document.body.style.cursor = "row-resize";
   document.body.style.userSelect = "none";
@@ -34677,9 +35351,9 @@ window.addEventListener("mousemove", ev => {
   // filterSlot (Filtered) sits BELOW the handle now (Full is on top, see
   // the fhSplit markup) — same bottom-panel geometry as #detailResizer, so
   // dragging down shrinks it, same sign as that one.
-  const deltaY = ev.clientY - fhResizeStartY;
-  const totalHeight = fhSplit.getBoundingClientRect().height;
-  const maxHeight = Math.max(80, totalHeight - 80 - fhSplitResizer.getBoundingClientRect().height); // leave room for the Full panel
+  const deltaY = (ev.clientY - fhResizeStartY) / uiZoom();
+  const totalHeight = layoutRect(fhSplit).height;
+  const maxHeight = Math.max(80, totalHeight - 80 - layoutRect(fhSplitResizer).height); // leave room for the Full panel
   const newHeight = Math.max(80, Math.min(maxHeight, fhResizeStartHeight - deltaY));
   filterSlot.style.height = newHeight + "px";
   if (fhResizeTicking) return;
@@ -35431,8 +36105,7 @@ function renderMinimapBursts(rootId, viewEntries) {
     ? "Bursts: " + all.length + " in this view" + (inRange.length > shown.length ? " \u00b7 the " + shown.length + " strongest shown" : "") + " \u00b7 click to hide"
     : "No bursts in this view \u00b7 click to hide";
   // The overlay covers exactly the <svg>'s box (the meta line and the zoom overview sit above it).
-  const sr = timelineMinimapSvg.getBoundingClientRect(), cr = timelineMinimapEl.getBoundingClientRect();
-  const top = Math.round(sr.top - cr.top), h = Math.round(sr.height);
+  const { top, height: h } = bandBox(timelineMinimapSvg, timelineMinimapEl);
   if (minimapBurstsEl.style.top !== top + "px") minimapBurstsEl.style.top = top + "px";
   if (minimapBurstsEl.style.height !== h + "px") minimapBurstsEl.style.height = h + "px";
   const W = minimapWidth;
@@ -35910,7 +36583,7 @@ timelineMinimapSvg.addEventListener("mousemove", ev => {
   const rank = minimapOvRank[b];
   const rankLabel = Number.isFinite(rank) && minimapOvName[b] ? " · " + minimapOvName[b] : "";
   timelineMinimapTooltip.textContent = formatTsFor(state.activeId, bucketTs) + " · " + minimapOvCounts[b] + "/" + minimapBgCounts[b] + rankLabel;
-  timelineMinimapTooltip.style.left = Math.min(rect.width - 4, Math.max(4, localX)) + "px";
+  timelineMinimapTooltip.style.left = Math.min(rect.width / uiZoom() - 4, Math.max(4, localX / uiZoom())) + "px";
   timelineMinimapTooltip.classList.remove("hidden");
 });
 timelineMinimapSvg.addEventListener("mouseleave", () => { if (!minimapDragging) timelineMinimapTooltip.classList.add("hidden"); });
@@ -35958,8 +36631,9 @@ function minimapEventUnitX(ev, rect) {
 
 function showMinimapDragOverlay(xa, xb) {
   const lo = Math.min(xa, xb), hi = Math.max(xa, xb);
-  timelineMinimapDragRect.style.top = timelineMinimapSvg.offsetTop + "px";
-  timelineMinimapDragRect.style.height = timelineMinimapSvg.offsetHeight + "px";
+  const band = bandBox(timelineMinimapSvg, timelineMinimapEl);
+  timelineMinimapDragRect.style.top = band.top + "px";
+  timelineMinimapDragRect.style.height = band.height + "px";
   timelineMinimapDragRect.style.left = lo.toFixed(1) + "px";
   timelineMinimapDragRect.style.width = Math.max(1, hi - lo).toFixed(1) + "px";
   timelineMinimapDragRect.classList.remove("hidden");
@@ -35968,8 +36642,9 @@ function showMinimapDragOverlay(xa, xb) {
   timelineMinimapDragLabel.textContent = nodeIsPlainText(state.activeId)
     ? formatTsFor(state.activeId, fromTs) + " → " + formatTsFor(state.activeId, toTs)
     : formatTime(fromTs) + " → " + formatTime(toTs) + " · " + formatMs(Math.max(0, toTs - fromTs));
-  timelineMinimapDragLabel.style.left = Math.min(minimapWidth - 4, Math.max(4, (lo + hi) / 2)).toFixed(1) + "px";
-  timelineMinimapDragLabel.classList.remove("hidden");
+  timelineMinimapDragLabel.classList.remove("hidden"); // before the measuring below
+  const labelW = timelineMinimapDragLabel.offsetWidth; // centred on the band, whole inside the strip
+  timelineMinimapDragLabel.style.left = Math.max(4, Math.min(minimapWidth - labelW - 4, (lo + hi - labelW) / 2)).toFixed(1) + "px";
   timelineMinimapTooltip.classList.add("hidden"); // hover tooltip would otherwise fight the label for the same space
 }
 function hideMinimapDragOverlay() {
@@ -36041,9 +36716,7 @@ function renderMinimapDraft() {
   // An open bound sits at the file boundary (off-screen when zoomed past it).
   const xa = minimapTsToX(d.from == null ? minimapFileTMin : d.from), xb = minimapTsToX(d.to == null ? minimapFileTMax : d.to);
   const lo = Math.min(W, Math.max(0, xa)), hi = Math.min(W, Math.max(0, xb));
-  // An SVG element has no offsetTop/offsetHeight: measure against the container.
-  const sr = timelineMinimapSvg.getBoundingClientRect(), cr = timelineMinimapEl.getBoundingClientRect();
-  const top = Math.round(sr.top - cr.top), h = Math.round(sr.height);
+  const { top, height: h } = bandBox(timelineMinimapSvg, timelineMinimapEl);
   rect.classList.add("selected");
   rect.classList.remove("hidden");
   rect.style.top = top + "px";
@@ -38479,6 +39152,27 @@ function toggleAnalyzeSheet(tab) {
 // Keeps the shared bottom-panel chrome (#lowerTabs state, lower-facets class, facet body) and the
 // Analyze button's pressed state in step with the phone sheet. Re-applies the panel only when the
 // open/tab/selection signature changed, so selection moves on the Entry tab never re-render the facets.
+// Sideways-scrolling strips on phone: mark the edge(s) with more content (CSS
+// fades them) and bring the active item into view. Only the strip scrolls,
+// never the page (no scrollIntoView).
+function updateStripFade(strip) {
+  strip.classList.toggle("has-more-left", strip.scrollLeft > 1);
+  strip.classList.toggle("has-more-right", strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1);
+}
+function revealInStrip(strip, item) {
+  if (item && strip.clientWidth) {
+    const s = layoutRect(strip), r = layoutRect(item), pad = 30; // clear of the fade
+    if (r.left < s.left + pad) strip.scrollLeft -= s.left + pad - r.left;
+    else if (r.right > s.right - pad) strip.scrollLeft += r.right - (s.right - pad);
+  }
+  updateStripFade(strip);
+}
+function setupStripFade(strip) {
+  strip.addEventListener("scroll", () => updateStripFade(strip), { passive: true });
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => updateStripFade(strip)).observe(strip);
+}
+setupStripFade(document.getElementById("lowerTabs"));
+setupStripFade(document.getElementById("settingsNav"));
 function syncPhoneSheetPanel(hasEntry) {
   const analyze = phoneSheetOpen && PHONE_ANALYZE_TABS.includes(phoneSheetTab);
   document.getElementById("btnAnalyzePhone").setAttribute("aria-pressed", analyze ? "true" : "false");
@@ -38486,6 +39180,8 @@ function syncPhoneSheetPanel(hasEntry) {
   if (sig === phonePanelSig) return;
   phonePanelSig = sig;
   applyLowerPanel();
+  const tabs = document.getElementById("lowerTabs");
+  revealInStrip(tabs, tabs.querySelector('[aria-selected="true"]'));
 }
 // Phone + extraction node: one hint line above the cards (Table/Plot need a wider screen). Gone elsewhere.
 // Only for a deliberate extraction, i.e. a pattern with typed placeholders ([*:int], as Extract creates):
@@ -38530,7 +39226,7 @@ function phoneSheetKeepSelectionVisible() {
     if (typeof grab.setPointerCapture === "function" && ev.pointerId !== undefined) {
       try { grab.setPointerCapture(ev.pointerId); } catch (_) { /* pointer already gone */ }
     }
-    drag = { id: ev.pointerId, y0: ev.clientY, h0: detailPanel.getBoundingClientRect().height, h: null, lastY: ev.clientY, lastT: ev.timeStamp, v: 0 };
+    drag = { id: ev.pointerId, y0: ev.clientY, h0: layoutRect(detailPanel).height, h: null, lastY: ev.clientY, lastT: ev.timeStamp, v: 0 };
     grab.classList.add("dragging");
     ev.preventDefault();
   });
@@ -38540,8 +39236,8 @@ function phoneSheetKeepSelectionVisible() {
     if (dt > 0) drag.v = (ev.clientY - drag.lastY) / dt; // px/ms, positive = downwards
     drag.lastY = ev.clientY; drag.lastT = ev.timeStamp;
     if (ev.clientY === drag.y0 && drag.h == null) return; // a tap moves nothing
-    const H = window.innerHeight;
-    drag.h = Math.max(0, Math.min(H * 0.95, drag.h0 - (ev.clientY - drag.y0)));
+    const H = layoutViewport().h;
+    drag.h = Math.max(0, Math.min(H * 0.95, drag.h0 - (ev.clientY - drag.y0) / uiZoom()));
     document.body.style.setProperty("--sheet-h", drag.h + "px");
     if (ticking) return;
     ticking = true;
@@ -38552,7 +39248,7 @@ function phoneSheetKeepSelectionVisible() {
     const d0 = drag; drag = null;
     grab.classList.remove("dragging");
     if (d0.h == null) return; // tap: nothing happened
-    const H = window.innerHeight, h = d0.h;
+    const H = layoutViewport().h, h = d0.h;
     if (ev.type === "pointercancel") { document.body.style.setProperty("--sheet-h", d0.h0 + "px"); phoneSheetKeepSelectionVisible(); return; }
     if (h < H * PHONE_SHEET_CLOSE_FRAC || (d0.v > PHONE_SHEET_FLING_PX_PER_MS && h < H * PHONE_SHEET_SNAPS[0])) {
       closePhoneSheet();
@@ -38568,8 +39264,10 @@ function phoneSheetKeepSelectionVisible() {
 })();
 el("#btnFindPhone").addEventListener("click", ev => { ev.stopPropagation(); openFindBar(); });
 el("#detailClose").addEventListener("click", closePhoneSheet);
-el("#detailPrev").addEventListener("click", () => moveSelection(-1));
-el("#detailNext").addEventListener("click", () => moveSelection(1));
+// In the Link view prev / next step through the pairs (like Up / Down).
+const detailStep = delta => linkWrap.style.display !== "none" ? moveLinkSelection(delta) : moveSelection(delta);
+el("#detailPrev").addEventListener("click", () => detailStep(-1));
+el("#detailNext").addEventListener("click", () => detailStep(1));
 el("#tourBannerMore").addEventListener("click", ev => {
   ev.stopPropagation();
   const open = tourBannerEl.classList.toggle("expanded");
@@ -38985,6 +39683,7 @@ function toggleColumnFromHeaderClick(ev) {
 // delegation means resize/autofit keep working after a rebuild with no
 // re-attachment step.
 let columnResizing = null; // { key, startX, startWidth }
+let columnResizeRaf = 0; // applyRowGrid at most once per frame
 tableHeaderEl.addEventListener("mousedown", ev => {
   const handle = ev.target.closest(".col-resize-handle");
   if (!handle) return;
@@ -38997,15 +39696,16 @@ tableHeaderEl.addEventListener("mousedown", ev => {
 });
 window.addEventListener("mousemove", ev => {
   if (!columnResizing) return;
-  const delta = ev.clientX - columnResizing.startX;
+  const delta = (ev.clientX - columnResizing.startX) / uiZoom();
   state.columnWidths[columnResizing.key] = Math.max(COLUMN_MIN_WIDTH, columnResizing.startWidth + delta);
-  applyRowGrid();
+  if (!columnResizeRaf) columnResizeRaf = requestAnimationFrame(() => { columnResizeRaf = 0; applyRowGrid(); });
 });
 window.addEventListener("mouseup", () => {
   if (!columnResizing) return;
   const handle = columnResizeHandleEls[columnResizing.key];
   if (handle) handle.classList.remove("dragging");
   columnResizing = null;
+  if (columnResizeRaf) { cancelAnimationFrame(columnResizeRaf); columnResizeRaf = 0; applyRowGrid(); } // the final width
   document.body.style.cursor = "";
   document.body.style.userSelect = "";
   schedulePersistMeta();
@@ -39727,15 +40427,13 @@ async function openZipSource(source, name, info) {
 }
 
 // The ZIP's ✕: closes every entry opened from it (log nodes, inline viewers,
-// their "Filter lines" text versions — closeContainerFiles, no undo) — an
-// opened entry's row only ever renders inside its ZIP's section, so one left
-// in state.rootIds would be an invisible orphan that could still be the
-// displayed active file.
+// their "Filter lines" text versions) — an opened entry's row only ever renders
+// inside its ZIP's section, so one left in state.rootIds would be an invisible
+// orphan that could still be the displayed active file. One undo step
+// (removeContainerWithUndo).
 function removeZipSource(zipId) {
   const zip = state.zips.find(z => z.id === zipId);
-  if (zip) closeContainerFiles("zip", zip);
-  state.zips = state.zips.filter(z => z.id !== zipId);
-  render();
+  if (zip) removeContainerWithUndo("zip", zip);
 }
 
 // Mirrors openFilesPicker/openFolderPickerFlow's shape, but deliberately
@@ -40452,9 +41150,8 @@ function imgHomeDomain() {
   const h = imgNaturalSize ? imgNaturalSize.h : 1;
   return { xDomainMin: 0, xDomainMax: w, yDomainMin: 0, yDomainMax: h };
 }
-// Same clamp-to-home idea as Plot View's clampZoomAxis (below, private to
-// this section — no shared helper existed at the right granularity to
-// import) — zooming in stays unlimited, zooming out/panning can never
+// Same clamp-to-home idea as Plot View's clampZoomAxis, without that one's
+// zoom-out buffer — zooming in stays unlimited, zooming out/panning can never
 // escape the home (fully-fit) view.
 function imgClampAxis(homeLo, homeHi, lo, hi) {
   const homeSpan = homeHi - homeLo, span = Math.min(hi - lo, homeSpan);
@@ -40602,8 +41299,7 @@ imgViewerSvg.addEventListener("mousedown", ev => {
     imgDragActive = true;
     imgDragMoved = false;
     imgDragStartSvg = imgSvgPointFromEvent(ev);
-    const rect = imgViewerSvg.getBoundingClientRect();
-    imgDragStartClient = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    imgDragStartClient = layoutPoint(ev, imgViewerSvg);
   }
 });
 window.addEventListener("mousemove", ev => {
@@ -40618,8 +41314,7 @@ window.addEventListener("mousemove", ev => {
     return;
   }
   if (imgDragActive) {
-    const rect = imgViewerSvg.getBoundingClientRect();
-    const cur = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    const cur = layoutPoint(ev, imgViewerSvg);
     if (!imgDragMoved && Math.hypot(cur.x - imgDragStartClient.x, cur.y - imgDragStartClient.y) < PLOT_DRAG_THRESHOLD_PX) return;
     imgDragMoved = true;
     const lo = { x: Math.min(imgDragStartClient.x, cur.x), y: Math.min(imgDragStartClient.y, cur.y) };
@@ -42776,7 +43471,8 @@ async function addWatchedFolder(handle, settings) {
   await rescanFolder(folder);
 }
 
-// Called from deleteFilterNodeWithUndo instead of a plain deleteNode for any
+// Called (through closeFolderFileWithUndo, or directly by the automatic closes,
+// which get no undo step) instead of a plain deleteNode for any
 // file node carrying a folderId: releases the node/entries exactly like a
 // normal close (deleteNode), but leaves the folder's file record with its
 // handle intact and nodeId cleared, so it renders as a grayed listing entry
@@ -42792,35 +43488,142 @@ function closeFolderFile(nodeId) {
   }
 }
 
+// What deleteNode takes out of a merge's `sources` when one of its source files
+// goes: kept with the file's snapshot so an undo can put it back.
+function captureMergeOwner(node) {
+  const owner = node.mergeOwnerId && state.nodes[node.mergeOwnerId];
+  return owner && Array.isArray(owner.sources) ? { id: owner.id, sources: owner.sources } : null;
+}
+function restoreMergeOwner(saved) {
+  const owner = saved && state.nodes[saved.id];
+  if (owner) owner.sources = saved.sources.filter(s => state.nodes[s.id]);
+}
+
+// A person closing one watched-folder file (✕, middle click, menu, keys — all
+// through deleteFilterNodeWithUndo). The automatic closes (auto rules, file
+// deleted on disk) use closeFolderFile and leave no undo step.
+function captureFolderFileClose(nodeId) {
+  const node = state.nodes[nodeId];
+  const folder = state.folders.find(f => f.id === node.folderId);
+  const rec = folder && folder.files.find(f => f.nodeId === nodeId);
+  const data = {
+    snapshot: snapshotSubtree(nodeId), index: state.rootIds.indexOf(nodeId),
+    rec: rec || null, mergeOwner: captureMergeOwner(node),
+  };
+  closeFolderFile(nodeId);
+  return data;
+}
+function closeFolderFileWithUndo(nodeId) {
+  if (!state.nodes[nodeId]) return;
+  pushUndo(Object.assign({ kind: "closeFolderFile" }, captureFolderFileClose(nodeId)));
+}
+
+// Undo of the above. Sets action.skipped (nothing restored) when the file has
+// been opened again meanwhile: the open copy wins, no duplicate.
+function reopenFolderFile(action) {
+  const snap = action.snapshot;
+  const folder = state.folders.find(f => f.id === snap.folderId);
+  const key = action.rec && folderFileKey(action.rec);
+  const rec = folder && key ? folder.files.find(f => folderFileKey(f) === key) : null;
+  action.skipped = !!(state.nodes[snap.id] || (rec && rec.nodeId && state.nodes[rec.nodeId]));
+  if (action.skipped) { if (rec && state.nodes[rec.nodeId]) state.activeId = rec.nodeId; return; }
+  // A listing entry dropped meanwhile ("Show newest M") is listed again while
+  // the file is still on disk; otherwise the file comes back as a plain one.
+  let listed = rec;
+  if (folder && !listed && action.rec && (!folder._lastScanKeys || folder._lastScanKeys.has(key))) {
+    listed = action.rec;
+    folder.files.push(listed);
+    folder.files.sort((a, b) => folderFileKey(a).localeCompare(folderFileKey(b)));
+  }
+  const restored = restoreFileSnapshot(folder && !listed ? Object.assign({}, snap, { folderId: null, folderRelPath: null }) : snap, action.index);
+  if (listed) { listed.nodeId = restored.id; expandPathTreeTo(folder, folderFileKey(listed)); }
+  restoreMergeOwner(action.mergeOwner);
+  state.activeId = restored.id;
+  state.inlineViewer = null;
+  state.folderView = null;
+}
+
 // The folder's ✕: stops watching AND closes every file opened from it (log
-// nodes, inline viewers, their "Filter lines" text versions) — no undo, and
-// nothing of the folder is left behind as a plain top-level file (the old
-// behavior detached them, which left rows with no container to explain them).
+// nodes, inline viewers, their "Filter lines" text versions) — nothing of the
+// folder is left behind as a plain top-level file (the old behavior detached
+// them, which left rows with no container to explain them). One undo step.
 function removeWatchedFolder(folderId) {
   const folder = state.folders.find(f => f.id === folderId);
-  if (!folder) return;
-  closeContainerFiles("folder", folder);
-  state.folders = state.folders.filter(f => f.id !== folderId);
-  cacheDeleteFolder(folderId);
+  if (folder) removeContainerWithUndo("folder", folder);
+}
+
+function containerList(ownerKind) { return ownerKind === "zip" ? state.zips : state.folders; }
+// Removes a watched folder / ZIP source with everything opened from it and
+// returns what restoreContainer needs to bring it all back.
+function takeContainer(ownerKind, owner) {
+  const view = { activeId: state.activeId, inlineViewer: state.inlineViewer, folderView: state.folderView, selectedId: state.selectedId };
+  const ownerIndex = containerList(ownerKind).indexOf(owner);
+  const closed = closeContainerFiles(ownerKind, owner);
+  if (ownerKind === "zip") {
+    state.zips = state.zips.filter(z => z !== owner);
+  } else {
+    state.folders = state.folders.filter(f => f.id !== owner.id); // by id: a boot restore can have registered it twice
+    cacheDeleteFolder(owner.id);
+  }
+  return Object.assign({ ownerKind, owner, ownerIndex, view }, closed);
+}
+function removeContainerWithUndo(ownerKind, owner) {
+  const prevTop = undoStack[undoStack.length - 1];
+  const taken = takeContainer(ownerKind, owner);
+  const lead = (ownerKind === "zip" ? "Closed " : "Stopped watching ") + owner.name;
+  pushUndo(Object.assign({ kind: "removeContainer", label: ownerKind === "zip" ? "ZIP close" : "stop watching" }, taken));
   render();
+  const n = taken.count;
+  offerUndoToast(prevTop, lead + (n ? ", " + n + (n === 1 ? " file closed" : " files closed") : ""));
+}
+function restoreContainer(action) {
+  const { owner, ownerKind, view } = action;
+  const list = containerList(ownerKind);
+  if (list.includes(owner)) return;
+  list.splice(Math.min(action.ownerIndex, list.length), 0, owner);
+  // Ascending root order, so every file lands on its old position again.
+  action.files.forEach(f => restoreFileSnapshot(f.snapshot, f.index));
+  action.files.forEach(f => restoreMergeOwner(f.mergeOwner));
+  if (ownerKind === "folder") {
+    // A file that was still loading has no snapshot: it stays listed, not open.
+    owner.files.forEach(rec => { if (rec.nodeId && !state.nodes[rec.nodeId]) rec.nodeId = null; });
+    persistFolder(owner).catch(() => {});
+  }
+  action.viewers.forEach(([key, viewer]) => {
+    owner.inlineViewers.set(key, viewer);
+    const bytes = Uint8Array.from(atob(viewer.dataUrl.slice(viewer.dataUrl.indexOf(",") + 1)), c => c.charCodeAt(0));
+    persistViewer(viewer, { localPath: viewer.localPath }, bytes);
+  });
+  state.activeId = view.activeId && state.nodes[view.activeId] ? view.activeId : state.activeId;
+  state.inlineViewer = view.inlineViewer;
+  state.folderView = view.folderView;
+  state.selectedId = view.selectedId;
 }
 
 // Closes everything a container (watched folder / ZIP source, `ownerKind`
 // "folder"|"zip") has open, for its ✕: silent preload jobs, every file node
 // opened from it (node.folderId / node.zipId — also one still loading or a
 // hidden merge source) and every inline viewer with its persisted record. Clears the main view if it
-// showed the container's viewer or (folder) its minimap. No undo, no render.
+// showed the container's viewer or (folder) its minimap. No render. Returns
+// { files: [{ snapshot, index, mergeOwner }] in root order, viewers: [[mapKey,
+// viewer]], count } for the undo step (a still-loading file has no snapshot).
 function closeContainerFiles(ownerKind, owner) {
   const isZip = ownerKind === "zip";
   for (const job of [...folderPreloads.values()]) {
     if (isZip ? job.zip === owner : job.folder === owner) abortFolderPreload(job);
   }
   const opened = n => isZip ? n.zipId === owner.id : n.folderId === owner.id;
-  Object.values(state.nodes).filter(n => n.type === "file" && opened(n)).forEach(n => deleteNode(n.id));
-  [...owner.inlineViewers.keys()].forEach(key => closeInlineViewerEntry(ownerKind, owner.id, key));
+  const nodes = state.rootIds.map(id => state.nodes[id]).filter(n => n && n.type === "file" && opened(n));
+  // All snapshots before the first deleteNode, which rewrites merge sources.
+  const files = nodes.filter(n => n.loadFraction === undefined && !n.queued)
+    .map(n => ({ snapshot: snapshotSubtree(n.id), index: state.rootIds.indexOf(n.id), mergeOwner: captureMergeOwner(n) }));
+  const viewers = [...owner.inlineViewers];
+  nodes.forEach(n => deleteNode(n.id));
+  viewers.forEach(([key]) => closeInlineViewerEntry(ownerKind, owner.id, key));
   const shown = state.inlineViewer;
   if (shown && shown.ownerKind === ownerKind && shown.ownerId === owner.id) state.inlineViewer = null;
   if (!isZip && state.folderView === owner.id) state.folderView = null;
+  return { files, viewers, count: nodes.length + viewers.length };
 }
 
 // Reads+parses one listed-but-not-yet-opened file, turning it into a normal
@@ -43762,7 +44565,7 @@ function updateFolderMinimapToolbar(rows) {
 // a real CSS pixel position relative to #folderMinimapBody — the
 // positioned ancestor the hover/drag divs below are placed against. Needed
 // because those divs are plain HTML (not scaled by the SVG's viewBox) while
-// fmTsToX/fmXToTs work in viewBox units.
+// fmTsToX/fmXToTs work in viewBox units. The rects are layoutRect()s (the result is a style length).
 function fmViewBoxXToBodyPx(viewBoxX, svgRect, bodyRect) {
   const scale = svgRect.width / (folderMinimapSvg.viewBox.baseVal.width || 1);
   return (svgRect.left - bodyRect.left) + viewBoxX * scale;
@@ -43774,15 +44577,16 @@ function hideFmHoverIndicator() {
 }
 function updateFmHoverIndicator(ev) {
   if (!fmAxis) return;
-  const svgRect = folderMinimapSvg.getBoundingClientRect();
-  const bodyRect = folderMinimapBody.getBoundingClientRect();
+  const svgRect = layoutRect(folderMinimapSvg);
+  const bodyRect = layoutRect(folderMinimapBody);
   const scaleX = folderMinimapSvg.viewBox.baseVal.width / svgRect.width || 1;
-  const viewBoxX = (ev.clientX - svgRect.left) * scaleX;
+  const viewBoxX = (ev.clientX / uiZoom() - svgRect.left) * scaleX;
   const ts = fmXToTs(viewBoxX);
   const px = fmViewBoxXToBodyPx(viewBoxX, svgRect, bodyRect);
   folderMinimapHoverLine.style.left = px.toFixed(1) + "px";
-  folderMinimapHoverLine.style.top = (folderMinimapSvg.offsetTop) + "px";
-  folderMinimapHoverLine.style.height = folderMinimapSvg.offsetHeight + "px";
+  const band = bandBox(folderMinimapSvg, folderMinimapBody);
+  folderMinimapHoverLine.style.top = band.top + "px";
+  folderMinimapHoverLine.style.height = band.height + "px";
   folderMinimapHoverLine.classList.remove("hidden");
   folderMinimapTooltip.textContent = formatTime(ts);
   folderMinimapTooltip.style.left = px.toFixed(1) + "px";
@@ -43794,15 +44598,16 @@ function updateFmHoverIndicator(ev) {
 // styled/positioned after showMinimapDragOverlay/hideMinimapDragOverlay
 // (the real log minimap's own drag aid, near renderTimelineMinimap).
 function showFmDragOverlay(startTs, curTs) {
-  const svgRect = folderMinimapSvg.getBoundingClientRect();
-  const bodyRect = folderMinimapBody.getBoundingClientRect();
+  const svgRect = layoutRect(folderMinimapSvg);
+  const bodyRect = layoutRect(folderMinimapBody);
   const fromTs = Math.min(startTs, curTs), toTs = Math.max(startTs, curTs);
   const x1 = fmViewBoxXToBodyPx(fmPlotLeft + fmTsToX(fromTs), svgRect, bodyRect);
   const x2 = fmViewBoxXToBodyPx(fmPlotLeft + fmTsToX(toTs), svgRect, bodyRect);
   folderMinimapDragRect.style.left = x1.toFixed(1) + "px";
   folderMinimapDragRect.style.width = Math.max(1, x2 - x1).toFixed(1) + "px";
-  folderMinimapDragRect.style.top = folderMinimapSvg.offsetTop + "px";
-  folderMinimapDragRect.style.height = folderMinimapSvg.offsetHeight + "px";
+  const band = bandBox(folderMinimapSvg, folderMinimapBody);
+  folderMinimapDragRect.style.top = band.top + "px";
+  folderMinimapDragRect.style.height = band.height + "px";
   folderMinimapDragRect.classList.remove("hidden");
 
   folderMinimapDragLabel.textContent = formatTime(fromTs) + " → " + formatTime(toTs) + " · " + formatMs(Math.max(0, toTs - fromTs));
@@ -44359,6 +45164,7 @@ function renderFilterColumnChips() {
     chip.classList.toggle("active", on);
     chip.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  el("#filterAllColumns").classList.toggle("hidden", !!filterColumnChips.querySelector(".column-chip.active"));
 }
 filterColumnChips.addEventListener("click", ev => {
   const chip = ev.target.closest(".column-chip");
@@ -44513,7 +45319,7 @@ function createRecentDropdown({ input, host, apply, hideOnBlur }) {
     box.style.maxHeight = "";
     const syntaxRow = host.closest("#filterPopup") && document.querySelector("#filterPopup .filter-settings-row");
     if (syntaxRow) {
-      const room = syntaxRow.getBoundingClientRect().top - box.getBoundingClientRect().top - 4;
+      const room = layoutRect(syntaxRow).top - layoutRect(box).top - 4;
       if (room > 0) { box.style.maxHeight = Math.max(56, room) + "px"; box.style.overflowY = "auto"; }
     }
   }
@@ -47275,6 +48081,18 @@ function clampLabelOffset(rect, viewportWidth) {
   if (rect.right > viewportWidth - EDGE_MARGIN) return (viewportWidth - EDGE_MARGIN) - rect.right; // overflowing the right edge -> shift left
   return 0; // already fits, no correction needed
 }
+// The CSS-:hover pills (#levelBar, #libraryPresetBar) get the same clamp: the
+// pill is centred on its button, so the offset follows from the button's centre
+// and the pill's width (no need to wait for it to be shown; touch long-press
+// reaches this through pointerdown).
+function clampHoverLabel(btn) {
+  const label = btn.querySelector(".row-action-label");
+  if (!label || !label.offsetWidth || getComputedStyle(label).position !== "absolute") return;
+  const r = btn.getBoundingClientRect(), mid = r.left + r.width / 2, half = label.offsetWidth / 2;
+  const dx = clampLabelOffset({ left: mid - half, right: mid + half }, document.documentElement.clientWidth);
+  if (dx) label.style.setProperty("--label-dx", dx + "px");
+  else label.style.removeProperty("--label-dx");
+}
 // Hover hand-over state of one toolbar group (container): `hover(btn)` is
 // called whenever a button is under the pointer, `leave()` when the pointer
 // leaves the container. The first button of a session fades its pill in as
@@ -47301,10 +48119,15 @@ function labelHandoverTracker(container) {
 function setupLabelHandoverHover(container) {
   if (!container) return;
   const handover = labelHandoverTracker(container);
-  container.addEventListener("mouseover", ev => {
+  const btnOf = ev => {
     const btn = ev.target.closest && ev.target.closest(".row-action-btn");
-    if (btn && container.contains(btn)) handover.hover(btn);
+    return btn && container.contains(btn) ? btn : null;
+  };
+  container.addEventListener("mouseover", ev => {
+    const btn = btnOf(ev);
+    if (btn) { clampHoverLabel(btn); handover.hover(btn); }
   });
+  container.addEventListener("pointerdown", ev => { const btn = btnOf(ev); if (btn) clampHoverLabel(btn); });
   container.addEventListener("mouseleave", () => handover.leave());
 }
 setupLabelHandoverHover(document.getElementById("levelBar"));
@@ -47411,7 +48234,8 @@ function setupHitExpandGroups(hitSelector) {
       const w = label.offsetWidth;
       if (!w) return; // no layout (jsdom / hidden)
       const b = btn.getBoundingClientRect(), cx = (b.left + b.right) / 2;
-      const shift = clampLabelOffset({ left: cx - w / 2, right: cx + w / 2 }, window.innerWidth);
+      const x = cx / uiZoom(); // w and the shift are layout px
+      const shift = clampLabelOffset({ left: x - w / 2, right: x + w / 2 }, layoutViewport().w);
       if (shift) label.style.setProperty("--label-dx", shift + "px"); else label.style.removeProperty("--label-dx");
     };
     container.addEventListener("mousemove", ev => {
@@ -48486,6 +49310,15 @@ treeContextMenu.addEventListener("click", ev => {
   // item here does.
   if (action === "info") { openTreeCtxInfoMenu(item, item.dataset.infoNode); return; }
   closeTreeContextMenu();
+  if (action === "color") {
+    const swatch = sidebarScrollEl.querySelector('.tree-row[data-node-id="' + CSS.escape(treeCtxId) + '"] .tree-swatch');
+    if (swatch) {
+      openColorPicker(treeCtxId, swatch);
+      const first = colorPickerPopup.querySelector(".cp-preset");
+      if (first) first.focus({ preventScroll: true });
+    }
+    return;
+  }
   if (action === "selectMultiple") {
     if (treeCtxId && state.nodes[treeCtxId]) { setTreeSelectMode(true, treeCtxId); render(); }
     return;
@@ -48632,6 +49465,27 @@ treeContextMenu.addEventListener("click", ev => {
   performBulkAction(action, [...treeSelectionIds()]);
 });
 
+treeContextMenu.addEventListener("keydown", ev => {
+  const items = [...treeContextMenu.querySelectorAll(".ctx-item")];
+  const i = items.indexOf(document.activeElement);
+  const move = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[ev.key];
+  if (move !== undefined) items[(move + items.length) % items.length].focus();
+  else if (ev.key === "Enter" || ev.key === " " || ev.key === "ArrowRight") {
+    const item = items[i];
+    if (!item) return;
+    if (item.dataset.action !== "info") {
+      if (ev.key === "ArrowRight") return;
+      focusFilterTree(); // focus is back on the tree when the menu goes, and is what a dialog returns to
+    }
+    item.click();
+  } else if (ev.key === "Escape" || ev.key === "Tab") {
+    closeTreeContextMenu();
+    focusFilterTree();
+  } else return;
+  ev.preventDefault();
+  ev.stopPropagation();
+});
+
 /* ===================== Sidebar toolbar rendering (FEATURE_BACKLOG.md #77) =====================
    Retires the old always-visible #treeActionBar (which only ever appeared
    at 2+ selected and only ever offered Merge/AND/OR/Link) in favor of this
@@ -48640,6 +49494,7 @@ treeContextMenu.addEventListener("click", ev => {
    describeSidebarToolbarActions above. */
 
 const sidebarToolbarEl = el("#sidebarToolbar");
+if (typeof ResizeObserver === "function") new ResizeObserver(() => fitSidebarBulkBar()).observe(sidebarToolbarEl); // sidebar resize, drawer, UI scale
 
 // Single mode: the buttons are built once (on entering the mode); after that
 // a render only toggles each button's disabled state/label. Multi mode (2+
@@ -48666,6 +49521,19 @@ function buildSidebarToolbarHtml(actions) {
     '</div>'
   ).join("");
 }
+// The bulk bar is one row and its buttons never shrink: when it overflows,
+// labels go one at a time, least needed first; AND / OR keep theirs longest.
+const BULK_LABEL_DROP_ORDER = ["mute", "link", "merge", "or", "and"];
+function fitSidebarBulkBar() {
+  const bar = sidebarToolbarEl;
+  const btns = [...bar.querySelectorAll(".stb-btn[data-multi-action]")];
+  btns.forEach(b => b.classList.remove("stb-icon-only"));
+  if (!bar.classList.contains("multi")) return;
+  for (const action of BULK_LABEL_DROP_ORDER) {
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    btns.filter(b => b.dataset.multiAction === action && b.querySelector(".icon")).forEach(b => b.classList.add("stb-icon-only"));
+  }
+}
 function renderSidebarToolbar() {
   const hasFiles = state.rootIds.length > 0;
   // "" restores the CSS class's own display:flex rather than hardcoding a
@@ -48684,9 +49552,10 @@ function renderSidebarToolbar() {
     if (key !== sidebarToolbarMultiKey) {
       sidebarToolbarMultiKey = key;
       sidebarToolbarEl.innerHTML = '<span class="stb-cnt"' + (info && info.note ? ' title="' + escapeHtml(info.note) + '"' : "") + ">" + n + " selected</span>" +
-        actions.map(a => '<button type="button" class="stb-btn stb-' + a.action + '" data-multi-action="' + a.action + '"' + (a.disabled ? " disabled" : "") + ' title="' + escapeHtml(a.label) + '">' + a.icon + escapeHtml(a.label) + "</button>").join("") +
+        actions.map(a => '<button type="button" class="stb-btn stb-' + a.action + '" data-multi-action="' + a.action + '"' + (a.disabled ? " disabled" : "") + ' title="' + escapeHtml(a.label) + '" aria-label="' + escapeHtml(a.label) + '">' + a.icon + '<span class="stb-lbl">' + escapeHtml(a.label) + "</span></button>").join("") +
         (info && info.short ? '<span class="stb-msg" title="' + escapeHtml(info.note || info.short) + '">' + escapeHtml(info.short) + "</span>" : '<span class="stb-sp"></span>') +
         '<button type="button" class="stb-btn stb-done" data-multi-action="done" title="Leave select mode (Esc)">Done</button>';
+      fitSidebarBulkBar();
     }
     return;
   }
@@ -48700,9 +49569,10 @@ function renderSidebarToolbar() {
       const closeBtn = '<button type="button" class="stb-btn stb-x" data-multi-action="close" title="Clear selection (Esc)" aria-label="Clear selection">' + ICON_CLOSE + "</button>";
       sidebarToolbarEl.innerHTML = info.actions.length
         ? '<span class="stb-cnt"' + (info.note ? ' title="' + escapeHtml(info.note) + '"' : "") + ">" + escapeHtml(info.label) + "</span>" +
-          info.actions.map(a => '<button type="button" class="stb-btn stb-' + a.action + '" data-multi-action="' + a.action + '" title="' + escapeHtml(a.label) + '">' + a.icon + escapeHtml(a.label) + "</button>").join("") +
+          info.actions.map(a => '<button type="button" class="stb-btn stb-' + a.action + '" data-multi-action="' + a.action + '" title="' + escapeHtml(a.label) + '" aria-label="' + escapeHtml(a.label) + '">' + a.icon + '<span class="stb-lbl">' + escapeHtml(a.label) + "</span></button>").join("") +
           '<span class="stb-sp"></span>' + closeBtn
         : '<span class="stb-msg" title="' + escapeHtml(info.note || info.short) + '">' + escapeHtml(info.short) + "</span>" + closeBtn;
+      fitSidebarBulkBar();
     }
     return;
   }
@@ -52440,6 +53310,7 @@ function openSettingsDialog() {
   settingsEnsureNavItemVisible();
   settingsNavPinned = false;
   settingsUpdateActiveNav();
+  settingsRevealNavItem();
   renderFormatList();
   renderFormatRuleList();
   renderShortcutBindingsList();
@@ -52454,7 +53325,7 @@ function settingsJumpTo(id) {
   settingsNavItems.forEach(b => b.classList.toggle("active", b.dataset.navTarget === sectionId));
   settingsNavPinned = true;
   const navItem = settingsNavItems.find(b => b.dataset.navTarget === sectionId);
-  if (navItem && navItem.scrollIntoView) navItem.scrollIntoView({ block: "nearest", inline: "nearest" }); // phone: the tab row scrolls
+  settingsRevealNavItem(); // phone: the tab row scrolls
   if (!settingsShownWithin(target, target.closest(".settings-section"))) target = target.closest(".settings-section");
   if (target.scrollIntoView) target.scrollIntoView({ block: "start" });
   return target;
@@ -52551,14 +53422,45 @@ function settingsGroupTitle(item) {
   }
   return null;
 }
+// Every term must start a word: "port" finds "Port", not "Export" or "supported".
+function settingsTermRegex(term, flags) {
+  return new RegExp("(^|[^\\p{L}\\p{N}])(" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "u" + (flags || ""));
+}
 function settingsMatches(terms, ...texts) {
   const hay = texts.join(" ").toLowerCase();
-  return terms.every(t => hay.includes(t));
+  return terms.every(t => settingsTermRegex(t).test(hay));
 }
+function settingsTextNodes(root) {
+  const nodes = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  return nodes;
+}
+// The section's title only counts for a query it starts with ("assistant"): "mcp" would
+// otherwise list every row of "Assistant & MCP".
 function settingsItemText(section, item) {
-  const title = settingsGroupTitle(item);
-  return [section.querySelector(".settings-section-title").textContent, title ? title.textContent : "",
-    item.dataset.keywords || "", item.textContent].join(" ");
+  const title = settingsGroupTitle(item), sectionTitle = section.querySelector(".settings-section-title").textContent.trim();
+  return [sectionTitle.toLowerCase().startsWith(settingsSearchQuery().toLowerCase()) ? sectionTitle : "", title ? title.textContent : "",
+    item.dataset.keywords || "", ...settingsTextNodes(item).map(n => n.data)].join(" "); // joined with spaces: label and hint are separate words
+}
+const SETTINGS_SEARCH_HL = "philogg-settings-search";
+// Marks the found words in the visible labels, hints and titles (no DOM change; nothing without the Highlight API).
+function highlightSettingsHits(terms) {
+  if (typeof Highlight === "undefined" || typeof CSS === "undefined" || !CSS.highlights) return;
+  CSS.highlights.delete(SETTINGS_SEARCH_HL);
+  if (!terms.length) return;
+  const ranges = [], regexes = terms.map(t => settingsTermRegex(t, "gi"));
+  settingsDialog.querySelectorAll(".settings-page-body :is(.settings-row-label, .settings-row-hint, .settings-subsection-title, .settings-section-title, .filter-library-row-main, .settings-inactive-name)").forEach(box => {
+    if (box.closest(".settings-nomatch")) return;
+    settingsTextNodes(box).forEach(node => regexes.forEach(re => {
+      for (const m of node.data.matchAll(re)) {
+        const range = document.createRange(), start = m.index + m[1].length;
+        range.setStart(node, start);
+        range.setEnd(node, start + m[2].length);
+        ranges.push(range);
+      }
+    }));
+  });
+  if (ranges.length) CSS.highlights.set(SETTINGS_SEARCH_HL, new Highlight(...ranges));
 }
 function settingsSearchQuery() { return el("#settingsSearch").value.trim(); }
 function settingsSearchActive() { return !settingsDialog.classList.contains("hidden") && !!el("#settingsSearch").value; }
@@ -52583,6 +53485,7 @@ function applySettingsSearch() {
   const terms = settingsSearchQuery().toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) {
     settingsNavItems.forEach(b => b.classList.remove("settings-nav-nohit"));
+    highlightSettingsHits(terms);
     return;
   }
   const hitSections = new Set();
@@ -52622,6 +53525,7 @@ function applySettingsSearch() {
     none.textContent = "No settings match \u201c" + settingsSearchQuery() + "\u201d.";
     none.classList.remove("hidden");
   }
+  highlightSettingsHits(terms);
 }
 function settingsInactiveCard(f, terms) {
   const rows = [];
@@ -52640,10 +53544,15 @@ function settingsInactiveCard(f, terms) {
     });
   });
   if (!rows.length) return null;
+  const available = f.available();
+  if (!available) {
+    // Nothing to switch on here: one line instead of its settings, and none if its Features row is a hit already.
+    if (!settingsDialog.querySelector('[data-feature-row="' + f.id + '"]').closest(".settings-nomatch")) return null;
+    rows.length = 0;
+  }
   const card = document.createElement("div");
   card.className = "settings-card";
   card.dataset.inactiveFeature = f.id;
-  const available = f.available();
   card.innerHTML = '<div class="settings-inactive-head"><span class="settings-inactive-name">' + escapeHtml(f.label) +
     '</span><span class="settings-inactive-badge">' + escapeHtml(available ? "Off" : f.needs) + "</span>" +
     (available ? '<button type="button" class="btn-mini-outline">Activate</button>' : "") + "</div>" +
@@ -52695,13 +53604,16 @@ function settingsActiveSectionId(sections, scrollTop, clientHeight, scrollHeight
 let settingsNavPinned = false; // after a nav click: keep the clicked item until the user scrolls by hand
 function settingsUpdateActiveNav() {
   if (settingsNavPinned) return;
-  const bodyTop = settingsPageBody.getBoundingClientRect().top;
+  const bodyTop = layoutRect(settingsPageBody).top;
   const sections = Array.from(document.querySelectorAll(".settings-section")).map(sec => ({
-    id: sec.id, top: sec.getBoundingClientRect().top - bodyTop + settingsPageBody.scrollTop, height: sec.offsetHeight
+    id: sec.id, top: layoutRect(sec).top - bodyTop + settingsPageBody.scrollTop, height: sec.offsetHeight
   }));
   const id = settingsActiveSectionId(sections, settingsPageBody.scrollTop, settingsPageBody.clientHeight, settingsPageBody.scrollHeight);
   const item = id && settingsNavItems.find(b => b.dataset.navTarget === id);
-  if (item && !item.classList.contains("active")) { settingsNavItems.forEach(b => b.classList.remove("active")); item.classList.add("active"); }
+  if (item && !item.classList.contains("active")) { settingsNavItems.forEach(b => b.classList.remove("active")); item.classList.add("active"); settingsRevealNavItem(); }
+}
+function settingsRevealNavItem() {
+  if (currentLayoutTier === "phone") revealInStrip(el("#settingsNav"), settingsNavItems.find(b => b.classList.contains("active")));
 }
 let settingsSpyRaf = 0;
 settingsPageBody.addEventListener("scroll", () => {
@@ -56623,7 +57535,7 @@ document.addEventListener("keydown", ev => {
     // both closes it AND leaves focus mode.
     // The format setup wizard sits on top of Settings: Esc closes just the
     // wizard, leaving Settings (and its unsaved format editor) open.
-    if (formatDialogOpen() || themeEditorOpen() || settingsSearchActive()) { closeEscapeOverlays(); return; }
+    if (formatDialogOpen() || themeEditorOpen() || settingsSearchActive() || openNestedDialogPopup()) { closeEscapeOverlays(); return; }
     if (minimapDraft && !inInput && !anyEscapeOverlayOpen()) { minimapDiscardDraft(); return; }
     const escExitsFocus = isFocusMode() && !anyEscapeOverlayOpen();
     closeEscapeOverlays();
@@ -56645,6 +57557,21 @@ document.addEventListener("keydown", ev => {
     return;
   }
   if (inInput) return; // let normal copy/paste and text-cursor movement happen inside text inputs
+
+  // Enter on a button reached by keyboard (or inside a dialog / the colour picker) activates that
+  // button, not the tree or log action underneath.
+  const focused = document.activeElement;
+  if (ev.key === "Enter" && focused && focused.matches("button, a[href], summary") &&
+      (focused.closest('[role="dialog"]') || isKeyboardFocus(focused))) return;
+
+  // A modal dialog has the keyboard: Delete, arrows, Ctrl+X ... must not reach the tree or log behind it.
+  const modalOnTop = topModalDialog();
+  if (modalOnTop && focused && modalOnTop.contains(focused)) return;
+
+  if (state.focusRegion === "tree" && (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey))) {
+    if (openTreeContextMenuByKeyboard()) ev.preventDefault();
+    return;
+  }
 
   // FEATURE_BACKLOG.md #18, person-requested (Alt, not Ctrl — same-day
   // follow-up: Ctrl+Arrow is standard OS/app behavior for jumps within a
@@ -56841,6 +57768,7 @@ document.addEventListener("keydown", ev => {
     // purpose then, and picking the first file would pull the cursor away.)
     if (!state.nodes[state.activeId] && state.rootIds.length && !treeCursorId()) state.activeId = state.rootIds[0];
     state.focusRegion = "tree";
+    focusFilterTree();
     // FEATURE_BACKLOG.md #18, person-requested: jumping focus into a
     // COLLAPSED tree would otherwise be invisible — force-peek it open
     // (setSidebarForcedPeek), staying open until focus genuinely leaves the
@@ -56863,6 +57791,7 @@ document.addEventListener("keydown", ev => {
       revealFilteredView();
       state.entriesView = "filter";
       state.focusRegion = "entries";
+      leaveFilterTreeFocus();
     }
     return;
   }
@@ -58103,7 +59032,7 @@ function openSessionExportDialog() {
     const row = document.createElement("div");
     row.className = "session-file-row";
     row.innerHTML =
-      '<input type="checkbox" class="session-include" data-file-id="' + id + '" checked>' +
+      '<input type="checkbox" class="session-include" data-file-id="' + id + '" checked aria-label="Include ' + escapeHtml(node.name) + '">' +
       '<span class="session-file-name" title="' + escapeHtml(node.name) + '">' + escapeHtml(node.name) + "</span>" +
       '<span class="session-file-meta">' + node.entries.length.toLocaleString("de-DE") + " entries</span>" +
       '<label class="session-embed-label"><input type="checkbox" class="session-embed" data-file-id="' + id + '"> embed log text</label>';
@@ -60411,6 +61340,7 @@ function llmToolShowView(args) {
       if (ys.length) { cfg.yCols = cfg.type === "scatter" || cfg.type === "3d" ? [ys[0]] : ys; cfg.yColsMulti = ys; cfg.yColsInit = true; }
       const z = one("z", p.z);
       if (z !== undefined) cfg.zCol = z;
+      if (x !== undefined || ys.length || z !== undefined) cfg.axesChosen = true;
       if (p.color !== undefined) cfg.colorCol = p.color === null || p.color === "" || p.color === "none" ? null : one("color", p.color);
       const cols = list(p.columns).map(v => one("columns", v));
       if (cols.length) { cfg.multiCols = cols; cfg.multiColsInit = true; if (isArrayChartType(cfg.type) && p.array === undefined) cfg.arraySource = "columns"; }

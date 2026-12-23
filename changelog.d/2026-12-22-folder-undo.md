@@ -1,0 +1,4 @@
+- **feat: "Stop watching" a folder and closing one of its files can be undone (2026-12-22, person-requested)**
+  - Ctrl+Z or the toast's Undo brings back the folder, its open files with their filters, bookmarks and notes; before, they were gone for good.
+  - The same for a ZIP's ✕. No confirmation dialog; automatic closes by folder rules have no undo step.
+  - **Tests**: GROUP folder-undo, 46, 342. Docs: docs/persistence-and-sync.md, README.
