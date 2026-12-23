@@ -116,7 +116,7 @@ await withApp(async (w, d, T) => {
   // including Table/Plot — #levelBar no longer hides there (it already
   // applied via applyLevelFilter() even before this session, just without a
   // visible pill row). The six log-display toggles moved out of #viewBar
-  // entirely into #contextToolbar/#filteredToolbar, so on Table/Plot
+  // entirely into #textToolbar/#filteredToolbar, so on Table/Plot
   // (#fhSplit hidden) they simply aren't on screen at all, same end result
   // as before, different mechanism.
   const extractNode = w.createFilterNode(f.id, "text", "message [*:int]");
@@ -127,10 +127,10 @@ await withApp(async (w, d, T) => {
   assert(d.querySelector("#fhTabs").style.display === "flex", "tabs stay visible for an extraction node too (Table/Plot join the same group now)");
   assert(d.querySelector("#levelBar").style.display === "", "level bar STAYS visible while the Table tab is showing — #viewBar is now identical across every tab");
   assert(isVisible(d.querySelector('[data-row-actions="viewbar"]'), w) === true, "the row-actions group (in #viewBar) stays visible on the Table tab too — it's part of the universal Filter-Toolbar, not a log-view toolbar");
-  assert(d.querySelector("#fhSplit").style.display === "none", "sanity: the log-view split (and with it #contextToolbar/#filteredToolbar's DISPLAY toggles) isn't on screen on the Table tab");
+  assert(d.querySelector("#fhSplit").style.display === "none", "sanity: the log-view split (and with it #textToolbar/#filteredToolbar's DISPLAY toggles) isn't on screen on the Table tab");
   w.applyFhView("filter");
   assert(d.querySelector("#levelBar").style.display === "", "level bar stays visible switching to the Filtered tab too");
-  assert(isVisible(d.querySelector(".toggle-notes"), w) === true, "the log-display toggles (now inside #contextToolbar/#filteredToolbar) are back on screen on the Filtered tab");
+  assert(isVisible(d.querySelector(".toggle-notes"), w) === true, "the log-display toggles (now inside #textToolbar/#filteredToolbar) are back on screen on the Filtered tab");
 
   // Back to a normal node so the popup checks below aren't affected
   T.state.activeId = textNode.id;

@@ -6,8 +6,7 @@
    GROUP 9 — Time context filter
    Origin: 1dd227c6. Covers window construction, overlapping-range merge,
    the whole-root-file source pool (not a second reference filter), bracket
-   rendering, anchor dots, ms-unit dialog (a same-session follow-up dropped
-   the earlier *1000 seconds conversion), and NOT-exclusion (verified
+   rendering, anchor dots, and NOT-exclusion (verified
    structurally in Group 8; here we verify getEntries() itself, not just the
    menu omission).
    ============================================================ */
@@ -39,15 +38,4 @@ await withApp(async (w, d, T) => {
   w.render();
   assert(d.querySelectorAll("#tableRows .ctx-bracket").length > 0, "context bracket renders in the log view");
   assert(d.querySelectorAll("#tableRows .ctx-anchor-dot").length > 0, "anchor dot renders on reference-entry rows");
-
-  // Dialog: ms units (no *1000 conversion), values round-tripped verbatim
-  const someRef = w.createFilterNode(f.id, "text", "MARK");
-  T.state.activeId = someRef.id;
-  w.render();
-  w.openContextDialog(someRef.id);
-  d.querySelector("#contextBeforeInput").value = "250";
-  d.querySelector("#contextAfterInput").value = "0";
-  fireClick(d.querySelector("#contextDialogCreate"), w);
-  const createdCtx = T.state.nodes[T.state.activeId];
-  assert(createdCtx.contextBefore === 250, "context dialog stores the value as milliseconds verbatim (no unit conversion)");
 });

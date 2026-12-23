@@ -9,22 +9,22 @@
       active node can't tabulate/plot — see Group 158a for the bulk of
       this coverage; not repeated here.
    2. Bookmark this row/Add note moved out of #viewBar's row-actions group
-      into each log view's own toolbar as a new "Actions" group — they
+      into the Filtered view's own toolbar as a new "Actions" group — they
       mutate the SELECTION (bookmark/note state), not create a filter, so
       they no longer belong next to the ones that do. (2026-09-05,
       person-requested: Add to selection joined them there for the same
       reason.)
-   3. Every view toolbar (#contextToolbar/#filteredToolbar/#tableToolbar/
+   3. Every view toolbar (#textToolbar/#filteredToolbar/#tableToolbar/
       #plotToolbar) is grouped Controls | Settings | Actions (order
       revised 2026-09-05, person-requested — was Settings | Controls |
       Actions), no label on any group — just the existing
-      `.ctx-toolbar-sep` `|` divider between whichever groups a given
+      `.toolbar-sep` `|` divider between whichever groups a given
       toolbar actually has (a toolbar with nothing for a group omits it
       entirely, never a dangling separator).
    ============================================================ */
 group(177);
 await withApp(async (w, d, T) => {
-  section("177a. Bookmark/Note/Add-to-selection live in each log view's own toolbar as an Actions group, duplicated like the display toggles");
+  section("177a. Bookmark/Note/Add-to-selection live in the Filtered view's own toolbar as an Actions group, in its Actions group");
 
   const f = await w.addFile("a.log", makeLog(0, 10), () => {});
   T.state.activeId = f.id;
@@ -32,17 +32,16 @@ await withApp(async (w, d, T) => {
 
   ["bookmark", "note"].forEach(action => {
     const copies = [...d.querySelectorAll('[data-row-action="' + action + '"]')];
-    assert(copies.length === 2, action + " exists exactly twice (Context's and Filtered's own Actions group), got " + copies.length);
-    assert(d.querySelector("#contextToolbar [data-row-action=\"" + action + "\"]") !== null, action + " is present inside #contextToolbar");
+    assert(copies.length === 1, action + " exists exactly once (Filtered's own Actions group), got " + copies.length);
     assert(d.querySelector("#filteredToolbar [data-row-action=\"" + action + "\"]") !== null, action + " is present inside #filteredToolbar");
-    copies.forEach(btn => assert(btn.classList.contains("row-action-btn"), action + "'s copies keep the circle/hover-pill shape in their new home too"));
+    copies.forEach(btn => assert(btn.classList.contains("row-action-btn"), action + " keeps the circle/hover-pill shape in this home too"));
   });
   // "Select" (Add to selection) additionally lives in Table's and Plot's own
-  // Actions groups now (person-requested, this session) — four copies total.
+  // Actions groups now (person-requested, this session) — three copies total.
   {
     const selectCopies = [...d.querySelectorAll('[data-row-action="addToSelection"]')];
-    assert(selectCopies.length === 4, "addToSelection exists exactly four times (Context/Filtered/Table/Plot), got " + selectCopies.length);
-    ["#contextToolbar", "#filteredToolbar", "#tableToolbar", "#plotToolbar"].forEach(sel => {
+    assert(selectCopies.length === 3, "addToSelection exists exactly three times (Filtered/Table/Plot), got " + selectCopies.length);
+    ["#filteredToolbar", "#tableToolbar", "#plotToolbar"].forEach(sel => {
       assert(d.querySelector(sel + ' [data-row-action="addToSelection"]') !== null, "addToSelection is present inside " + sel);
     });
     selectCopies.forEach(btn => assert(btn.classList.contains("row-action-btn") && btn.classList.contains("rect"),
@@ -66,7 +65,7 @@ await withApp(async (w, d, T) => {
   // with whatever the markup already says).
   function groupKinds(toolbarEl) {
     return [...toolbarEl.children]
-      .filter(c => c.classList.contains("toolbar-group") && !c.hasAttribute("data-text-only")) // the plain-text Pretty/Raw group (GROUP 349) is not part of the log toolbar
+      .filter(c => c.classList.contains("toolbar-group"))
       .map(c => c.dataset.toolbarGroup);
   }
   function assertOrdered(kinds, toolbarName) {
@@ -76,7 +75,7 @@ await withApp(async (w, d, T) => {
     }
   }
   // No group has a label of its own (person-requested: "ohne Label") — just
-  // `.ctx-toolbar-sep` between them, i.e. no group carries visible text
+  // `.toolbar-sep` between them, i.e. no group carries visible text
   // that isn't inside one of its own buttons.
   function assertNoGroupLabel(toolbarEl) {
     [...toolbarEl.children].filter(c => c.classList.contains("toolbar-group")).forEach(g => {
@@ -85,23 +84,20 @@ await withApp(async (w, d, T) => {
     });
   }
 
-  w.applyFhView("highlight");
-  const contextKinds = groupKinds(d.querySelector("#contextToolbar"));
-  assert(contextKinds.join(",") === "controls,settings,actions", "#contextToolbar is Controls|Settings|Actions, got " + contextKinds.join(","));
-  assertOrdered(contextKinds, "#contextToolbar");
-  assertNoGroupLabel(d.querySelector("#contextToolbar"));
-  // Merged nav (Prev/Next match + Expand/Collapse) into one Controls group,
-  // no separator between them any more (both are "Controls").
-  assert(d.querySelector("#contextToolbar").querySelectorAll(".ctx-toolbar-sep:not([data-text-only])").length === 2,
-    "#contextToolbar has exactly 2 separators for 3 groups (Controls|Settings|Actions)");
+  // The Text tab's toolbar is the Layout group (JSON only) plus Display.
+  const textKinds = groupKinds(d.querySelector("#textToolbar"));
+  assert(textKinds.join(",") === "textlayout,settings", "#textToolbar is Layout|Display, got " + textKinds.join(","));
+  assertNoGroupLabel(d.querySelector("#textToolbar"));
+  assert(d.querySelector("#textToolbar").querySelectorAll(".toolbar-sep").length === 1,
+    "#textToolbar has exactly 1 separator for its 2 groups");
 
   w.applyFhView("filter");
   const filteredKinds = groupKinds(d.querySelector("#filteredToolbar"));
-  assert(filteredKinds.join(",") === "settings,actions", "#filteredToolbar is Settings|Actions (no Controls — no nav buttons of its own), got " + filteredKinds.join(","));
+  assert(filteredKinds.join(",") === "controls,settings,actions", "#filteredToolbar is Controls (surroundings)|Settings|Actions, got " + filteredKinds.join(","));
   assertOrdered(filteredKinds, "#filteredToolbar");
   assertNoGroupLabel(d.querySelector("#filteredToolbar"));
-  assert(d.querySelector("#filteredToolbar").querySelectorAll(".ctx-toolbar-sep").length === 1,
-    "#filteredToolbar has exactly 1 separator for 2 groups (Settings|Actions)");
+  assert(d.querySelector("#filteredToolbar").querySelectorAll(".toolbar-sep").length === 2,
+    "#filteredToolbar has exactly 2 separators for 3 groups");
 
   // Table is Actions-only (just "Export as CSV…") — the Statistics
   // visibility Setting/toggle it briefly had is gone again (2026-09-05,

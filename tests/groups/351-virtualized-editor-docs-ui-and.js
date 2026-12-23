@@ -17,7 +17,7 @@ if (groupSelected()) {
   const LH = 19;
   const lines = d => [...d.querySelectorAll("#textEditor .itv-line")];
   const rowOf = (d, ts) => d.querySelector('#textEditor .itv-line[data-n="' + ts + '"]');
-  const scrollTo = (w, d, y) => { d.querySelector("#highlightBody").scrollTop = y; w.editorRender(false); };
+  const scrollTo = (w, d, y) => { d.querySelector("#editorBody").scrollTop = y; w.editorRender(false); };
   const collapseAll = (w, T) => { T.editorView.folds.forEach(f => { f.collapsed = true; }); w.rebuildEditorVisible(); w.editorRebuildTops(); w.editorRender(true); };
   const heightsOf = d => parseFloat(d.querySelector("#teTop").style.height) + parseFloat(d.querySelector("#teBottom").style.height);
   const copyText = (w, d) => {
@@ -66,7 +66,7 @@ if (groupSelected()) {
     await addText(w, "big.txt", big351.text);
     const txt = byName(T, "big.txt");
     T.state.activeId = txt.id; w.render();
-    const ev = T.editorView, n = ev.n, body = d.querySelector("#highlightBody");
+    const ev = T.editorView, n = ev.n, body = d.querySelector("#editorBody");
     assert(n >= 30000, "the model has all " + n + " lines");
     let rows = lines(d);
     assert(rows.length > 40 && rows.length < 120, "only ~3 screens of rows are mounted (" + rows.length + " of " + n + ")");
@@ -158,18 +158,18 @@ if (groupSelected()) {
     T.state.activeId = f.id; w.render(); w.applyFhView("filter");
     const results = w.getEntries(f.id);
     assert(results.length > 20, "many matches (" + results.length + ")");
-    w.applyFhView("highlight");
+    w.applyFhView("text");
     collapseAll(w, T);
     w.applyFhView("filter");
     const target = results[Math.floor(results.length * 0.8)], idx = js.entries.findIndex(e => e.id === target.id);
     const chain = []; for (let g = ev.lineParent[idx]; g >= 0; g = ev.folds[g].parent) chain.push(g);
     assert(chain.length >= 2 && ev.vis.length < 10, "the target (line " + target.ts + ") is hidden in " + chain.length + " nested folds");
-    w.revealInHighlightView(target, null, null);
+    w.revealInTextTab(target, null, null);
     const row = rowOf(d, target.ts);
     assert(!!row && row.classList.contains("flash"), "the line is mounted and flashes");
     assert(chain.every(g => !ev.folds[g].collapsed), "the chain is open");
     assert(ev.folds.filter(x => x.collapsed).length > ev.folds.length - chain.length - 5, "nearly every other fold is still collapsed (" + ev.folds.filter(x => x.collapsed).length + " of " + ev.folds.length + ")");
-    const body = d.querySelector("#highlightBody");
+    const body = d.querySelector("#editorBody");
     assert(Math.abs(body.scrollTop - Math.max(0, w.editorRowScrollTop(w.editorPosOf(idx)) - 200 + LH / 2)) <= 1, "centred at " + body.scrollTop);
     assert(lines(d).length < 80, "still a small window (" + lines(d).length + " rows) for " + ev.n + " lines");
   });
@@ -182,7 +182,7 @@ if (groupSelected()) {
     await addText(w, "big.txt", big351.text);
     const txt = byName(T, "big.txt");
     const f = w.createFilterNode(txt.id, "text", "Heartbeat");
-    T.state.activeId = f.id; w.render(); w.applyFhView("highlight");
+    T.state.activeId = f.id; w.render(); w.applyFhView("text");
     const ev = T.editorView;
     fireKeydown(d, w, "f", { ctrlKey: true });
     await search351(w, d, "Spectrum");
@@ -215,7 +215,7 @@ if (groupSelected()) {
     await addText(w, "big.txt", sim("plain", 3000, 5).text);
     const txt = byName(T, "big.txt");
     T.state.activeId = txt.id; w.render();
-    d.querySelector("#contextToolbar .toggle-wrap").click();
+    d.querySelector("#textToolbar .toggle-wrap").click();
     const ev = T.editorView, cols = ev.cols;
     assert(cols > 10 && ev.tops && ev.tops.length === ev.n + 1, "wrap on: row tops from " + cols + " columns");
     let expectTotal = 0;
@@ -231,7 +231,7 @@ if (groupSelected()) {
     assert(lines(d).some(r => r.dataset.line === "1500"), "its row is mounted");
     // Reveal works with variable heights.
     w.revealEditorLine(2500, { center: true });
-    assert(Math.abs(d.querySelector("#highlightBody").scrollTop - (2 + ev.tops[2500] - 200 + (ev.tops[2501] - ev.tops[2500]) / 2)) <= 1 && lines(d).some(r => r.dataset.line === "2500"), "reveal centres by the estimated row geometry");
+    assert(Math.abs(d.querySelector("#editorBody").scrollTop - (2 + ev.tops[2500] - 200 + (ev.tops[2501] - ev.tops[2500]) / 2)) <= 1 && lines(d).some(r => r.dataset.line === "2500"), "reveal centres by the estimated row geometry");
   });
   await withApp(async (w, d, T) => {
     section("351h. Ctrl+A in the Context editor selects the whole file through the model; log views keep the native select-all");
@@ -266,7 +266,7 @@ if (groupSelected()) {
     assert(ev.selectAll === false, "Ctrl+A inside a text input is the input's own select-all");
     input.blur();
     // Log views: untouched (native select-all).
-    T.state.activeId = log.id; w.render(); w.applyFhView("highlight");
+    T.state.activeId = log.id; w.render(); w.applyFhView("text");
     const logDown = new w.KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true });
     d.dispatchEvent(logDown);
     assert(logDown.defaultPrevented === false && ev.selectAll === false, "a log view's Ctrl+A is not handled (native select-all)");

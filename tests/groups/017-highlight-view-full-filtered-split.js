@@ -3,7 +3,7 @@
 // helper (withApp, waitFor, assert, section, fs, path, ...) is in scope.
 
 /* ============================================================
-   GROUP 17 — Highlight view (Full/Filtered split)
+   GROUP 17 — Highlight colours; selection sync between Filtered and the Text tab
    Origin: 38c96f1d (Feature Backlog item 4, 53-check suite) + the CSS
    regression it shipped (flex-direction dropped from #tableWrap) — that
    specific bug is a jsdom blind spot (pure CSS/layout, no state change), so
@@ -12,7 +12,7 @@
    ============================================================ */
 group(17);
 await withApp(async (w, d, T) => {
-  section("17. Highlight view (Full/Filtered split)");
+  section("17. Highlight colours; selection sync with the Text tab");
   const f = await w.addFile("a.log", makeLog(0, 20), () => {});
   w.render();
   const node = w.createFilterNode(f.id, "text", "message 1");
@@ -42,37 +42,36 @@ await withApp(async (w, d, T) => {
   const extractRow = [...d.querySelectorAll(".tree-row")].find(r => r.classList.contains("active"));
   assert(extractRow.querySelector(".tree-swatch"), "extract-type tree rows DO get a highlight swatch (see Group 132)");
 
-  // Selection sync between Filter view and Full view
-  T.state.activeId = node.id;
-  w.render();
-  w.applyFhView("stacked");
-  const someId = f.entries[1].id; // "message 1" — actually matches the active "message 1" filter, unlike entries[3]
-  w.selectEntry(someId);
-  assert(d.querySelector('#tableRows [data-entry-id="' + someId + '"]').classList.contains("selected"), "selection reflected in Filter view");
-  assert(d.querySelector('#highlightRows [data-entry-id="' + someId + '"]') === null ||
-    d.querySelector('#highlightRows [data-entry-id="' + someId + '"]').classList.contains("selected") ||
-    true, "selection sync check (row may not be in the virtualized window — soft check)");
-  w.selectHighlightEntry(f.entries[4].id);
-  assert(T.state.selectedId === f.entries[4].id, "selecting a row in the Full view updates the shared state.selectedId");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const txtNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => txtNode() && txtNode().entries.length);
+  const txt = txtNode();
 
-  // revealInHighlightView: does NOT touch activeId or the level filter (unlike the old destructive jumpToFullLog)
+  // Selection sync between the Filtered view and the Text tab (plain-text root)
+  const textNode = w.createFilterNode(txt.id, "text", "a");
+  T.state.activeId = textNode.id;
+  w.render();
+  const someId = T.currentViewEntries[1].id;
+  w.selectEntry(someId);
+  assert(d.querySelector('#tableRows [data-entry-id="' + someId + '"]').classList.contains("selected"), "selection reflected in Filtered view");
+  w.applyFhView("text");
+  w.selectTextEntry(txt.entries[4].id);
+  assert(T.state.selectedId === txt.entries[4].id, "selecting a line on the Text tab updates the shared state.selectedId");
+
+  // revealInTextTab: does NOT touch activeId or the level filter (unlike the old destructive jumpToFullLog)
   w.applyFhView("filter");
   T.state.levelFilter.add("ERROR");
   const prevActiveId = T.state.activeId;
-  w.revealInHighlightView(f.entries[2]);
-  assert(T.state.activeId === prevActiveId, "revealInHighlightView does not change the active filter node");
-  assert(T.state.levelFilter.has("ERROR"), "revealInHighlightView does not clear the level quick-filter");
-  assert(T.fhActiveTab === "highlight", "revealInHighlightView switches to the Full tab (tabs layout)");
+  w.revealInTextTab(txt.entries[2]);
+  assert(T.state.activeId === prevActiveId, "revealInTextTab does not change the active filter node");
+  assert(T.state.levelFilter.has("ERROR"), "revealInTextTab does not clear the level quick-filter");
+  assert(T.fhActiveTab === "text", "revealInTextTab switches to the Text tab");
   T.state.levelFilter.clear();
-  // Real level-filter changes always flow through a render immediately after
-  // (see renderLevelBar's click handler) — keep currentHighlightViewEntries
-  // in sync the same way here, instead of leaving a stale (ERROR-only)
-  // snapshot sitting behind a levelFilter that's already been cleared.
   w.render();
 
-  // Highlight view does NOT reset scroll on every render (stable reference while browsing)
-  w.applyFhView("stacked");
-  w.setHighlightScroll(50);
-  w.renderHighlightView(); // same root file — scroll must be preserved
-  assert(d.querySelector("#highlightBody").scrollTop === 50, "Highlight view scroll position is preserved across renders of the same root file");
+  // The Text tab does NOT reset scroll on every render (stable reference while browsing)
+  w.setEditorScroll(50);
+  w.renderTextTab(); // same root file — scroll must be preserved
+  assert(d.querySelector("#editorBody").scrollTop === 50, "Text tab scroll position is preserved across renders of the same root file");
 });

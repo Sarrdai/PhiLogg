@@ -6,7 +6,7 @@
    Origin: 2026-10-04 desktop usability test. Right-click on row B opened the
    menu while selection and detail panel stayed on row A. Now (Explorer
    convention) a right-click on a row outside state.logMultiSelect makes it
-   the single selection first (selectEntry / selectHighlightEntry — no list
+   the single selection first (selectEntry / selectTextEntry — no list
    expansion under the menu); inside the multi-selection nothing changes.
    ============================================================ */
 group("row-contextmenu-select");
@@ -35,18 +35,6 @@ await withApp(async (w, d, T) => {
   rclick(rowIn("#tableRows", idOf(5)));
   assert(T.state.selectedId === idOf(5) && isOpen(), "right-click on the already selected row just opens the menu");
   w.closeContextMenu();
-
-  section("row-contextmenu-select b. Context tab row: right-click selects it via selectHighlightEntry");
-  w.applyFhView("highlight");
-  const hrow = id => rowIn("#highlightRows", id);
-  assert(hrow(idOf(3)) && hrow(idOf(7)), "sanity: highlight rows rendered");
-  rclick(hrow(idOf(3)));
-  assert(T.state.selectedId === idOf(3), "Context row selected, got " + T.state.selectedId);
-  assert(hrow(idOf(3)).classList.contains("selected"), "Context row carries the selected class");
-  assert(detailText().includes(msgOf(3)), "detail panel shows the entry");
-  assert(isOpen(), "menu open on the Context tab");
-  w.closeContextMenu();
-  w.applyFhView("filter");
 
   section("row-contextmenu-select c. Multi-selection: member keeps it, outside row replaces it");
   fireClick(rowIn("#tableRows", idOf(1)), w);

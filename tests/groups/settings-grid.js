@@ -16,7 +16,6 @@
 group("settings-grid");
 
 const SEG_SELECTS = {
-  settingsFhLayout: ["tabs", "stacked"],
   settingsFilterActivationView: ["rememberLast", "alwaysFiltered"],
   settingsOpenScrollPosition: ["start", "end"],
   settingsSidebarToolbarLabels: ["off", "hover", "inline"],
@@ -25,8 +24,7 @@ const SEG_SELECTS = {
   settingsViewToolbarLabels: ["off", "hover", "inline"],
   settingsHoverDescriptions: ["0", "1"],
   settingsToolbarCaptions: ["0", "1"],
-  settingsContextInitialExpansion: ["aroundJump", "collapsed", "expanded"],
-  settingsContextExpandStepUnit: ["entries", "time"],
+  settingsUnfoldStepUnit: ["entries", "time"],
   settingsMinimapBinningMode: ["time", "entries"],
   settingsTempAnchorMode: ["off", "persistent", "fade"],
   settingsTreeIndicatorMode: ["icon", "type"],
@@ -96,20 +94,19 @@ await withApp(async (w, d, T) => {
   assert(w.localStorage.getItem("philogg-clipboard-decimal") === "," || d.getElementById("settingsClipboardDecimalSelect").value === ",", "decimal separator applied");
   // Clicking the active button again is a no-op (no change event).
   let changes = 0;
-  d.getElementById("settingsFhLayout").addEventListener("change", () => changes++);
-  fireClick(segBtn("settingsFhLayout", "tabs"), w);
+  d.getElementById("settingsOpenScrollPosition").addEventListener("change", () => changes++);
+  fireClick(segBtn("settingsOpenScrollPosition", d.getElementById("settingsOpenScrollPosition").value), w);
   assert(changes === 0, "clicking the already active segment fires nothing");
-  fireClick(segBtn("settingsFhLayout", "stacked"), w);
-  assert(changes === 1 && T.fhLayout === "stacked", "a real switch fires change once and applies the layout");
-  fireClick(segBtn("settingsFhLayout", "tabs"), w);
+  fireClick(segBtn("settingsOpenScrollPosition", d.getElementById("settingsOpenScrollPosition").value === "end" ? "start" : "end"), w);
+  assert(changes === 1, "a real switch fires change once");
 
   section("settings-grid d. Setting select.value programmatically re-syncs the active button");
-  const sel = d.getElementById("settingsContextInitialExpansion");
-  sel.value = "expanded";
-  assert(segBtn("settingsContextInitialExpansion", "expanded").classList.contains("active") && !segBtn("settingsContextInitialExpansion", "aroundJump").classList.contains("active"),
-    "select.value = 'expanded' moves the active class");
-  sel.value = "collapsed";
-  assert(segBtn("settingsContextInitialExpansion", "collapsed").classList.contains("active") && sel.value === "collapsed", "and again; the getter still works");
+  const sel = d.getElementById("settingsFilterActivationView");
+  sel.value = "alwaysFiltered";
+  assert(segBtn("settingsFilterActivationView", "alwaysFiltered").classList.contains("active") && !segBtn("settingsFilterActivationView", "rememberLast").classList.contains("active"),
+    "select.value = 'alwaysFiltered' moves the active class");
+  sel.value = "rememberLast";
+  assert(segBtn("settingsFilterActivationView", "rememberLast").classList.contains("active") && sel.value === "rememberLast", "and again; the getter still works");
   // Re-opening the dialog and the init functions (which assign .value) keep it in sync too.
   w.localStorage.setItem("philogg-view-toolbar-labels", "inline");
   w.eval("initToolbarLabelsSettings()");
@@ -120,7 +117,7 @@ await withApp(async (w, d, T) => {
   section("settings-grid e. Every stepper has a ↺ 'Reset to default' button that restores the default");
   w.openSettingsDialog();
   const reset = id => d.getElementById(id);
-  ["fontScaleReset", "logTextScaleReset", "settingsContextExpandStepReset", "settingsContextExpandStepMsReset", "tempAnchorFadeReset"].forEach(id => {
+  ["fontScaleReset", "logTextScaleReset", "settingsUnfoldStepReset", "settingsUnfoldStepMsReset", "tempAnchorFadeReset"].forEach(id => {
     const b = reset(id);
     assert(b && b.title === "Reset to default" && !b.textContent.trim() && b.querySelector("svg"), "#" + id + " is an icon button titled 'Reset to default' (no text)");
   });
@@ -136,15 +133,15 @@ await withApp(async (w, d, T) => {
   fireClick(reset("logTextScaleReset"), w);
   assert(d.getElementById("logTextScaleValue").textContent === "100%" && w.localStorage.getItem("philogg-log-text-scale") === "100", "Log text size resets to 100% and persists");
   // Lines per step
-  fireClick(d.getElementById("settingsContextExpandStepInc"), w);
-  assert(d.getElementById("settingsContextExpandStep").value === "11", "sanity: lines per step moved");
-  fireClick(reset("settingsContextExpandStepReset"), w);
-  assert(d.getElementById("settingsContextExpandStep").value === "10" && T.contextExpandStep === 10, "Lines per step resets to 10");
+  fireClick(d.getElementById("settingsUnfoldStepInc"), w);
+  assert(d.getElementById("settingsUnfoldStep").value === "11", "sanity: lines per step moved");
+  fireClick(reset("settingsUnfoldStepReset"), w);
+  assert(d.getElementById("settingsUnfoldStep").value === "10" && T.unfoldStep === 10, "Lines per step resets to 10");
   // Time per step
-  fireClick(d.getElementById("settingsContextExpandStepMsInc"), w);
-  assert(d.getElementById("settingsContextExpandStepMs").value === "600", "sanity: time per step moved");
-  fireClick(reset("settingsContextExpandStepMsReset"), w);
-  assert(d.getElementById("settingsContextExpandStepMs").value === "500" && T.contextExpandStepMs === 500, "Time per step resets to 500 ms");
+  fireClick(d.getElementById("settingsUnfoldStepMsInc"), w);
+  assert(d.getElementById("settingsUnfoldStepMs").value === "600", "sanity: time per step moved");
+  fireClick(reset("settingsUnfoldStepMsReset"), w);
+  assert(d.getElementById("settingsUnfoldStepMs").value === "500" && T.unfoldStepMs === 500, "Time per step resets to 500 ms");
   // Anchor fade time
   fireClick(d.getElementById("tempAnchorFadeUp"), w);
   fireClick(d.getElementById("tempAnchorFadeUp"), w);

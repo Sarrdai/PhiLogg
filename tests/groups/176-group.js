@@ -13,7 +13,7 @@
    functions the pre-existing right-click context menu already used, just
    fed the current single/multi row selection instead of whichever row was
    right-clicked. EXTENDED same session, person-requested follow-up: moved
-   from being duplicated inside #contextToolbar/#filteredToolbar into this
+   from being duplicated inside #textToolbar/#filteredToolbar into this
    single #viewBar copy instead, and the breadcrumb's placement (its own
    row, but between the timeline minimap and #viewBar, not below it) — see
    Group 26's updated DOM-order assertion for that half. Also: Plot's two
@@ -176,7 +176,7 @@ await withApp(async (w, d, T) => {
 
   // bookmark/note now live in the log views' own "Actions" group (moved
   // out of #viewBar this session — see 176a/176e) — querySelector picks up
-  // whichever copy comes first in the DOM (Context's, since #highlightWrap
+  // whichever copy comes first in the DOM (Context's, since #editorWrap
   // precedes #filterSlot); either copy reacts identically, same shared
   // state/click-delegation as the six log-display toggles.
   const bookmarkBtn = d.querySelector('[data-row-action="bookmark"]');

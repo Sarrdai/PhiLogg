@@ -49,7 +49,7 @@ await withApp(async (w, d, T) => {
   w.render();
 
   const tailJumpBtn = d.getElementById("tailJumpBtn");
-  const tailJumpBtnHighlight = d.getElementById("tailJumpBtnHighlight");
+  const tailJumpBtnText = d.getElementById("tailJumpBtnText");
   assert(isVisible(tailJumpBtn, w) === true, "sanity: a freshly-grown, unfollowed tailed file shows the jump button");
 
   // Backdate lastGrowth past the staleness window, same technique Group 63a
@@ -58,7 +58,7 @@ await withApp(async (w, d, T) => {
   assert(w.isTailLive(f.tail) === false, "sanity: isTailLive itself reports stale");
   await w.tailTick(); // no byte growth this tick — only time passed
   assert(isVisible(tailJumpBtn, w) === false, "the Filtered view's jump button hides once the file has gone stale, with no other render triggering it");
-  assert(isVisible(tailJumpBtnHighlight, w) === false, "same for the Highlight/Full view's own button");
+  assert(isVisible(tailJumpBtnText, w) === false, "same for the Highlight/Full view's own button");
 
   // A genuinely new write resurrects liveness, and with it the button
   // (still unfollowed).

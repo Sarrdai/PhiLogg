@@ -32,7 +32,7 @@ await withApp(async (w, d, T) => {
   // --- Toggle on via the toolbar button --- (.toggle-pin: this session's
   // toolbar reorganization moved it from a single #btnPinBookmarks in
   // #viewBar into #filteredToolbar; it's the only one of the six log-display
-  // toggles that ISN'T also duplicated into #contextToolbar — pinning only
+  // toggles that ISN'T also duplicated into #textToolbar — pinning only
   // affects the Filtered view's own result set.)
   const btnPin = d.querySelector(".toggle-pin");
   assert(!btnPin.classList.contains("active"), "pin button starts inactive");
@@ -53,9 +53,6 @@ await withApp(async (w, d, T) => {
   T.state.levelFilter.clear();
 
   // --- Row rendering: pinned-but-non-matching gets .pinned-row, a real match doesn't ---
-  // Scoped to #tableRows (Filtered view) — the same entry is also present,
-  // unfiltered, in #highlightRows (Full view), which has no pinned-row
-  // concept at all, so an unscoped query would ambiguously match either.
   w.render();
   const outsideRow = d.querySelector('#tableRows [data-entry-id="' + outsideEntry.id + '"]');
   assert(outsideRow && outsideRow.classList.contains("pinned-row"), "row for the pinned-but-non-matching entry gets .pinned-row");

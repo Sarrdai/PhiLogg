@@ -209,39 +209,45 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("115i. A double-click reveal into the Context view is its own waypoint; Back returns to the Filtered pane");
-  const f = await w.addFile("a.log", makeLog(0, 60), () => {});
+  section("115i. A reveal into the Text tab is its own waypoint; Back returns to the Filtered pane");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const fNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => fNode() && fNode().entries.length);
+  const f = fNode();
   w.render();
   w.applyFhView("filter");
   const before = T.navHistory.length;
 
-  w.revealInHighlightView(f.entries[30]);
-  assert(T.fhActiveTab === "highlight", "sanity: the reveal switched to the Context pane");
+  w.revealInTextTab(f.entries[30]);
+  assert(T.fhActiveTab === "text", "sanity: the reveal switched to the Text tab");
   assert(T.navHistory.length === before + 1, "the reveal appended one waypoint, got " + (T.navHistory.length - before));
 
   fireClick(d.querySelector("#btnNavBack"), w);
   assert(T.fhActiveTab === "filter", "back returns to the Filtered pane the jump started from");
   fireClick(d.querySelector("#btnNavForward"), w);
-  assert(T.fhActiveTab === "highlight", "forward returns to the Context pane");
+  assert(T.fhActiveTab === "text", "forward returns to the Text tab");
   assert(T.state.selectedId === f.entries[30].id, "forward restores the entry the reveal had selected");
 });
 
 await withApp(async (w, d, T) => {
-  section("115j. Back/forward restores the selected row and the Context/Filtered/Stacked mode");
-  const f = await w.addFile("a.log", makeLog(0, 60), () => {});
-  const n1 = w.createFilterNode(f.id, "text", "message");
+  section("115j. Back/forward restores the node and its selected row");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const fNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => fNode() && fNode().entries.length);
+  const f = fNode();
+  const n1 = w.createFilterNode(f.id, "text", "a");
   w.render();
   w.selectEntry(f.entries[10].id);
-  w.applyFhView("stacked");
 
-  w.createFilterNode(f.id, "text", "ERROR");
+  w.createFilterNode(f.id, "text", "e");
   w.render();
   w.applyFhView("filter");
   w.selectEntry(f.entries[0].id);
 
   fireClick(d.querySelector("#btnNavBack"), w);
   assert(T.state.activeId === n1.id, "sanity: back landed on n1");
-  assert(T.fhLayout === "stacked", "back restores the layout the waypoint was recorded in, got " + T.fhLayout);
   assert(T.state.selectedId === f.entries[10].id, "back restores the row that was selected there");
 });
 
@@ -287,4 +293,36 @@ await withApp(async (w, d, T) => {
   w.render();
   fireClick(d.querySelector("#btnNavBack"), w);
   assert(T.state.activeId === n1.id, "back still navigates when the anchored row is no longer in the target view");
+});
+
+await withApp(async (w, d, T) => {
+  section("115o. Back and Forward restore the tab each node was left on");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const txt = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => txt() && txt().entries.length);
+  const log = await w.addFile("a.log", makeLog(0, 60), () => {});
+  const plainFilter = w.createFilterNode(log.id, "text", "ERROR");
+  const extract = w.createFilterNode(log.id, "text", "[*:int]");
+  const go = id => { T.state.activeId = id; w.render(); };
+  const back = () => fireClick(d.querySelector("#btnNavBack"), w);
+  const forward = () => fireClick(d.querySelector("#btnNavForward"), w);
+  const at = (id, tab, msg) => assert(T.state.activeId === id && T.fhActiveTab === tab, msg + ", got " + T.fhActiveTab);
+
+  go(log.id); w.applyFhView("patterns");
+  go(txt().id); w.applyFhView("text");
+  back(); at(log.id, "patterns", "back to a log file left on Patterns");
+  forward(); at(txt().id, "text", "forward to the text file on Text");
+
+  go(extract.id); w.applyFhView("table");
+  go(plainFilter.id);
+  assert(T.fhActiveTab === "filter", "sanity: the other filter opens on Filtered");
+  back(); at(extract.id, "table", "back to a filter left on Table");
+
+  // Jumps and new filters switch the tab themselves, before render().
+  go(txt().id); w.applyFhView("text");
+  w.jumpToEntry(log.entries[7].id);
+  back(); at(txt().id, "text", "back from a jump that left the Text tab");
+  T.state.activeId = plainFilter.id; w.revealFilteredView(); w.render();
+  back(); at(txt().id, "text", "back from a switch that revealed Filtered first");
 });

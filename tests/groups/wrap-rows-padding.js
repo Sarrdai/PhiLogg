@@ -11,17 +11,16 @@
    ============================================================ */
 group("wrap-rows-padding");
 await withApp(async (w, d, T) => {
-  section("wrap-rows-padding a. The column count follows the computed padding of #tableRows / #highlightRows");
+  section("wrap-rows-padding a. The column count follows the computed padding of #tableRows");
   const fa = await w.addFile("a.log", makeLog(0, 4, { suffix: () => "y".repeat(240) }), () => {});
   T.state.activeId = fa.id;
-  const tableBody = d.querySelector("#tableBody"), highlightBody = d.querySelector("#highlightBody");
+  const tableBody = d.querySelector("#tableBody");
   Object.defineProperty(tableBody, "clientWidth", { value: 2000, configurable: true });
-  Object.defineProperty(highlightBody, "clientWidth", { value: 2000, configurable: true });
   T.state.wrapMessages = true;
   w.render();
 
   const realGcs = w.getComputedStyle.bind(w);
-  const pads = { tableRows: [26, 16], highlightRows: [26, 16] };
+  const pads = { tableRows: [26, 16] };
   w.getComputedStyle = (el, ...r) => {
     const cs = realGcs(el, ...r);
     const p = el && el.id && pads[el.id];
@@ -38,12 +37,6 @@ await withApp(async (w, d, T) => {
     assert(w.wrapColsForBody(tableBody) === expect(0), "phone-style zero padding gives more columns, got " + w.wrapColsForBody(tableBody));
     pads.tableRows = [29, 16]; // --color-mark-w: 6px -> +3px
     assert(w.wrapColsForBody(tableBody) === expect(45), "a wider color mark shrinks the capacity, got " + w.wrapColsForBody(tableBody));
-
-    // Context view: gutter = lastColumnEdgeX + COLUMN_GRID_GAP, same as the table's in log mode
-    pads.highlightRows = [38, 16];
-    assert(w.wrapColsForBody(highlightBody) === expect(54), "Context view reads #highlightRows' own padding, got " + w.wrapColsForBody(highlightBody));
-    pads.highlightRows = [26, 16];
-    assert(w.wrapColsForBody(highlightBody) === expect(42), "...and follows it");
   } finally { w.getComputedStyle = realGcs; }
 
   section("wrap-rows-padding b. Unresolvable padding values fall back to the old default");

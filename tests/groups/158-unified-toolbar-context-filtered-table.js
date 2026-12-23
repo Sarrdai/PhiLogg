@@ -3,19 +3,11 @@
 // helper (withApp, waitFor, assert, section, fs, path, ...) is in scope.
 
 /* ============================================================
-   GROUP 158 — Unified toolbar: Context/Filtered/Table/Plot as one tab
-   group (docs/archive/ui-implementation-plan.md, this session). #fhTabs now renders
-   Context|Filtered|Table|Plot ("Getrennt", default) or Stacked|Table|Plot
-   ("Gestapelt") depending on the new Settings -> Behavior "Context/Filtered
-   display" option; Table/Plot stay in the DOM and visible but carry
-   `disabled` whenever the active node has no extractable wildcards
-   (nodeHasExtractableWildcards). #contextToolbar (match nav +
-   expand/collapse-all) still shows only for the Context tab, not
-   Filtered/Stacked. (158d, which covered old pre-rework "extract"-type
-   session exports loading unchanged, was retired the same session the
-   dedicated "extract" filterType itself was — see Group 159's header for
-   the filterType-merge follow-up and why that compatibility requirement no
-   longer applies.)
+   GROUP 158 — Unified toolbar: the views as one tab group
+   (docs/archive/ui-implementation-plan.md). Table/Plot stay in the DOM and
+   visible but carry `disabled` whenever the active node has no extractable
+   wildcards (nodeHasExtractableWildcards). #textToolbar (the Text tab's
+   own toolbar) shows only on the Text tab.
    ============================================================ */
 group(158);
 await withApp(async (w, d, T) => {
@@ -62,56 +54,23 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("158b. Settings 'Context/Filtered display' switches Context|Filtered|Table|Plot <-> Stacked|Table|Plot");
+  section("158c. The Text tab shows its own toolbar, Filtered doesn't");
 
-  const select = d.querySelector("#settingsFhLayout");
-  assert(select, "sanity: the new settings row exists");
-  assert(select.value === "tabs", "defaults to 'Separate' (tabs layout)");
-
-  const f = await w.addFile("a.log", makeLog(0, 5), () => {});
-  T.state.activeId = f.id;
-  w.render();
-
-  let tabs = [...d.querySelectorAll("#fhTabs .view-tab")].map(b => b.dataset.fhTab);
-  assert(tabs.includes("highlight") && tabs.includes("filter") && !tabs.includes("stacked"),
-    "'Separate': Context|Filtered|Table|Plot, no Stacked tab");
-
-  select.value = "stacked";
-  select.dispatchEvent(new w.Event("change", { bubbles: true }));
-  assert(T.fhLayout === "stacked", "picking 'Stacked' in Settings sets fhLayout — the ONLY way it changes now (no more clicking a 'Stacked' tab to set it)");
-  tabs = [...d.querySelectorAll("#fhTabs .view-tab")].map(b => b.dataset.fhTab);
-  assert(tabs.includes("stacked") && !tabs.includes("highlight") && !tabs.includes("filter"),
-    "'Gestapelt': Stacked|Table|Plot, Context/Filtered collapse into the one Stacked tab");
-  assert(d.querySelector("#fhSplit").classList.contains("fh-layout-stacked"), "the stacked layout class is actually applied");
-
-  select.value = "tabs";
-  select.dispatchEvent(new w.Event("change", { bubbles: true }));
-  assert(T.fhLayout === "tabs", "switching back to 'Separate' restores fhLayout");
-  tabs = [...d.querySelectorAll("#fhTabs .view-tab")].map(b => b.dataset.fhTab);
-  assert(tabs.includes("highlight") && tabs.includes("filter") && !tabs.includes("stacked"), "...and the tab group again");
-});
-
-await withApp(async (w, d, T) => {
-  section("158c. Context slot shows the match navigator, Filtered/Stacked don't");
-
-  const f = await w.addFile("a.log", makeLog(0, 5), () => {});
-  const node = w.createFilterNode(f.id, "text", "message");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 30, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const fNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => fNode() && fNode().entries.length);
+  const f = fNode();
+  const node = w.createFilterNode(f.id, "text", "a");
   T.state.activeId = node.id;
   w.render();
 
   assert(T.fhActiveTab === "filter", "sanity: starts on Filtered");
-  assert(d.querySelector("#contextToolbar").classList.contains("hidden"), "no match navigator while on the Filtered tab");
+  const pane = d.querySelector("#editorWrap"); // holds #textToolbar
+  assert(pane.contains(d.querySelector("#textToolbar")) && !isVisible(pane, w), "no Text toolbar while on the Filtered tab");
 
-  w.applyFhView("highlight");
-  assert(!d.querySelector("#contextToolbar").classList.contains("hidden"), "the match navigator shows on the Context tab");
-
-  // Stacked shows the Context pane alongside Filtered, so its own match
-  // navigator (which lives inside #highlightWrap, not a separately-toggled
-  // slot — see "Entscheidungen bei der Umsetzung") stays visible there too;
-  // it only hides while the Filtered-ONLY tab is what's on screen, per
-  // precisiation 1.
-  w.applyFhView("stacked");
-  assert(!d.querySelector("#contextToolbar").classList.contains("hidden"), "Stacked still shows the match navigator — its Context pane is genuinely on screen");
+  w.applyFhView("text");
+  assert(isVisible(pane, w) && isVisible(d.querySelector("#textToolbar"), w), "the Text toolbar shows on the Text tab");
 });
 
 await withApp(async (w, d, T) => {

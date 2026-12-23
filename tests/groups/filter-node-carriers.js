@@ -55,7 +55,7 @@ await withApp(async (w, d, T) => {
     "plotConfig", "arrayViews", // extraction view (nodeIsExtractionView)
     "baked", "bakedA", "bakedB", // and/or/link: baked conditions
     "linkDirection", "linkN", "linkOrderEnforced", "linkExclusive", "linkPairing", "linkDt", "linkKey", // link
-    "contextBefore", "contextAfter", "countBefore", "countAfter", // context / countContext
+    "contextBefore", "contextAfter", // context
   ];
   // Own properties that are deliberately NOT carried. One line of reason each.
   const NOT_CARRIED = {
@@ -112,14 +112,13 @@ await withApp(async (w, d, T) => {
   reg("lvl", w.createFilterNode(f.id, "level", ["ERROR", "WARN"], true));
   reg("gap", w.createGapNode(f.id, { ms: 500, per: "thread" }));
   reg("ctx", w.createContextNode(f.id, 1000, 2000));
-  reg("cctx", w.createCountContextNode(f.id, 2, 3));
   reg("and", w.createAndOrNode([FX.lit, FX.lvl], "and"));
   reg("or", w.createAndOrNode([FX.and, FX.tr], "or")); // a baked combiner nested in a baked list
   reg("link", w.createLinkNode(FX.lit, FX.rx, "after", 2, { orderEnforced: true, exclusive: true, pairing: "window", dt: { op: "<", ms: 5000 }, key: { column: "thread" } }));
   reg("link2", w.createLinkNode(FX.link, FX.lvl, "before", 1, { dt: { op: ">", ms: 250 }, key: { pattern: "Queue depth [*:int]" } })); // multi-hop: a link as a baked side
   const ALL_KEYS = Object.keys(FX);
   const TOP_KEYS = ALL_KEYS.filter(k => at(k).parentId === f.id);
-  assert(ALL_KEYS.length === 18 && TOP_KEYS.length === 16, "sanity: 18 fixtures, 16 of them directly under the file, got " + ALL_KEYS.length + "/" + TOP_KEYS.length);
+  assert(ALL_KEYS.length === 17 && TOP_KEYS.length === 15, "sanity: 17 fixtures, 15 of them directly under the file, got " + ALL_KEYS.length + "/" + TOP_KEYS.length);
 
   // The field setters the UI uses.
   w.setColumnIgnored(wild, 1, true);
@@ -130,13 +129,12 @@ await withApp(async (w, d, T) => {
   w.setArrayView(wild, 1, "explode");
   at("wildTr").plotConfig = Object.assign(w.defaultPlotConfig(), { type: "bar", yCols: [0, 1], normalize: true, yColsInit: true });
   w.setArrayView(at("wildTr"), 0, "index");
-  const COLORS = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#46f0f0", "#f032e6", "#bcf60c", "#fabed4", "#008080", "#9a6324", "#800000", "#aaffc3", "#808000", "#000075", "#a9a9a9", "#ffd8b1", "#dcbeff"];
+  const COLORS = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#46f0f0", "#f032e6", "#bcf60c", "#fabed4", "#008080", "#9a6324", "#800000", "#aaffc3", "#000075", "#a9a9a9", "#ffd8b1", "#dcbeff"];
   ALL_KEYS.forEach((k, i) => {
     w.renameFilterNodeWithUndo(FX[k], "label " + k);
     w.setHighlightColor(FX[k], COLORS[i % COLORS.length]);
   });
   w.toggleMuteWithUndo([FX.before, FX.ctx, FX.gap, FX.wildLvl, FX.or, FX.link2]);
-  w.toggleInvertWithUndo(FX.cctx);
   [FX.lit, FX.tr, FX.wildLvl].forEach(id => w.toggleAlertWithUndo(id)); // 'Alert on new matches' (#87)
   at("wild").collapsed = true; // what renderNode's chevron does
   ALL_KEYS.forEach(k => { at(k).name = "fx " + k; }); // explicit names: the auto names of the time nodes depend on the time zone
@@ -258,7 +256,6 @@ await withApp(async (w, d, T) => {
     lvl: { filterType: "level", name: "fx lvl", inverted: true, value: ["ERROR", "WARN"], highlightColor: "#9a6324", label: "label lvl" },
     gap: { filterType: "gap", name: "fx gap", inverted: false, value: { ms: 500, per: "thread" }, highlightColor: "#800000", label: "label gap", muted: true },
     ctx: { filterType: "context", name: "fx ctx", inverted: false, contextBefore: 1000, contextAfter: 2000, highlightColor: "#aaffc3", label: "label ctx", muted: true },
-    cctx: { filterType: "countContext", name: "fx cctx", inverted: true, countBefore: 2, countAfter: 3, highlightColor: "#808000", label: "label cctx" },
   };
   WIRE.wild.plotConfig = Object.assign(w.defaultPlotConfig(), { type: "scatter", xCol: 0, yCols: [1], xMin: "2", axisEqual: true });
   WIRE.wildTr.plotConfig = Object.assign(w.defaultPlotConfig(), { type: "bar", yCols: [0, 1], normalize: true, yColsInit: true });

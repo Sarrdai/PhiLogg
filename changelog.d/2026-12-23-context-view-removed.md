@@ -1,0 +1,4 @@
+- **feat: unfold surroundings in the Filtered view; the Context view is gone (2026-12-23, person-requested)**
+  - Double-click or Enter unfolds the lines around a row in place; the row menu's "Go to" reaches the parent filter or the full log.
+  - Context view, Stacked layout, both context-filter dialogs and "count context" are removed; plain-text files get a Text tab. Settings "Surroundings" sets the step.
+  - **Tests**: GROUP unfold-surroundings, show-in-parent-and-log, view-tabs. Docs: docs/ui-and-views.md, README, site, screenshots.

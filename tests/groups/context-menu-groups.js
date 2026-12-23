@@ -58,7 +58,7 @@ await withApp(async (w, d, T) => {
     "sep", "head:Copy & open", "ctxCopy", "ctxCopyTicket"].join(" | "), "single row: " + cmgJoin(t));
   assert(cmgWellFormed(t), "well formed");
   const heads = [...menu.querySelectorAll(".ctx-head")];
-  assert(heads.length === 5 && heads.every(h => !h.id && !h.dataset.action && !h.classList.contains("ctx-item")), "five non-interactive headings");
+  assert(heads.length === 6 && heads.every(h => !h.id && !h.dataset.action && !h.classList.contains("ctx-item")), "six non-interactive headings ('Go to' hidden where it has no item)");
   assert(w.getComputedStyle(heads[0]).textTransform === "uppercase" && heads[0].textContent === "Filter", "heading text in normal case, uppercased by CSS");
 
   // 2+ selected rows: the time-range item appears as the third Time filter entry, with its new label.

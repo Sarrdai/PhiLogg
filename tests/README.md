@@ -207,7 +207,7 @@ the page's script runs with `withApp(fn, { beforeParse: window => ... })` —
 GROUP 268f does that.
 
 State internal to the app (`state`,
-`fhLayout`, `undoStack`, ...) is exposed via a small bridge script injected
+`fhActiveTab`, `undoStack`, ...) is exposed via a small bridge script injected
 into the same document — see the `withApp` helper's comment for why (jsdom
 gotcha: top-level `let`/`const` in the page's inline `<script>` aren't
 `window` properties, only function declarations are).

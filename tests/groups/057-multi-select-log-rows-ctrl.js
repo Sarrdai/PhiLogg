@@ -77,19 +77,13 @@ await withApp(async (w, d, T) => {
   assert(T.state.logMultiSelect.size === 0, "a later plain click clears the multi-selection");
   assert(T.state.selectedId === f.entries[3].id, "...and selects just the clicked row");
 
-  // --- Multi-select made in the Highlight (Full) view is mirrored onto the Filter view's copy of the same rows ---
-  w.showFhTab("highlight");
-  const hRowAt = i => d.querySelector('#highlightRows [data-entry-id="' + f.entries[i].id + '"]');
-  clickWith(hRowAt(1), {});
-  clickWith(hRowAt(4), { shiftKey: true });
-  assert(T.state.logMultiSelect.size === 4, "shift-range built from the Highlight view's own entries works the same way");
-  assert(rowAt(1) && rowAt(1).classList.contains("row-multi-selected"),
-    "the Filter view's row for the same entry id picks up the multi-select class too (state.logMultiSelect is shared, same as state.selectedId)");
-
   // --- Escape clears the multi-selection ---
+  clickWith(rowAt(1), {});
+  clickWith(rowAt(4), { shiftKey: true });
+  assert(T.state.logMultiSelect.size === 4, "sanity: a shift-range again");
   fireKeydown(d, w, "Escape");
   assert(T.state.logMultiSelect.size === 0, "Escape clears logMultiSelect");
-  assert(!hRowAt(4).classList.contains("row-multi-selected"), "...and the DOM class is cleared too");
+  assert(!rowAt(4).classList.contains("row-multi-selected"), "...and the DOM class is cleared too");
 
   // --- Tree-node Ctrl+C is unaffected when focus is on the tree, not the log view ---
   const filterNode = w.createFilterNode(f.id, "text", "message");

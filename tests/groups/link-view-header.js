@@ -22,7 +22,6 @@ if (groupSelected()) {
     const f = await w.addFile("app.log", tourLog, () => {});
     const link = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
     T.state.activeId = link.id;
-    T.state.entriesView = "filter";
     w.render();
     return { f, link };
   }
@@ -61,7 +60,7 @@ if (groupSelected()) {
     section("link-view-header b. chip hidden at 0 unmatched; touch hint wording");
     const f = await w.addFile("link.log", linkKeyLog(), () => {});
     const l = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("move requested"), w.bakedTextCondition("position reached"), "after", 1, {});
-    T.state.activeId = l.id; T.state.entriesView = "filter"; w.render();
+    T.state.activeId = l.id; w.render();
     assert(chip(d).classList.contains("hidden"), "0 without end: chip hidden");
     w.matchMedia = q => ({ matches: /pointer:\s*coarse/.test(q), addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
     w.render();

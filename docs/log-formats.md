@@ -17,7 +17,7 @@ six reserved field names (`ts`/`level`/`thread`/`location`/`method`/
 (`philogg.html`, right after "Log parsing") for the full parsing mechanism:
 pattern-mode vs. regex-mode compilation, filename→format glob rules
 (Settings → Format Manager), and how a file's resolved format is pinned to
-it for the rest of its session-cache lifetime. A file that finishes loading with **0 entries from non-empty text** (no line matches its format — e.g. `tour/welcome.log` opened alone under the default format) is not left as a blank table: `parseLogTextAsync` ends in `noteFormatMismatch` (the load routes that never hold the text — the Blob byte-range worker route and the native Rust parser — call `noteFormatMismatchFromBlob` instead, which reads the file only when it ended with 0 entries), which keeps the text on the node as `node.noFormatMatch` (`{text, lines}`, session-only; `rebuildFileText` returns it so a cache restore re-detects the case) and `renderFormatMismatchPanels` overlays the Filtered and Context rows with a panel: "No line of <file> matches the log format “<name>”", "<N> lines were read…", **Set up log format…** (opens the format dialog prefilled with the file's first lines, hidden on phone; after Save the file is re-parsed with the new format) and **Open as plain text**. Both go through `reparseFileWithFormat` — re-parse in place (same node id, filter children stay), format pinned like any other pinned format, panel gone once entries exist. Not undoable (re-parsing never is). Auto-detecting the format instead is backlog #103.
+it for the rest of its session-cache lifetime. A file that finishes loading with **0 entries from non-empty text** (no line matches its format — e.g. `tour/welcome.log` opened alone under the default format) is not left as a blank table: `parseLogTextAsync` ends in `noteFormatMismatch` (the load routes that never hold the text — the Blob byte-range worker route and the native Rust parser — call `noteFormatMismatchFromBlob` instead, which reads the file only when it ended with 0 entries), which keeps the text on the node as `node.noFormatMatch` (`{text, lines}`, session-only; `rebuildFileText` returns it so a cache restore re-detects the case) and `renderFormatMismatchPanels` overlays the Filtered rows with a panel: "No line of <file> matches the log format “<name>”", "<N> lines were read…", **Set up log format…** (opens the format dialog prefilled with the file's first lines, hidden on phone; after Save the file is re-parsed with the new format) and **Open as plain text**. Both go through `reparseFileWithFormat` — re-parse in place (same node id, filter children stay), format pinned like any other pinned format, panel gone once entries exist. Not undoable (re-parsing never is). Auto-detecting the format instead is backlog #103.
 
 Formats are defined in one
 **format dialog** (Settings → Log Formats → Add/Edit): example lines
@@ -321,9 +321,9 @@ pins `.txt`/`.json`/`.xml` (`TEXT_FILE_EXTENSIONS`) to it and records
 `node.textSyntax` (`"json"` | `"xml"` | `null`); never from the content-based
 format resolution, no native parse (`nativeFormatSpec` -> null), no merging.
 A JSON file loads pretty-printed by default (`node.textLayout` `"pretty"` |
-`"raw"`, the file's own text on `node.textRaw`; the Context toolbar's
+`"raw"`, the file's own text on `node.textRaw`; the Text toolbar's
 Pretty/Raw toggle re-parses in place). The file is **one node** with two
-views: Context is a virtualized editor (folding, free selection, find),
+views: Text is a virtualized editor (folding, free selection, find),
 Filtered a line-numbered text-mode table — see `docs/ui-and-views.md` →
 "Text files". Its rows keep indentation and JSON/XML highlighting.
 

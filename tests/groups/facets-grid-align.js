@@ -22,7 +22,7 @@ if (groupSelected()) {
     const link = w.createLinkNode(start.id, end.id, "after", 1);
     const body = d.querySelector("#facetPanelBody");
     for (const id of [link.id, f.id]) {
-      T.state.activeId = id; T.state.entriesView = "filter";
+      T.state.activeId = id;
       w.render(); w.setFacetsOpen(true);
       const cs = w.getComputedStyle(body);
       assert(cs.display === "grid", "Facets body is a grid (" + id + "): " + cs.display);

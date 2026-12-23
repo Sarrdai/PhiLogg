@@ -24,7 +24,7 @@
    ============================================================ */
 group(110);
 await withApp(async (w, d, T) => {
-  section("110a. A tree-row click gives the tree focus (GROUP 345); Ctrl+1 jumps back to the log and plain arrow keys continue from the temp anchor");
+  section("110a. A tree-row click gives the tree focus (GROUP 345); Ctrl+2 jumps back to the log and plain arrow keys continue from the temp anchor");
 
   const f = await w.addFile("app.log", makeLog(0, 5, { suffix: i => (i % 2 === 0 ? "keep" : "skip") }), () => {});
   const keepFilter = w.createFilterNode(f.id, "text", "keep"); // matches entries 0,2,4
@@ -32,15 +32,12 @@ await withApp(async (w, d, T) => {
   w.render();
 
   T.state.activeId = skipFilter.id;
-  w.applyFhView("highlight");
-  T.state.entriesView = "highlight";
+  w.applyFhView("filter");
   w.render();
-  // skipFilter is active, so the Context view holds ITS result — "message 1
-  // skip" is the first of those rows (before this feature the view listed every
-  // row of the file, which is why this used to be index 1).
-  fireClick([...d.querySelectorAll("#highlightRows .log-row")][0], w); // "message 1 skip"
+  // skipFilter is active, so the list holds ITS result — "message 1 skip" first.
+  fireClick([...d.querySelectorAll("#tableRows .log-row")][0], w);
   const skip1Id = T.state.selectedId;
-  assert(!!skip1Id, "sanity: clicking a Full-view row selects it");
+  assert(!!skip1Id, "sanity: clicking a row selects it");
 
   fireClick(d.querySelector('.tree-row[data-node-id="' + keepFilter.id + '"]'), w);
   assert(T.state.activeId === keepFilter.id, "sanity: the click switched the active filter");
@@ -48,17 +45,17 @@ await withApp(async (w, d, T) => {
   assert(T.state.tempAnchor && T.state.tempAnchor.entryId === skip1Id && T.state.tempAnchor.nodeId === keepFilter.id,
     "the temp anchor is set exactly as it already was for Alt+Arrow — the click doesn't skip that mechanic");
 
-  // Ctrl+1 jumps to the log (Filtered view); plain ArrowDown then navigates
+  // Ctrl+2 jumps to the log (Filtered view); plain ArrowDown then navigates
   // the LOG from the anchor's would-be position, not the filter tree.
-  fireKeydown(d, w, "1", { ctrlKey: true });
-  assert(T.state.focusRegion === "entries", "Ctrl+1 moves focus to the log views");
+  fireKeydown(d, w, "2", { ctrlKey: true });
+  assert(T.state.focusRegion === "entries", "Ctrl+2 moves focus to the log views");
   fireKeydown(d, w, "ArrowDown");
   // Fade is the default mode now, so the anchor row itself is also drawn in
   // #tableRows (between "keep 0" and "keep 2") — skip it to get the real rows.
   const realRows = [...d.querySelectorAll("#tableRows .log-row")].filter(r => !r.classList.contains("temp-anchor-row"));
   const keep2Id = realRows[1].dataset.entryId; // realRows: [keep0, keep2, keep4]
   assert(T.state.selectedId === keep2Id,
-    "plain ArrowDown after Ctrl+1 moves the LOG selection, continuing from the temp anchor, not the filter tree");
+    "plain ArrowDown after Ctrl+2 moves the LOG selection, continuing from the temp anchor, not the filter tree");
   assert(T.state.activeId === keepFilter.id, "...and the active filter itself is untouched by that arrow key");
 });
 
@@ -77,13 +74,11 @@ await withApp(async (w, d, T) => {
   w.render();
 
   T.state.activeId = filterA.id;
-  w.applyFhView("highlight");
-  T.state.entriesView = "highlight";
+  w.applyFhView("filter");
   w.render();
-  // Select fileA's own entry 0 while viewing fileA (Full view shows every
-  // loaded file's entries merged, but the row itself still belongs to fileA).
+  // Select fileA's own entry 0 while viewing fileA.
   const fileAEntry0 = fileA.entries[0];
-  const rowForEntry = id => [...d.querySelectorAll("#highlightRows .log-row")].find(r => r.dataset.entryId === id);
+  const rowForEntry = id => [...d.querySelectorAll("#tableRows .log-row")].find(r => r.dataset.entryId === id);
   fireClick(rowForEntry(fileAEntry0.id), w);
   assert(T.state.selectedId === fileAEntry0.id, "sanity: selected an entry belonging to fileA");
 

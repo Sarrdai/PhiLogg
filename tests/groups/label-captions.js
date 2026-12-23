@@ -27,11 +27,11 @@ await withApp(async (w, d, T) => {
   const shown = c => cs(c).display !== "none";
 
   // Captions: [selector of the caption's parent group, settings select that governs it, expected text]
-  const VIEW_TOOLBARS = ["#contextToolbar", "#filteredToolbar", "#tableToolbar", "#plotToolbar"];
+  const VIEW_TOOLBARS = ["#textToolbar", "#filteredToolbar", "#tableToolbar", "#plotToolbar"];
   const CAPTIONS = [
     ["#vbView", "View"], ["#vbLevel", "Level"], ["#vbAddFilter", "Add filter"], ["#vbPresets", "Presets"], ["#vbCreate", "Create"],
     ["#sidebarToolbar .stb-group[data-stb-group=edit]", "Edit"], ["#sidebarToolbar .stb-group[data-stb-group=effect]", "Effect"], ["#sidebarToolbar .stb-group[data-stb-group=library]", "Library"],
-    ["#contextToolbar [data-toolbar-group=controls]", "Matches"], ["#contextToolbar [data-toolbar-group=settings]", "Display"], ["#contextToolbar [data-toolbar-group=actions]", "Selection"],
+    ["#textToolbar [data-toolbar-group=textlayout]", "Layout"], ["#textToolbar [data-toolbar-group=settings]", "Display"],
     ["#filteredToolbar [data-toolbar-group=settings]", "Display"], ["#filteredToolbar [data-toolbar-group=actions]", "Selection"],
     ["#tableToolbar [data-toolbar-group=actions]", "Actions"], ["#plotToolbar [data-toolbar-group=controls]", "View"], ["#plotToolbar [data-toolbar-group=actions]", "Actions"],
   ];
@@ -79,7 +79,7 @@ await withApp(async (w, d, T) => {
   setCaps(true);
   setAll("hover");
   const labelSel = ".row-action-label, .tb-label";
-  const btns = [...d.querySelectorAll("#viewBar .row-action-btn:not(.level-btn), #sidebarToolbar .row-action-btn, #contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar")]
+  const btns = [...d.querySelectorAll("#viewBar .row-action-btn:not(.level-btn), #sidebarToolbar .row-action-btn, #textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar")]
     .flatMap(c => c.matches(".row-action-btn") ? [c] : [...c.querySelectorAll(".toolbar-icon-btn")]);
   assert(btns.length >= 20, "sanity: many icon buttons covered, got " + btns.length);
   btns.forEach(b => {
@@ -183,5 +183,5 @@ await withApp(async (w, d, T) => {
   assert(rules.length === 1, "one captions-on rule sets the view toolbars' padding-left, got " + rules.length);
   const barPad = w.getComputedStyle(d.getElementById("viewBar")).paddingLeft;
   assert(rules[0].style.paddingLeft === barPad, "its padding-left equals #viewBar's (" + barPad + "), got " + rules[0].style.paddingLeft);
-  for (const id of ["contextToolbar", "tableToolbar", "plotToolbar"]) assert(rules[0].selectorText.includes("#" + id), "the rule covers #" + id);
+  for (const id of ["textToolbar", "tableToolbar", "plotToolbar"]) assert(rules[0].selectorText.includes("#" + id), "the rule covers #" + id);
 });

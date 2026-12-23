@@ -61,13 +61,12 @@ if (groupSelected()) {
     assert(/\.text-header-bar\{[^}]*grid-template-columns:var\(--text-num-w\) var\(--text-fold-w\) 1fr/.test(html) && /\.log-row\.text-row\{[^}]*grid-template-columns:var\(--text-num-w\) var\(--text-fold-w\) 1fr/.test(html), "rows and header bar use the same gutter columns");
     // Row separators (person-requested 2026-10-01): Filtered text rows get the
     // log view's separator line as a zero-specificity inset shadow (no border,
-    // which would eat 1px of TEXT_ROW_HEIGHT); the Context editor lines don't.
+    // which would eat 1px of TEXT_ROW_HEIGHT); the Text editor lines don't.
     assert(/:where\(\.log-row\.text-row\)\{box-shadow:inset 0 -1px 0 var\(--hairline\);\}/.test(html), "Filtered text rows: separator as a :where() inset shadow");
     assert(/\.log-row\.text-row\{[^}]*border-bottom:none/.test(html), "Filtered text rows: no border (keeps the 19px line grid)");
-    assert(!/\.itv-line[^{]*\{[^}]*(border-bottom|box-shadow:inset 0 -1px)/.test(html), "Context editor lines: no separator");
+    assert(!/\.itv-line[^{]*\{[^}]*(border-bottom|box-shadow:inset 0 -1px)/.test(html), "Text editor lines: no separator");
     // Toolbar parity: both toolbar rows have the same fixed height.
-    const tbH = id => (new RegExp("#" + id + "\\{[^}]*height:(\\d+)px").exec(html) || [])[1];
-    assert(tbH("filteredToolbar") === "36" && tbH("contextToolbar") === "36", "Filtered and Context toolbar rows are both 36px, got " + tbH("filteredToolbar") + "/" + tbH("contextToolbar"));
+    assert(/#textToolbar, #filteredToolbar\{[^}]*height:36px/.test(html), "Text and Filtered toolbar rows are both 36px");
   });
 
   await withApp(async (w, d, T) => {

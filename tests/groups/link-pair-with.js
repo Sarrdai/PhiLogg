@@ -7,7 +7,7 @@
    link-view pair), pick banner (waiting / picked with the signed Δt and the shared name=value
    fields), start/end row markers, "Pair all like these…" opens the link dialog prefilled
    (message patterns, direction from the rows' order, key job preselected), Esc/Cancel/Close,
-   other-file toast, selection untouched while picking, picking in the Context view and on the
+   other-file toast, selection untouched while picking, picking on the
    real rows of a link-view block, pick mode cancelled when the file goes away.
    ============================================================ */
 group("link-pair-with");
@@ -27,7 +27,6 @@ if (groupSelected()) {
     const end = f.entries.find(e => e.message.includes("Position reached") && e.message.includes("job=J-00001"));
     const flt = w.createFilterNode(f.id, "text", "job=J-00001");
     T.state.activeId = flt.id;
-    T.state.entriesView = "filter";
     w.render();
     return { f, start, end, flt };
   }
@@ -121,7 +120,7 @@ if (groupSelected()) {
     section("link-pair-with c2. same-timestamp rows: the direction follows the log order");
     const log = ["alpha one", "beta two"].map(m => `2024-01-15 10:00:00,000\tINFO\t"T1"\tFoo.cs\tline 0\t[DoWork]\t"${m}"`).join("\n") + "\n";
     const f = await w.addFile("ties.log", log, () => {});
-    T.state.activeId = f.id; T.state.entriesView = "filter"; w.render();
+    T.state.activeId = f.id; w.render();
     const [e1, e2] = f.entries;
     assert(e1.ts === e2.ts, "sanity: equal timestamps");
     const dirOf = async (a, b) => {
@@ -137,21 +136,9 @@ if (groupSelected()) {
   });
 
   await withApp(async (w, d, T) => {
-    section("link-pair-with d. picking in the Context view and on real rows inside a link-view block");
+    section("link-pair-with d. picking on real rows inside a link-view block");
     const { f, start, end } = await setup(w, d, T);
-    w.applyFhView("stacked");
-    w.render();
-    const hrow = e => d.querySelector('#highlightRows [data-entry-id="' + e.id + '"]');
-    assert(!!hrow(start) && !!hrow(end), "sanity: both rows render in the Context view");
-    {
-      w.openContextMenu(ctxEv(), start); fireClick(d.querySelector("#ctxPairWith"), w);
-      assert(hrow(start).classList.contains("pair-start"), "Context view: start marked");
-      fireClick(hrow(end), w);
-      assert(/^Δt \+213 ms/.test(txt(banner(d))) && hrow(end).classList.contains("pair-end"), "Context view: the pick works");
-      w.cancelPairPick();
-    }
     w.applyFhView("filter");
-    T.state.entriesView = "filter";
     const A = w.bakedTextCondition("Move requested"), B = w.bakedTextCondition("Position reached");
     const link = w.createLinkNodeFromBaked(f.id, A, B, "after", 1, { key: { pattern: "job=[*:word]" } });
     T.state.activeId = link.id;

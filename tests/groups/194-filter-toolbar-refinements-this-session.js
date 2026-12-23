@@ -70,23 +70,23 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("194d. Ctrl+1-5 skips a disabled Table/Plot slot (no-op), reaches it once enabled");
+  section("194d. Ctrl+1-4 skips a disabled Table/Plot slot (no-op), reaches it once enabled");
 
   const f = await w.addFile("a.log", makeLog(0, 5), () => {});
   const plain = w.createFilterNode(f.id, "text", "message");
   T.state.activeId = plain.id;
   w.render();
-  // Table is slot 4 (after Patterns/Context/Filtered) but disabled here — Ctrl+4 must be a no-op.
+  // Table is slot 3 (after Patterns/Filtered) but disabled here — Ctrl+3 must be a no-op.
   w.applyFhView("filter");
   const before = T.fhActiveTab;
-  w.jumpToViewTab(4);
-  assert(T.fhActiveTab === before, "Ctrl+4 does nothing while Table is disabled (no wildcards)");
+  w.jumpToViewTab(3);
+  assert(T.fhActiveTab === before, "Ctrl+3 does nothing while Table is disabled (no wildcards)");
 
   const extractNode = w.createFilterNode(f.id, "text", "message [*:int]");
   T.state.activeId = extractNode.id;
   w.render();
-  w.jumpToViewTab(4);
-  assert(T.fhActiveTab === "table", "Ctrl+4 reaches Table once the node has wildcards");
+  w.jumpToViewTab(3);
+  assert(T.fhActiveTab === "table", "Ctrl+3 reaches Table once the node has wildcards");
 });
 
 await withApp(async (w, d, T) => {

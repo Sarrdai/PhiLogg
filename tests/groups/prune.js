@@ -313,7 +313,7 @@ await withApp(async (w, d, T) => {
   assert(f.entries.length === 2 && !f.pruned, "rotation replaces the entries wholesale and clears pruned");
 });
 
-// ---- Step 2: placeholders (Context view fillers, Filtered view row edges) ----
+// ---- Step 2: placeholders (Filtered view) ----
 
 // A 200-entry file pruned to old indices 5-8, 100-103 and 190: cuts at 0 (5),
 // 4 (91), 8 (86) and a trailing one at 9 (9). Returns the file and the nodes.
@@ -331,75 +331,44 @@ const prunedFixture = async (w, T) => {
   const F = w.createSelectionFilterNode(f.id, [1, 6].map(i => f.entries[i].id));
   return { f, F, orig, sel1 };
 };
-const showCtx = (w, T, id) => { T.state.activeId = id; w.render(); w.applyFhView("highlight"); };
-
 await withApp(async (w, d, T) => {
-  section("prune j. Context view on a filter node: pruned fillers at the cuts, gaps split there");
+  section("prune j. Unfolding on a filter node: pruned fillers at the cuts, stretches split there");
   const S = T.state;
-  const { f, F, orig } = await prunedFixture(w, T);
-  showCtx(w, T, F.id);
-  const rows = T.currentHighlightViewEntries;
-  assert(T.contextActive && rows.length === 2 && rows[0] === f.entries[1] && rows[1] === f.entries[6], "collapsed view: the two matches");
-  assert(T.contextGaps.map(g => g.start + "-" + g.end).join(",") === "0-1,2-4,4-6,7-8,8-9", "gaps split at the cuts: " + T.contextGaps.map(g => g.start + "-" + g.end));
-  const kinds = k => (T.contextStrips.get(k) || []).map(x => x.kind).join(",");
-  assert(kinds(-1) === "pruned,gap" && kinds(0) === "gap,pruned,gap" && kinds(1) === "gap,pruned,gap,pruned", "fillers in order: " + [kinds(-1), kinds(0), kinds(1)].join(" | "));
-  assert(T.contextStrips.get(-1)[0].cut === f.pruned.cuts[0] && T.contextStrips.get(1)[3].cut === f.pruned.cuts[3], "fillers carry their cut objects");
-  const off = T.highlightRowOffsets;
-  const H = w.CONTEXT_STRIP_HEIGHT || 22;
-  assert(off[0] === 2 * H && (off[1] - off[0]) - 3 * H === (off[2] - off[1]) - 4 * H, "row offsets add up with the extra strips: " + Array.from(off).join(","));
-  const els = [...d.querySelectorAll("#highlightRows .ctx-pruned")];
-  assert(els.length === 4, "four pruned placeholders rendered, got " + els.length);
+  const { f, F } = await prunedFixture(w, T);
+  S.activeId = F.id;
+  w.render();
+  w.applyFhView("filter");
+  const pruned = () => [...d.querySelectorAll("#tableRows .unfold-pruned")];
+  const gaps = () => [...d.querySelectorAll("#tableRows .unfold-gap:not(.unfold-pruned)")];
+  const shown = () => T.currentViewEntries.map(e => f.entries.indexOf(e)).join();
+  assert(shown() === "1,6" && !pruned().length && !gaps().length, "nothing unfolded: the two matches, no fillers");
+
+  w.setAllUnfolded(true);
+  assert(shown() === f.entries.map((e, i) => i).join(), "expand all reveals every remaining entry");
+  assert(pruned().length === 4 && gaps().length === 0, "only the 4 placeholders: " + pruned().length + "/" + gaps().length);
+  const els = pruned();
   const fmtT = ms => w.formatTime(ms);
   const c0 = f.pruned.cuts[0];
   assert(els[0].textContent.trim() === "5 entries pruned · " + fmtT(c0.fromTs) + " – " + fmtT(c0.toTs), "label: " + els[0].textContent);
-  assert(els[0].title === els[0].textContent.trim() && els[0].style.height === "22px" && !els[0].classList.contains("ctx-show-more"), "tooltip, height");
+  assert(els[0].title === els[0].textContent.trim() && els[0].style.height === "22px" && !els[0].classList.contains("unfold-more"), "tooltip, height");
   assert(!!els[0].querySelector("svg"), "carries the prune icon");
-  const before = JSON.stringify([...T.contextExpansions]);
   fireClick(els[1], w);
-  assert(JSON.stringify([...T.contextExpansions]) === before, "a pruned placeholder is not clickable");
-  const n = () => d.querySelectorAll("#highlightRows .ctx-gap-placeholder:not(.ctx-pruned)").length;
-  assert(n() === 5, "five ordinary gap fillers beside the four placeholders, got " + n());
+  assert(shown() === f.entries.map((e, i) => i).join(), "a pruned placeholder is not clickable");
+  const rowsAndFillers = [...d.querySelector("#tableRows").children];
+  const off = w.buildRowOffsets(T.currentViewEntries);
+  assert(off[off.length - 1] === rowsAndFillers.reduce((n, el) => n + parseFloat(el.style.height), 0), "row offsets add up with the extra strips");
+  w.setAllUnfolded(false);
+  assert(shown() === "1,6" && !pruned().length, "collapse all");
 
-  // reveal one half of a split gap: the placeholder stays, the other half stays hidden
-  const g = [...d.querySelectorAll("#highlightRows .ctx-gap-placeholder:not(.ctx-pruned)")].find(x => /2 lines/.test(x.textContent));
-  fireClick(g, w);
-  assert(T.contextExpansions.size === 1 && T.currentHighlightViewEntries.length === 4, "clicking a half reveals only that half (2 rows)");
-  assert(d.querySelectorAll("#highlightRows .ctx-pruned").length === 4, "placeholders unchanged after a reveal");
-  assert(T.contextStrips.size >= 1 && !(T.contextStrips.get(-1) || []).some(x => x.kind === "gap" && x.gapStart === 2), "revealed half has no gap filler any more");
-
-  // expand all / collapse all: placeholders are never gaps
-  w.setAllGapsExpanded(true);
-  assert(T.currentHighlightViewEntries.length === f.entries.length, "expand all reveals every remaining entry");
-  assert(d.querySelectorAll("#highlightRows .ctx-gap-placeholder:not(.ctx-pruned)").length === 0 && d.querySelectorAll("#highlightRows .ctx-pruned").length === 4, "expanded: only the 4 placeholders remain");
-  w.setAllGapsExpanded(false);
-  assert(T.currentHighlightViewEntries.length === 2, "collapse all");
-  assert(!T.contextGaps.some(x => x.start === undefined) && T.contextGaps.length === 5, "the toolbar counts see ordinary gaps only (5)");
-
-  // expand around matches: a piece's edge at a cut borders the cut, not a match
-  T.contextExpandStep = 1;
-  w.expandAroundAllMatches();
-  const ex = k => JSON.stringify(T.contextExpansions.get(k) || null);
-  assert(ex(2) === JSON.stringify([{ from: 2, to: 3 }]) && ex(4) === JSON.stringify([{ from: 5, to: 6 }]), "only match-side edges open: gap 2-4 top, gap 4-6 bottom; got " + ex(2) + " / " + ex(4));
-});
-
-await withApp(async (w, d, T) => {
-  section("prune k. Context view on the file node: strips only, no gaps");
-  const S = T.state;
-  const { f } = await prunedFixture(w, T);
-  showCtx(w, T, f.id);
-  assert(!T.contextActive && T.currentHighlightViewEntries === f.entries, "file node: whole file, contextActive false");
-  const keys = [...T.contextStrips.keys()].sort((a, b) => a - b);
-  assert(keys.join(",") === "-1,3,7,8" && [...T.contextStrips.values()].every(a => a.length === 1 && a[0].kind === "pruned"), "strips after rows -1, 3, 7 and 8 only: " + keys);
-  const off = T.highlightRowOffsets;
-  assert(off[0] === 22 && off[f.entries.length] - off[0] >= f.entries.length * 20, "offsets include the strips");
-  const els = [...d.querySelectorAll("#highlightRows .ctx-pruned")];
-  assert(els.length === 4, "four placeholders rendered on the file node, got " + els.length);
-  const order = [...d.querySelectorAll("#highlightRows > *")].map(x => x.classList.contains("ctx-pruned") ? "P" : "r").join("");
-  assert(order.startsWith("P" + "rrrr" + "P" + "rrrr" + "P" + "r" + "P"), "placeholders sit at the cut positions: " + order);
-  // a file with no cuts renders none
-  const g = await w.addFile("plain.log", pruneSim(6, 50).text, () => {});
-  showCtx(w, T, g.id);
-  assert(d.querySelectorAll("#highlightRows .ctx-pruned").length === 0 && T.contextStrips.size === 0, "unpruned file: no placeholders");
+  // One step around each match: the stretch between them is split at the cut.
+  T.unfoldStep = 1;
+  w.expandAroundAllViewMatches();
+  assert(shown() === "0,1,2,5,6,7", "one line either side of each match, got " + shown());
+  const order = () => [...d.querySelector("#tableRows").children].map(x => x.classList.contains("unfold-pruned") ? "P" : x.classList.contains("log-row") ? "r" : "g").join("");
+  assert(order() === "PrrrgPgrrrPg", "placeholders sit at the cut positions: " + order());
+  const n = T.currentViewEntries.length;
+  fireClick(gaps().find(x => /1 line$/.test(x.textContent.trim())), w);
+  assert(T.currentViewEntries.length === n + 1, "clicking one half of a split stretch reveals only that half");
 });
 
 await withApp(async (w, d, T) => {

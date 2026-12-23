@@ -16,7 +16,7 @@
    still resolve — this group only asserts the new grouping itself.
 
    Updated this session (FEATURE_BACKLOG.md #8): a new "Timeline minimap"
-   subsection (1 row, #settingsHideMinimapFullRangeInFullView) was inserted
+   subsection (1 row, for the minimap) was inserted
    between "Hover-to-expand panels" and "Filter tree" — same markup pattern,
    pushing every subsequent subsection/card index down by one.
 
@@ -34,7 +34,7 @@ await withApp(async (w, d, T) => {
 
   // Regrouped by the settings-grid cleanup (variant C): nine groups, in this order.
   const subsectionTitles = [...behaviorSection.querySelectorAll(".settings-subsection-title")].map(el => el.textContent);
-  const expectedTitles = ["Views", "Toolbars", "Panels", "Context view", "Timeline minimap", "Filter tree", "Match highlighting", "Copy & export", "Desktop app"];
+  const expectedTitles = ["Views", "Toolbars", "Panels", "Surroundings", "Timeline minimap", "Filter tree", "Match highlighting", "Copy & export", "Desktop app"];
   assert(JSON.stringify(subsectionTitles) === JSON.stringify(expectedTitles),
     "Behavior has the nine groups in order, got " + JSON.stringify(subsectionTitles));
 
@@ -43,11 +43,11 @@ await withApp(async (w, d, T) => {
 
   const cardOf = id => d.getElementById(id).closest(".settings-card");
   const groupOf = {
-    0: ["settingsFhLayout", "settingsFilterActivationView", "settingsOpenScrollPosition"],
+    0: ["settingsFilterActivationView", "settingsOpenScrollPosition"],
     1: ["settingsSidebarToolbarLabels", "settingsLevelLabels", "settingsFilterToolbarLabels", "settingsViewToolbarLabels"],
     2: ["settingsHoverExpandSidebar", "settingsHoverExpandDetail"],
-    3: ["settingsContextInitialExpansion", "settingsContextExpandStepUnit", "settingsContextExpandStep", "settingsContextExpandStepMs"],
-    4: ["settingsHideMinimapFullRangeInFullView", "settingsMinimapBinningMode"],
+    3: ["settingsUnfoldStepUnit", "settingsUnfoldStep", "settingsUnfoldStepMs"],
+    4: ["settingsMinimapBinningMode"],
     5: ["settingsTempAnchorMode", "settingsTempAnchorAcrossFiles", "tempAnchorFadeValue", "settingsShowSources", "settingsTreeIndicatorMode"],
     6: ["settingsTextMatchHighlightScope", "settingsTextMatchHighlightRows", "settingsTextMatchHighlightDetail"],
     7: ["settingsClipboardDecimalSelect"],

@@ -2,8 +2,8 @@
 // (tests/README.md → "Group files").
 
 /* ============================================================
-   GROUP table-text-selection — own text selection model of the Filter and
-   Context rows (flow + Alt/Ctrl+Alt block of whole cells), "selection wins"
+   GROUP table-text-selection — own text selection model of the Filtered
+   rows (flow + Alt/Ctrl+Alt block of whole cells), "selection wins"
    copy rule
    Origin: 2026-10-09 (person-requested, plan-table-selection step 2).
    Native selection cannot span virtual-scrolled rows, so tableTextSel
@@ -21,7 +21,6 @@ await withApp(async (w, d, T) => {
   let copied = null;
   w.navigator.clipboard.writeText = text => { copied = text; return Promise.resolve(); };
   const rowAt = i => d.querySelector('#tableRows [data-entry-id="' + f.entries[i].id + '"]');
-  const hRowAt = i => d.querySelector('#highlightRows [data-entry-id="' + f.entries[i].id + '"]');
   const clickWith = (el, opts) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true, ...opts }));
   const ctrlC = () => { const ev = new w.KeyboardEvent("keydown", { key: "c", ctrlKey: true, bubbles: true, cancelable: true }); d.dispatchEvent(ev); return ev; };
   const cols = [...rowAt(2).querySelectorAll(":scope > [data-sel-col]")].map(c => c.dataset.selCol);
@@ -29,7 +28,7 @@ await withApp(async (w, d, T) => {
     "rows carry data-sel-col cells in display order, got " + cols);
   const cellText = (i, col, rowFn = rowAt) => rowFn(i).querySelector(':scope > [data-sel-col="' + col + '"]').textContent;
   const pt = (i, col, offset) => ({ entryId: f.entries[i].id, col, offset });
-  const set = (mode, a, b, view = "filter") => T.setTableTextSelection(view, mode, a, b);
+  const set = (mode, a, b) => T.setTableTextSelection(mode, a, b);
 
   // Flow, same row: from anchor to focus across the columns in between
   const i1 = cols.indexOf("level"), i2 = cols.indexOf("message");
@@ -94,9 +93,9 @@ await withApp(async (w, d, T) => {
   rowAt(7).dispatchEvent(new w.MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 2 }));
   assert(T.tableTextSel !== null, "a right mousedown does not clear it");
   set("flow", pt(2, "level", 1), pt(4, mid, 3));
-  w.showFhTab("highlight");
+  w.applyFhView("patterns");
   assert(T.tableTextSelText() === "" && T.tableTextSel === null, "switching the view drops the selection");
-  w.showFhTab("filter");
+  w.applyFhView("filter");
   set("flow", pt(2, "level", 1), { entryId: "no-such-entry", col: mid, offset: 3 });
   assert(T.tableTextSelText() === "" && T.tableTextSel === null, "an endpoint entry outside the view drops the selection");
 
@@ -158,7 +157,7 @@ await withApp(async (w, d, T) => {
   mouse(msgCellOf(4, rowAt), "mousemove", { clientX: 101 });
   assert(T.tableTextSel === null, "a move under 3px is not a drag");
   mouse(msgCellOf(4, rowAt), "mousemove", { clientX: 140 });
-  assert(T.tableTextSel && T.tableTextSel.mode === "flow" && T.tableTextSel.view === "filter", "plain drag starts a flow selection");
+  assert(T.tableTextSel && T.tableTextSel.mode === "flow", "plain drag starts a flow selection");
   assert(T.tableTextSel.anchor.offset === 3 && T.tableTextSel.focus.offset === 5 && T.tableTextSel.focus.entryId === f.entries[4].id, "offsets come from the caret under the pointer");
   mouse(msgCellOf(4, rowAt), "mouseup", { clientX: 140 });
   clickWith(rowAt(4), {});
@@ -191,21 +190,4 @@ await withApp(async (w, d, T) => {
   assert(T.tableTextSelText() === f.entries[8].message.slice(2, 6), "copied text has no badge text, got " + JSON.stringify(T.tableTextSelText()));
   T.clearTableTextSel();
 
-  section("table-text-selection f. Context view rows");
-  w.showFhTab("highlight");
-  clickWith(hRowAt(1), {});
-  caretIn(msgText(2, hRowAt), 1);
-  mouse(msgCellOf(2, hRowAt), "mousedown", { clientX: 100 });
-  caretIn(msgText(3, hRowAt), 4);
-  mouse(msgCellOf(3, hRowAt), "mousemove", { clientX: 140 });
-  mouse(msgCellOf(3, hRowAt), "mouseup", { clientX: 140 });
-  assert(T.tableTextSel && T.tableTextSel.view === "highlight", "drag in the Context rows selects there");
-  const hText = T.tableTextSelText();
-  const hCol = (i, c) => cellText(i, c, hRowAt);
-  const hExp = [f.entries[2].message.slice(1), [...cols.slice(0, -1).map(c => hCol(3, c)), f.entries[3].message.slice(0, 4)].join("\t")].join("\n");
-  assert(hText === hExp, "Context rows copy the partial first and last cell, got " + JSON.stringify(hText));
-  copied = null;
-  clickWith(hRowAt(2), {});
-  const cEv = ctrlC();
-  assert(cEv.defaultPrevented && copied === hText, "Ctrl+C copies the Context selection text");
 });

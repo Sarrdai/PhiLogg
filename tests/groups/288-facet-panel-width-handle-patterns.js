@@ -25,8 +25,8 @@ await withApp(async (w, d, T) => {
   w.applyFhView("filter");
   fireKeydown(d, w, "1", { ctrlKey: true });
   assert(T.fhActiveTab === "patterns", "Ctrl+1 → Patterns");
-  fireKeydown(d, w, "3", { ctrlKey: true });
-  assert(T.fhActiveTab === "filter", "Ctrl+3 → Filtered");
+  fireKeydown(d, w, "2", { ctrlKey: true });
+  assert(T.fhActiveTab === "filter", "Ctrl+2 → Filtered");
 });
 
 await withApp(async (w, d, T) => {

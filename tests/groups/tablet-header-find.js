@@ -123,7 +123,7 @@ await withApp(async (w, d, T) => {
   T.state.logMultiSelect = new Set();
   T.state.activeId = f.id;
   w.updateRowActionButtons();
-  assert(btn().disabled === false, "Context view: not disabled either");
+  assert(btn().disabled === false, "Text tab: not disabled either");
 });
 
 await withApp(async (w, d, T) => {

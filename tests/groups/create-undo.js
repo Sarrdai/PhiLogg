@@ -57,11 +57,10 @@ await withApp(async (w, d, T) => {
   T.state.activeId = f.id;
   await oneStep("message filter", f.id, () => { w.extractMessageFilter(ents[3]); return [T.state.activeId]; });
 
-  section("create-undo d. context / count-context / gap / link / selection");
+  section("create-undo d. context / gap / link / selection");
   const base = w.createFilterNode(f.id, "text", "Order");
   const base2 = w.createFilterNode(f.id, "text", "Sensor");
   await oneStep("context", base.id, () => [w.createContextNode(base.id, 1000, 1000).id]);
-  await oneStep("count context", base.id, () => [w.createCountContextNode(base.id, 2, 2).id]);
   await oneStep("gap", base.id, () => [w.createGapNode(base.id, { ms: 1000, per: null }).id]);
   await oneStep("link", f.id, () => [w.createLinkNode(base.id, base2.id, "after", 1, { orderEnforced: false, exclusive: false }).id]);
   await oneStep("selection filter", f.id, () => [w.createSelectionFilterNode(f.id, ents.slice(0, 3).map(e => e.id)).id]);

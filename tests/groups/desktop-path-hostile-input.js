@@ -107,8 +107,6 @@ await withApp(async (w) => {
 
 await withApp(async (w, d, T) => {
   section("hostile-c. rendered rows: a hostile message makes no pathExists call for any remote path; exactly the local candidate is verified");
-  w.applyFhView("stacked"); // both Log views on screen: the Context view is only built while visible (GROUP 270)
-
   const calls = [];
   w.philogg.pathExists = (p, opts) => { calls.push({ p, opts }); return Promise.resolve(true); };
 
@@ -132,7 +130,7 @@ await withApp(async (w, d, T) => {
   assert(calls[0].opts === undefined || !calls[0].opts.allowRemote,
     "...asked without allowRemote, got " + JSON.stringify(calls[0].opts));
 
-  for (const sel of ["#tableRows", "#highlightRows"]) {
+  for (const sel of ["#tableRows"]) {
     const spans = [...d.querySelectorAll(sel + " .fp-candidate")];
     assert(spans.length > 0 && spans.every(s => s.dataset.fp === String.raw`C:\logs\app.log`),
       sel + ": the only candidate spans are the local path, got " + JSON.stringify(spans.map(s => s.dataset.fp)));

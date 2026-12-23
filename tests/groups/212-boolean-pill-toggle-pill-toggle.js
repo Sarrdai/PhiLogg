@@ -91,7 +91,7 @@ await withApp(async (w, d, T) => {
   // look on 2026-09-23 — Groups 149/263.)
   const pillIds = ["linkExclusiveInput", "linkOrderEnforceInput",
     "settingsCloseToTray", "settingsHoverExpandSidebar", "settingsHoverExpandDetail",
-    "settingsHideMinimapFullRangeInFullView", "settingsTempAnchorAcrossFiles",
+    "settingsTempAnchorAcrossFiles",
     "settingsTextMatchHighlightRows", "settingsTextMatchHighlightDetail"];
   pillIds.forEach(id => {
     const p = d.getElementById(id);

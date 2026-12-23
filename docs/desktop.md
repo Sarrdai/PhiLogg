@@ -745,9 +745,8 @@ process touched) can be opened directly from the log view, but only when it can 
 trusted to refer to *this* machine's filesystem — which only holds when the log is being
 read on the machine that wrote it, and only the desktop build can act on it at all.
 
-`linkifyPaths` (`philogg.html`, next to `markFieldHtml`) runs in every build, in BOTH log
-views — `renderVisibleRows` (Table/Filtered) and `renderHighlightVisibleRows`
-(Full/Context; wired in this session, see "On/off toggle" below): it scans a rendered
+`linkifyPaths` (`philogg.html`, next to `markFieldHtml`) runs in every build, in the
+Filtered view's rows (`renderVisibleRows`): it scans a rendered
 message field's HTML for absolute Windows (`C:\…`), UNC (`\\server\share\…`) and Unix
 (`/…`) paths via `FILE_PATH_RE` and wraps each match in
 `<span class="fp-candidate" data-fp="…">` — skipping existing tags (e.g. a `<mark>` from
@@ -803,26 +802,23 @@ right after each render (below), the underline appears almost at once for a real
 
 Verification itself is **eager and cached**, not hover-triggered:
 `verifyVisibleFpCandidates(container)` runs once at the end of every `renderVisibleRows()`
-(passing `tableRows`) and every `renderHighlightVisibleRows()` (passing `highlightRows`),
+(passing `tableRows`),
 gated on `window.philogg` existing (desktop build only, same as before) — it walks the
 just-rendered `.fp-candidate` spans in that container, dedupes by path (`fpPathCache`,
-plus `fpPathPending` so an in-flight check for the same path is never started twice, both
-shared across the two views), and calls the new `window.philogg.pathExists(path)` exactly
-once per unique path ever seen across BOTH views combined, backed by `path_exists`
+plus `fpPathPending` so an in-flight check for the same path is never started twice), and calls the new `window.philogg.pathExists(path)` exactly
+once per unique path ever seen, backed by `path_exists`
 (`commands.rs`, `std::fs::metadata(&path).is_ok()` — a single syscall, no new plugin
 needed — but never for a remote path, see "Hostile log text"). This was originally hover-triggered (a 180ms debounce, one IPC call per hover) —
 moved to eager per-render checking because success shouldn't depend on how long the cursor
 happens to sit still, and because the same path routinely recurs across many rows in one
-file (a config path logged on every save, say) — now also across both views at once, if
-the split layout shows the same path in Table and Full simultaneously: eager+cached checks
-it once total instead of once per hover per view. Only when `pathExists` resolves `true`
-does every currently-rendered occurrence of that path, in EITHER container (looked up
-fresh via `tableRows.querySelectorAll`/`highlightRows.querySelectorAll`, not the original
+file (a config path logged on every save, say). Only when `pathExists` resolves `true`
+does every currently-rendered occurrence of that path (looked up
+fresh via `tableRows.querySelectorAll`, not the original
 span reference — a later render may have already replaced it), get `.fp-verified` — the
-full link look. Hovering a verified span in either view now just opens the popup
+full link look. Hovering a verified span just opens the popup
 (`#fpPathMenu`, same shape/CSS as `#addToSelectionMenu`/`#treeCtxInfoMenu` above) straight
 from the cache, no IPC call — the mouseover/mouseout handling is two shared functions
-(`onFpRowsMouseover`/`onFpRowsMouseout`) attached to both `tableRows` and `highlightRows`,
+(`onFpRowsMouseover`/`onFpRowsMouseout`) attached to `tableRows`,
 offering up to three actions:
 
 - **Open here** (this session, person-requested) — shown FIRST, but only when the path's
@@ -849,18 +845,16 @@ offering up to three actions:
 A path that doesn't exist stays exactly as `linkifyPaths` rendered it (dim underline, no
 popup) — it is checked once and never re-checked on a later hover.
 
-**On/off toggle.** Person-requested: a `.toggle-filepaths` icon button in both
-`#contextToolbar` and `#filteredToolbar` — the exact shared-class convention every other
+**On/off toggle.** Person-requested: a `.toggle-filepaths` icon button in
+`#filteredToolbar` — the exact shared-class convention every other
 display toggle already uses (`.toggle-notes`/`.toggle-multiline`/`.toggle-columns`/
-`.toggle-textmatch`/`.toggle-highlightmatch`; one button element per toolbar, one shared
+`.toggle-textmatch`/`.toggle-highlightmatch`; one shared
 state, see `updateHighlightMatchTextButton`'s twin `updateFilePathLinksButton` for the
 identical read/write/reflect shape). `filePathLinksEnabled`
 (`localStorage["philogg-file-path-links-enabled"]`, default **on**) gates the
-`linkifyPaths` call in both renderers — off, a message field renders exactly as plain
+`linkifyPaths` call in the renderer — off, a message field renders exactly as plain
 `markFieldHtml` output: no `.fp-candidate` spans, no underline, no hover listener match,
-no verification IPC calls at all. This is also the reason the Full/Context view got wired
-up to `linkifyPaths` in the first place this session (see above) — the Context toolbar's
-copy of the toggle would otherwise control nothing there.
+no verification IPC calls at all.
 
 `tests/philogg.regression.test.js` Group 199 covers the detection regex (including that it
 must not mistake a URL's own `//` for an absolute Unix path, or a bare fraction/date for
@@ -869,10 +863,8 @@ space-free/extension-less fallback case), the always-on underline with no
 `window.philogg`, eager verification with zero `mouseover` dispatched and exactly one
 `pathExists()` call (including after a later hover), the per-path dedupe across multiple
 rows sharing one path, and a nonexistent path never getting styled or opening anything.
-Group 200 covers the toggle itself (both button copies, default on, a click flipping and
-persisting the shared state and updating both copies), that it actually gates rendering in
-both `#tableRows` and `#highlightRows`, and that a path appearing in both views still
-resolves through one shared `pathExists()` call.
+Group 200 covers the toggle itself (default on, a click flipping and persisting the state)
+and that it gates rendering in `#tableRows`.
 
 ### Hostile log text
 
@@ -1296,9 +1288,9 @@ render pipeline, same real nodes — and only changes its appearance.
   (`#toolbar`, `#sidebar`, `#viewBar`, the four view toolbars, `#plotControls`,
   `#treeActionBar`, `#detailPanel`, `#detailResizer`, `#timelineMinimap`)
   and leaves the active content view — the real `renderTable`/`renderExtractTable`/
-  `renderPlotChart`/`renderHighlightView` output, virtualization, `state.tailFollow`, the
+  `renderPlotChart`/`renderTextTab` output, virtualization, `state.tailFollow`, the
   stats panel, and `#emptyState` while no file is open — running unchanged. Content-only annotation stays visible (the floating
-  `.tail-jump-btn`, the `.fh-panel-badge`).
+  `.tail-jump-btn`).
 - **The mini window's chrome** is a slim strip `inject.js` injects (`#tauri-pip`, shown
   only under `html.pip-mode`, styled from the page's own theme vars) that doubles as the
   drag handle (via `markDragRegion`). The strip is 40px tall (bumped from 36px, this
@@ -1311,8 +1303,8 @@ render pipeline, same real nodes — and only changes its appearance.
   strip, which sits at `z-index:100`). **Every view at every width:** the 420px default
   lands in the phone tier, but under `state.pipActive` that tier no longer restricts views
   (`phoneViewsOnly()` gates `phoneEnforceTab`, `applyFhView`, `jumpToViewTab`,
-  `revealInHighlightView` and the phone extract hint; the phone CSS that hides `#fhTabs`/
-  `#vbView` is scoped to `html:not(.pip-mode)`), so Table, Plot, Context and the rest stay
+  `revealInTextTab` and the phone extract hint; the phone CSS that hides `#fhTabs`/
+  `#vbView` is scoped to `html:not(.pip-mode)`), so Table, Plot, Text and the rest stay
   switchable; Filtered keeps the phone cards. `philoggSetPip` re-renders, so leaving PiP at
   phone width falls back to Filtered again. `enter_pip` flags the page *before* shrinking,
   or the first phone-tier render would already have switched to Filtered. **Minimum
@@ -1347,8 +1339,8 @@ render pipeline, same real nodes — and only changes its appearance.
   the mini window's `<->`, its X (`pip_minimize`), or a jump — so there is no "restore"
   window event to distinguish.
 - **Jump-before-reveal ordering**: `philogg.html`'s `jumpAfterPip(fn, args)` wraps the six
-  jump entry points (link-view dblclick, Context-row dblclick, extraction-row dblclick,
-  2D/3D plot-mark click, the Enter reveal). In PiP it awaits `window.philogg.exitPip`
+  jump entry points (link-view dblclick, text-row dblclick, extraction-row dblclick,
+  2D/3D plot-mark click, the Enter/menu jumps). In PiP it awaits `window.philogg.exitPip`
   (`pip_exit`) *before* running the reveal — `pip_exit` resolves only after the geometry
   restore is applied, so the reveal's scroll/anchor math runs against the restored
   viewport, not the small PiP one. Not in PiP (or not the desktop build) the reveal runs

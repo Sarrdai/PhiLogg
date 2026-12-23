@@ -8,9 +8,7 @@
    straight from implementation to documentation) — this is the first actual
    test coverage this feature has had. Covers the generic set-difference
    semantics and both exclusions (link/extract), plus the THIRD exclusion
-   (context) that was added later in 1dd227c6, and the FOURTH exclusion
-   (countContext) added in the Count context session (see Group 64) — none
-   were tested until now.
+   (context) that was added later in 1dd227c6 — none were tested until now.
    ============================================================ */
 group(8);
 await withApp(async (w, d, T) => {
@@ -74,13 +72,6 @@ await withApp(async (w, d, T) => {
   fireContextMenu([...d.querySelectorAll(".tree-row")].find(r => r.classList.contains("active")), w);
   assert(![...d.querySelectorAll("#treeContextMenu [data-action]")].some(n => n.dataset.action === "invert"),
     "tree context menu omits Invert (NOT) for context nodes (3rd exclusion, added after the original NOT session)");
-
-  const countCtxNode = w.createCountContextNode(f.id, 2, 2);
-  T.state.activeId = countCtxNode.id;
-  w.render();
-  fireContextMenu([...d.querySelectorAll(".tree-row")].find(r => r.classList.contains("active")), w);
-  assert(![...d.querySelectorAll("#treeContextMenu [data-action]")].some(n => n.dataset.action === "invert"),
-    "tree context menu omits Invert (NOT) for countContext nodes (4th exclusion, same reasoning as context: every window contains its own reference entry)");
 
   // NOT stays available while typing a wildcard pattern — "Add filter" is
   // the only outcome (this session's filterType merge, Group 41), so there

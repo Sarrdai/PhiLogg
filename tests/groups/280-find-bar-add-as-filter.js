@@ -23,7 +23,7 @@ await withApp(async (w, d, T) => {
   const f = await w.addFile("a.log", makeLog(0, 60, { suffix: i => (i % 7 === 0 ? "Needle" : "hay") }), () => {});
   T.state.activeId = f.id;
   w.render();
-  w.applyFhView("highlight"); // start on Context: adding must reveal Filtered
+  w.applyFhView("text"); // start on Text: adding must reveal Filtered
   const bar = d.getElementById("findBar");
   const input = d.getElementById("findInput");
   const addBtn = d.getElementById("findAddFilterBtn");

@@ -10,7 +10,7 @@
    its neighbors (three rounds of now-removed "height-parity bugfix"
    comments; see Group 26/29b's updated assertions for the resulting
    shared-28px-height behavior this replaced them with), and the three
-   panel resizers (#sidebarResizer/#fhSplitResizer/#detailResizer) were
+   panel resizers (#sidebarResizer/#detailResizer) were
    fully transparent at rest, reading as a stray dark seam rather than an
    intentional divider. This group covers what Group 26/29b don't: the
    resizers' now-permanent grip affordance, the --border/--border-soft
@@ -27,7 +27,7 @@ await withApp(async (w, d) => {
   const css = d.querySelector("style").textContent;
 
   // --- Problem 2: resizers get a permanent (non-transparent) grip, not just an on-hover reveal ---
-  ["#sidebarResizer", "#fhSplitResizer", "#detailResizer"].forEach(sel => {
+  ["#sidebarResizer", "#detailResizer"].forEach(sel => {
     const ruleMatch = css.match(new RegExp(sel + "::after\\{[^}]*\\}"));
     assert(ruleMatch, sel + "::after rule exists");
     assert(ruleMatch && ruleMatch[0].includes("background:var(--border-hover)"),
@@ -40,7 +40,7 @@ await withApp(async (w, d) => {
   });
 
   // --- Problem 2 (follow-up, this session): .col-resize-handle gets the same
-  // resting-visibility treatment as the three panel resizers above, since it
+  // resting-visibility treatment as the panel resizers above, since it
   // had NO background at all at rest (fully invisible until hover/drag). ---
   // Superseded by design-polish-p1: the handle is now invisible at rest, the line is a ::before in --hairline.
   const colHandleRule = css.match(/\.col-resize-handle\{[^}]*\}/);

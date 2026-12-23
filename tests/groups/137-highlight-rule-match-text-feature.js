@@ -19,7 +19,6 @@
 group(137);
 await withApp(async (w, d, T) => {
   section("137. Highlight-rule match text + regex match-spec fix");
-  w.applyFhView("stacked"); // both Log views on screen: the Context view is only built while visible (GROUP 270)
 
   const btn = d.querySelector(".toggle-highlightmatch");
   const textMatchBtn = d.querySelector(".toggle-textmatch");
@@ -50,7 +49,6 @@ await withApp(async (w, d, T) => {
   w.render();
 
   const filteredMsg = () => d.querySelector("#tableRows .log-row .col-msg").innerHTML;
-  const fullMsg = () => d.querySelector("#highlightRows .log-row .col-msg").innerHTML;
 
   // --- Node set: coloured text filters anywhere under the file, not the
   //     active chain; an uncoloured filter never contributes ---
@@ -86,13 +84,6 @@ await withApp(async (w, d, T) => {
   assert(/mark\.mark-seg\{padding:0; border-radius:0;\}/.test(w.document.documentElement.innerHTML),
     "...and .mark-seg really zeroes the padding and rounding that would notch the join");
 
-  // --- Full view marks rules but NOT the active filter path ---
-  assert(/<mark class="hl-match-mark mark-seg"[^>]*#ff0000[^>]*>beta<\/mark>/.test(fullMsg()),
-    "the Full view paints rule matches too (unlike the filter-path marking, which never applied there)");
-  assert(/<mark class="hl-match-mark mark-seg"[^>]*#00ff00[^>]*>alpha<\/mark>/.test(fullMsg()),
-    "...and 'alpha' is a plain rule stripe there, not the active filter's background mark");
-  assert(!/text-match-mark/.test(fullMsg()), "the Full view never marks the active filter path's own matches");
-
   // --- Two rules over the same characters share ONE lane, alternating
   //     colours horizontally. The lane depth must not depend on how many
   //     rules happen to cover a segment: an earlier version stacked a stripe
@@ -101,8 +92,9 @@ await withApp(async (w, d, T) => {
   //     the line visibly stepped down mid-sentence (person-reported) ---
   const ruleAlph = w.createFilterNode(f.id, "text", "alph", false, null, false, ["message"]);
   w.setHighlightColor(ruleAlph.id, "#0000ff");
-  T.state.activeId = active.id;
+  T.state.activeId = f.id; // the file node: rule marks only, no filter mark
   w.render();
+  const fullMsg = filteredMsg;
   const both = fullMsg().match(/<mark[^>]*>alph<\/mark>/);        // ruleAlpha + ruleAlph
   const alphaOnly = fullMsg().match(/<mark[^>]*>a<\/mark>/);      // ruleAlpha alone, right after it
   assert(both && /#00ff00/.test(both[0]) && /#0000ff/.test(both[0]),
@@ -141,7 +133,6 @@ await withApp(async (w, d, T) => {
   assert(!T.highlightMatchTextEnabled && !btn.classList.contains("active"), "clicking the button turns rule marking off");
   assert(w.localStorage.getItem("philogg-highlight-match-text") === "0", "state persisted as off");
   assert(!/hl-match-mark/.test(filteredMsg()) && !/background-image/.test(filteredMsg()), "no rule stripes anywhere in the Filtered view while off");
-  assert(!/<mark/.test(fullMsg()), "...nor in the Full view");
   assert(/<mark class="text-match-mark">alpha<\/mark>/.test(filteredMsg()),
     "...while the active filter's own mark keeps working, unchanged and independent");
   assert(textMatchBtn.classList.contains("active"), "the two toggles are genuinely independent buttons");

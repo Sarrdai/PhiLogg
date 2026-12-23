@@ -7,7 +7,7 @@
    inheritance. A filter node created under an extraction-pattern "text"
    node (findExtractionAncestor/nodeIsExtractionView) now ALSO shows a
    Table/Plot view — narrowing filters (timerange, idset, level, ...) and
-   context/countContext are transparent for this purpose; a "link" filter
+   context is transparent for this purpose; a "link" filter
    is not (its paired entries change shape), so nothing above a link node
    counts. renderExtractTable applies the inherited ANCESTOR's pattern to
    the CHILD's own (already-narrowed) entries.

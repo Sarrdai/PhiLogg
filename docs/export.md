@@ -227,7 +227,7 @@ paths.
 ### Consciously left out (candidates for the backlog)
 
 - **±N context lines around each quoted entry** — the gap marker plus the
-  Context view cover that.
+  unfolded surroundings in the Filtered view cover that.
 - **Direct ticket-system integration** (create/comment via REST API) — would
   need credentials and network access, contradicting the offline,
   nothing-leaves-the-machine design.

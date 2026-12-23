@@ -4,7 +4,7 @@
 
 /* ============================================================
    GROUP 180 — this session (2026-09-05), person-requested: the log views'
-   own toolbars (Context/Filtered/Table/Plot) get the same reveal-a-label-
+   own toolbars (Filtered/Table/Plot) get the same reveal-a-label-
    on-hover mechanic as the Filter-Toolbar's row-actions, but expanding into
    a rounded RECTANGLE (the toolbar's normal 7px corner radius) instead of
    a pill — "gleiches Konzept, nur Rechteck statt Pille in den View
@@ -29,21 +29,21 @@ await withApp(async (w, d, T) => {
   T.state.activeId = node.id;
   w.render();
 
-  const notesBtn = d.querySelector("#contextToolbar .toggle-notes");
-  assert(notesBtn.querySelector(".tb-hit") !== null, "wrapped in a .tb-hit span");
-  const label = notesBtn.querySelector(".tb-label");
-  assert(label !== null && label.querySelector(".hint-name").textContent === notesBtn.title, "carries a .tb-label matching its title exactly");
-  assert(!notesBtn.classList.contains("row-action-btn"), "sanity: not a row-action-btn (different mechanism, same idea)");
+  const wrapBtn = d.querySelector("#textToolbar .toggle-wrap");
+  assert(wrapBtn.querySelector(".tb-hit") !== null, "wrapped in a .tb-hit span");
+  const label = wrapBtn.querySelector(".tb-label");
+  assert(label !== null && label.querySelector(".hint-name").textContent === wrapBtn.title, "carries a .tb-label matching its title exactly");
+  assert(!wrapBtn.classList.contains("row-action-btn"), "sanity: not a row-action-btn (different mechanism, same idea)");
 
-  assert(!notesBtn.classList.contains("expanded"), "sanity: starts collapsed");
-  const notesHit = notesBtn.querySelector(".tb-hit");
-  notesHit.getBoundingClientRect = () => ({ top: 0, left: 0, right: 28, bottom: 28, width: 28, height: 28, x: 0, y: 0 });
-  const notesGroup = notesBtn.parentElement;
-  notesGroup.dispatchEvent(new w.MouseEvent("mousemove", { bubbles: false, clientX: 10, clientY: 10 }));
-  assert(notesBtn.classList.contains("expanded"), "moving into .tb-hit's (collapsed-state) rect expands the button");
-  notesGroup.dispatchEvent(new w.MouseEvent("mousemove", { bubbles: false, clientX: 500, clientY: 500 }));
-  assert(!notesBtn.classList.contains("expanded"), "moving off .tb-hit's rect collapses it again");
-  notesGroup.dispatchEvent(new w.MouseEvent("mouseleave", { bubbles: false }));
+  assert(!wrapBtn.classList.contains("expanded"), "sanity: starts collapsed");
+  const wrapHit = wrapBtn.querySelector(".tb-hit");
+  wrapHit.getBoundingClientRect = () => ({ top: 0, left: 0, right: 28, bottom: 28, width: 28, height: 28, x: 0, y: 0 });
+  const wrapGroup = wrapBtn.parentElement;
+  wrapGroup.dispatchEvent(new w.MouseEvent("mousemove", { bubbles: false, clientX: 10, clientY: 10 }));
+  assert(wrapBtn.classList.contains("expanded"), "moving into .tb-hit's (collapsed-state) rect expands the button");
+  wrapGroup.dispatchEvent(new w.MouseEvent("mousemove", { bubbles: false, clientX: 500, clientY: 500 }));
+  assert(!wrapBtn.classList.contains("expanded"), "moving off .tb-hit's rect collapses it again");
+  wrapGroup.dispatchEvent(new w.MouseEvent("mouseleave", { bubbles: false }));
 
   // Applied consistently across all four toolbars' plain buttons, not just
   // one — spot-check one from each.
@@ -56,14 +56,14 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("180b. Bookmark/Add note/Add to selection (duplicated into the log views) carry .rect, not the Filter-Toolbar's circle/pill shape");
+  section("180b. Bookmark/Add note/Add to selection (in the Filtered toolbar) carry .rect, not the Filter-Toolbar's circle/pill shape");
 
   const f = await w.addFile("a.log", makeLog(0, 10), () => {});
   T.state.activeId = f.id;
   w.render();
 
   ["bookmark", "note", "addToSelection"].forEach(action => {
-    const btn = d.querySelector('#contextToolbar [data-row-action="' + action + '"]');
+    const btn = d.querySelector('#filteredToolbar [data-row-action="' + action + '"]');
     assert(btn.classList.contains("row-action-btn") && btn.classList.contains("rect"),
       action + " carries both .row-action-btn (shared mechanism) and .rect (square/rectangle, not circle/pill)");
   });

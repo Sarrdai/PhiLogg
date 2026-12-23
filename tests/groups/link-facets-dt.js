@@ -23,7 +23,6 @@ if (groupSelected()) {
     const f = await w.addFile(file.name, file.text, () => {});
     const link = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
     T.state.activeId = link.id;
-    T.state.entriesView = "filter";
     w.setFacetsOpen(true);
     w.render();
     return { f, link };
@@ -170,7 +169,7 @@ if (groupSelected()) {
     const [file] = LOGSIM.generateToStrings({ format: "custom", scenarios: ["motion", "basic"], entries: 3000, seed: 4 });
     const f = await w.addFile(file.name, file.text, () => {});
     const link = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
-    T.state.activeId = link.id; T.state.entriesView = "filter"; w.setFacetsOpen(true); w.render();
+    T.state.activeId = link.id; w.setFacetsOpen(true); w.render();
     const body = d.querySelector("#facetPanelBody");
     await waitFor(() => body.querySelector(".facet-link-head"), 3000);
     const keys = sections(d).map(s => s.dataset.col);
@@ -210,7 +209,7 @@ if (groupSelected()) {
     const b = await w.addFile("src-b.log", fb.text, () => {});
     const merged = await w.mergeFiles([a.id, b.id]);
     const link = w.createLinkNodeFromBaked(merged.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
-    T.state.activeId = link.id; T.state.entriesView = "filter"; w.setFacetsOpen(true); w.render();
+    T.state.activeId = link.id; w.setFacetsOpen(true); w.render();
     const body = d.querySelector("#facetPanelBody");
     await waitFor(() => body.querySelector(".facet-link-head") && section_(d, "__source"), 3000);
     const srows = rowsOf(section_(d, "__source"));
@@ -227,7 +226,7 @@ if (groupSelected()) {
     const [file] = LOGSIM.generateToStrings({ scenarios: ["motion", "basic"], entries: 2000, seed: 7 });
     const f = await w.addFile(file.name, file.text, () => {});
     const link = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
-    T.state.activeId = link.id; T.state.entriesView = "filter";
+    T.state.activeId = link.id;
     w.innerWidth = 400; w.dispatchEvent(new w.Event("resize"));
     assert(d.body.classList.contains("layout-phone"), "sanity: phone tier");
     w.render();

@@ -52,7 +52,7 @@ deployments possible:
 |---|---|
 | ![Log view](docs/screenshots/01-log-view.png) Log view with filter tree and column-restricted text match | ![Extraction table](docs/screenshots/02-extraction-table.png) Extraction table with statistics |
 | ![Plot](docs/screenshots/03-plot.png) Plotting extracted values — XY scatter colored by time, equal axis scale | ![Link view](docs/screenshots/04-link-view.png) Link (nearest-neighbor pairing) view, matched by job id |
-| ![Context view](docs/screenshots/05-context-view.png) Context view — matches plus expandable gaps | ![Bookmarks](docs/screenshots/06-detail-bookmarks.png) Bookmarks & detail panel with a stack trace |
+| ![Surroundings](docs/screenshots/05-surroundings.png) Surroundings — the lines around a hit, unfolded in place | ![Bookmarks](docs/screenshots/06-detail-bookmarks.png) Bookmarks & detail panel with a stack trace |
 | ![Dark theme](docs/screenshots/07-dark-theme.png) Dark theme (Catppuccin Mocha) | ![Heatmap](docs/screenshots/08-heatmap.png) Heatmap of an array column over time |
 | ![Patterns](docs/screenshots/09-patterns.png) Patterns tab — messages grouped by shape | ![Assistant](docs/screenshots/10-assistant.png) Assistant (desktop app): a local LLM builds a link and a plot, chat docked |
 | ![Where is what](docs/screenshots/11-where-is-what.png) "Where is what" overlay (press `?`): every region of the window labelled | |
@@ -75,9 +75,7 @@ deployments possible:
   `→`/`←` to open or fold a run in place; find, jumps and bookmarks open the run they
   land in.
 - **Nested filter tree** — chain text, time-range, value-extraction, AND/OR,
-  and nearest-neighbor link filters (time-context and count-context filters
-  also exist and fully work, but creating a new one is temporarily
-  unreachable — see `docs/filters.md`); each level narrows/transforms the
+  and nearest-neighbor link filters; each level narrows/transforms the
   result of the one above it. Connector lines tie each filter to its
   parent, and the path down to the selected filter is highlighted, so the
   active chain reads straight off the tree. **Drag a filter** to sort it, move it
@@ -134,7 +132,7 @@ deployments possible:
   in the chain, and where the marks appear.
 - **Find in the current view without creating a filter** — `Ctrl+F` opens a
   small find bar (also the magnifier button in the header) over the log view: it searches only the rows the current
-  view (Context or Filtered) shows, marks every hit as you type, jumps to
+  view (Filtered or Text) shows, marks every hit as you type, jumps to
   the first one, and counts them ("3 / 41"). `F3`/`Shift+F3` (or `Ctrl+G`/`Ctrl+Shift+G`,
   `Enter`/`Shift+Enter`) walk the hits with wrap-around; match-case and
   regex toggles use the same query language as a text filter. When a search
@@ -191,11 +189,11 @@ deployments possible:
   wordmark (and your mouse's back/forward buttons) retrace your steps the way
   Visual Studio or Rider do, which is a different thing from Undo: a step is
   a place you actually looked at, not an edit you made. Switching filters
-  counts, so does jumping into the Context view or onto a bookmark, and so
+  counts, so does jumping to a line in the full log or onto a bookmark, and so
   does scrolling somewhere and staying there for a moment — a fast flick to
   the end of a file leaves one step at the destination, not fifty on the way,
   and just walking rows with the arrow keys leaves none. Going back restores
-  the whole view: the filter, the Context/Filtered/Stacked mode, the selected
+  the whole view: the filter, the view tab, the selected
   row, and the line you were reading.
 - **Value extraction** — turn a pattern like `x=[*:float] y=[*:float]`
   into a spreadsheet-style table with per-column stats (the Statistics tab of
@@ -229,23 +227,17 @@ deployments possible:
   prefilled. Also reachable from the new-filter popup ("Link two events…") and
   the tree menu ("Link with…", "Edit link…"); chainable into multi-hop tuples. Pair **nearest**, only **before the next start** (starts whose end never came are skipped, not "without end"), or **nested** like brackets, and key start/end on **wildcard values** of their own patterns (`Flow [*] started` ↔ `Flow [*] ended`). A nested link opens as an expandable **tree** (one row per pair, indented by nesting, with Start, End, Δt and a share-of-parent bar; switch back to the pair blocks with List).
 - **Why is this row here?** — the **Why** tab of the bottom panel (also in the row's right-click menu) lists, for the selected row, every node of the active filter chain with kept / rejected / muted and the reason, and names the node that rejects it.
-- **Context/Filtered split** — the narrowed "Filtered" view plus a
-  "Context" view showing the same result *with the log around it*: the
-  matches, and everything the filter rejected hidden between them,
-  GitHub-diff style. By default a click on a result opens ten lines above
-  and below it (configurable), and a "Show more (+n)" row grows either end
-  a step at a time — the two directions independently. What is open is
-  drawn as a line down the gutter between two carets; click it anywhere to
-  fold the block back. Jump match to match with Ctrl+↑/↓ or the toolbar's
-  ‹ / › buttons without going back to the tree, with the opened lines
-  travelling along and the clicked line staying put on screen. Switching
-  to the Context tab opens the lines around the selected result too, and a
-  toolbar button opens that many lines around every match at once. Side by
-  side or stacked.
+- **Surroundings, in place** — a filter narrows the log; double-click a
+  result (or press `Enter`) to unfold the lines around it right there, and
+  again to hide them. "Show more" rows grow an opened block a step at a time
+  (10 lines by default, or a time span — Settings), and the toolbar expands
+  around every match, expands everything or collapses it all. The row menu's
+  **Go to** jumps to the line in the parent filter (`Shift+Enter`) or in the
+  full log (`Ctrl+Enter`).
 - **Live tailing & folder watch** (Chromium, File System Access API — or
   any platform in the desktop build, which lists folders natively) —
-  an actively-written log file updates in place, with both the Context and
-  Filtered views auto-following the newest entry; a watched folder picks up
+  an actively-written log file updates in place, with the view on screen
+  auto-following the newest entry; a watched folder picks up
   new files automatically. Right-click a filter → **Alert on new matches**: while
   the file is tailed, new matches show a bell toast and a `+N` badge on the
   filter until you look at it. Each folder's own cog-icon settings dialog
@@ -300,7 +292,7 @@ deployments possible:
   compressed file is a fixed snapshot, never live-tailed.
 - **Text, JSON and XML files as editable-looking, filterable files** —
   `.txt`/`.json`/`.xml` open as one file, however they're opened (a ZIP
-  entry, a watched folder, or a direct open/drag-drop). The Context view is
+  entry, a watched folder, or a direct open/drag-drop). The Text tab is
   an editor-style pane with line numbers; JSON/XML get syntax colors and
   collapsible multi-line sections, JSON opens pretty-printed (so a minified
   one-line document is readable) with a Pretty/Raw toggle, and selecting and
@@ -376,8 +368,7 @@ deployments possible:
   "Prune file to this result…": after a confirmation the file keeps only
   that result in memory and drops the rest (not undoable; reopen the file to
   get it back), which frees memory on huge logs. Cuts show as "N entries
-  pruned" strips in the Context view and as dashed boundary lines in the
-  Filtered view; it survives a reload and a session export with the log
+  pruned" marks in the Filtered view; it survives a reload and a session export with the log
   embedded.
 - **Per-file clock offset** — a file's tree context menu ("Adjust clock…")
   applies a manual clock correction to one file's timestamps, for when one
@@ -494,7 +485,7 @@ deployments possible:
   every font actually installed on your machine, e.g. Fira Code or
   Iosevka), and independently scale the overall UI
   and the log/text content size. Resizable/toggleable columns, multiline
-  message display, multi-row select + copy (drag across cells and rows in the Filter and Context views to mark text, Alt+drag for a block of whole cells; Ctrl+C or right-click copies exactly that, tab/newline separated), and a horizontal scrollbar in
+  message display, multi-row select + copy (drag across cells and rows in the Filtered view to mark text, Alt+drag for a block of whole cells; Ctrl+C or right-click copies exactly that, tab/newline separated), and a horizontal scrollbar in
   the Filter view for reading long messages in full.
 - **Entry detail: Raw, Parsed or Pretty** — the detail panel below the log
   shows the selected entry in full: level, time, thread, the complete source

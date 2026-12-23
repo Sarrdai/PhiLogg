@@ -36,12 +36,11 @@ await withApp(async (w, d, T) => {
   const targetNode = w.createFilterNode(f.id, "text", "Value B");
   const linkNode = w.createLinkNode(refNode.id, targetNode.id, "after", 1);
   T.state.activeId = linkNode.id;
-  T.state.entriesView = "filter";
   T.state.focusRegion = "entries";
   w.render();
 
   // Simulate a stale single-entry selection left over from an earlier row
-  // dblclick elsewhere (revealInHighlightView sets state.selectedId).
+  // dblclick elsewhere (revealInTextTab sets state.selectedId).
   T.state.selectedId = f.entries[0].id; // "Value A: 10" — the REF side only
   w.updateRowActionButtons();
 

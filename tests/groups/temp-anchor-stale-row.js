@@ -37,7 +37,7 @@ await withApp(async (w, d, T) => {
 
   section("temp-anchor-stale-row a. Persistent mode: selecting another entry removes the ghost row");
   setMode("persistent");
-  for (const [label, pick] of [["selectEntry", id => w.selectEntry(id)], ["selectHighlightEntry", id => w.selectHighlightEntry(id)]]) {
+  for (const [label, pick] of [["selectEntry", id => w.selectEntry(id)], ["selectTextEntry", id => w.selectTextEntry(id)]]) {
     const xId = makeGhost();
     assert(ghostRows() === 1 && anchored(), label + ": one ghost row drawn and spliced into currentViewEntries");
     const y = f.entries[55];

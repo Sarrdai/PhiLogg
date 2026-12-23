@@ -11,7 +11,7 @@
    table-text-selection round), the row menu gets
    "Copy selected text" (#ctxCopySelection); inside Detail/Why/editor the
    right-click opens #textCopyMenu. A selection spanning rows still copies
-   whole rows. (Filter/Context rows now use their own selection model, see
+   whole rows. (Filtered rows now use their own selection model, see
    GROUP table-text-selection; this native path serves link-view pair rows.)
    ============================================================ */
 group("copy-selected-text");
@@ -23,7 +23,6 @@ await withApp(async (w, d, T) => {
   let copied = null;
   w.navigator.clipboard.writeText = text => { copied = text; return Promise.resolve(); };
   const rowAt = i => d.querySelector('#tableRows [data-entry-id="' + f.entries[i].id + '"]');
-  const hRowAt = i => d.querySelector('#highlightRows [data-entry-id="' + f.entries[i].id + '"]');
   const clickWith = (el, opts) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true, ...opts }));
   const textNodeOf = el => { const w2 = d.createTreeWalker(el, 4); let n; while ((n = w2.nextNode())) if (n.nodeValue.length > 3) return n; return null; };
   const select = (a, ao, b, bo) => { const r = d.createRange(); r.setStart(a, ao); r.setEnd(b, bo); const s = w.getSelection(); s.removeAllRanges(); s.addRange(r); return s.toString(); };
@@ -104,18 +103,6 @@ await withApp(async (w, d, T) => {
   ctxMenu(rowAt(5));
   assert(itemShown(), "multi-selection: the selection still wins, item shown");
   w.closeContextMenu();
-
-  section("copy-selected-text b. Highlight view row");
-  clickWith(rowAt(2), {});
-  w.showFhTab("highlight");
-  const ht = textNodeOf(hRowAt(3));
-  const hsub = select(ht, 0, ht, 5);
-  ctxMenu(hRowAt(3));
-  assert(itemShown(), "Highlight view row with selection: item visible");
-  copied = null;
-  fireClick(d.querySelector("#ctxCopySelection"), w);
-  assert(copied === hsub, "Highlight view: copies the substring");
-  w.showFhTab("filter");
 
   section("copy-selected-text c. Detail panel / #textCopyMenu");
   clickWith(rowAt(2), {});

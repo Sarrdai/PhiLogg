@@ -6,10 +6,10 @@
    Group 175 — this session (2026-09-04), person-requested:
    1. Removed #statusStrip ("N of M shown" bar) entirely.
    2. Added a "view toolbar" to the Filtered view (#filteredToolbar, inside
-      #tableWrap, same real-row-under-the-header pattern as #contextToolbar)
+      #tableWrap, same real-row-under-the-header pattern as #textToolbar)
       and to the Table view (#tableToolbar, inside #extractWrap, same pattern
       as #plotToolbar) — both currently empty, buttons land later. Stacked
-      layout shows both #contextToolbar and #filteredToolbar at once since
+      layout shows both #textToolbar and #filteredToolbar at once since
       both panels are simply visible together in that layout.
    ============================================================ */
 group(175);
@@ -27,11 +27,6 @@ await withApp(async (w, d, T) => {
   w.applyFhView("filter");
   assert(d.querySelector("#filteredToolbar") !== null, "#filteredToolbar exists in the Filtered view");
   assert(isVisible(d.querySelector("#filteredToolbar"), w) === true, "#filteredToolbar is visible while on the Filtered tab");
-
-  // --- Stacked view: both Context's and Filtered's toolbars are on screen at once ---
-  w.applyFhView("stacked");
-  assert(isVisible(d.querySelector("#filteredToolbar"), w) === true, "#filteredToolbar stays visible in Stacked layout");
-  assert(d.querySelector("#contextToolbar") !== null, "#contextToolbar (Context view's own toolbar) still exists alongside it");
 
   // --- Table view: #tableToolbar shows only while Table is the active tab, not Plot ---
   T.state.activeId = extractNode.id;

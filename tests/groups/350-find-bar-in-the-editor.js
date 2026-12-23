@@ -51,7 +51,7 @@ if (groupSelected()) {
     assert(chain.every(g => !ev.folds[g].collapsed), "the folds above the current match are open");
     const collapsed1 = ev.folds.filter(f => f.collapsed).length;
     assert(collapsed1 > 0 && collapsed0 - collapsed1 <= chain.length, "other folds stay collapsed (" + collapsed1 + " of " + collapsed0 + ")");
-    const body = d.querySelector("#highlightBody");
+    const body = d.querySelector("#editorBody");
     assert(Math.abs(body.scrollTop - Math.max(0, w.editorRowScrollTop(w.editorPosOf(expectLines[0])) - 200 + LH / 2)) <= 1, "scrolled so the match is centred, got " + body.scrollTop);
     assert(T.state.selectedId === e0.id, "the hit's entry is the selected entry");
     const nLast = expectLines.length;
@@ -142,7 +142,7 @@ if (groupSelected()) {
     await addText(w, "app.log", sim("default", 40, 2).text);
     const txt = byName(T, "notes.txt"), log = byName(T, "app.log");
     const f = w.createFilterNode(txt.id, "text", "Heartbeat");
-    T.state.activeId = f.id; w.render(); w.applyFhView("highlight");
+    T.state.activeId = f.id; w.render(); w.applyFhView("text");
     fireKeydown(d, w, "f", { ctrlKey: true });
     await search(w, d, "Sensor");
     const n = txt.entries.filter(e => /sensor/i.test(e.message)).length;
@@ -159,20 +159,20 @@ if (groupSelected()) {
     await search(w, d, "Sensor");
     assert(d.querySelectorAll("#tableRows mark.find-match-mark").length > 0 && marks(d).length === 0, "in Filtered the rows are marked (unchanged behaviour), the editor is not");
     assert(/\/ /.test(count(d)), "Filtered counter works, got " + count(d));
-    w.applyFhView("highlight");
+    w.applyFhView("text");
     assert(marks(d).length === expectedMarks(T, d, /sensor/gi) && marks(d).length > 0, "switching to Context with the bar open marks the editor rows (" + marks(d).length + ")");
     w.applyFhView("filter");
     d.getElementById("findCloseBtn").click();
     T.state.activeId = log.id; w.render();
     fireKeydown(d, w, "f", { ctrlKey: true });
     await search(w, d, "INFO");
-    assert(marks(d).length === 0 && d.querySelectorAll("#tableRows mark.find-match-mark, #highlightRows mark.find-match-mark").length > 0, "log roots keep marking their rows");
+    assert(marks(d).length === 0 && d.querySelectorAll("#tableRows mark.find-match-mark").length > 0, "log roots keep marking their rows");
   });
 
   await withApp(async (w, d, T) => {
-    section("350e. Vertical/horizontal parity of Context and Filtered lines (CSS: same top padding, gutter columns, line height)");
+    section("350e. Vertical/horizontal parity of Text and Filtered lines (CSS: same top padding, gutter columns, line height)");
     const pad = sel => (new RegExp(sel.replace(/[.#]/g, "\\$&") + "[^{]*\\{[^}]*padding:([^;}]+)").exec(html) || [])[1];
-    assert(pad("#textEditor") === "2px 16px 20px var(--rows-pad-left)" && /#tableRows, #highlightRows\{[^}]*padding:2px 16px 20px var\(--rows-pad-left\)/.test(html),
+    assert(pad("#textEditor") === "2px 16px 20px var(--rows-pad-left)" && /#tableRows\{[^}]*padding:2px 16px 20px var\(--rows-pad-left\)/.test(html),
       "#textEditor and #tableRows share the padding box (2px top, same left inset), got " + pad("#textEditor"));
     assert(/#textEditor\{[^}]*--rows-pad-left: ?calc\(26px \+ \(var\(--color-mark-w\) - 3px\)\)/.test(html), "…and the same --rows-pad-left formula");
     assert(/\.log-row\.text-row\{[^}]*height:var\(--text-row-h\)|\.log-row\.text-row\{[^}]*grid-template-columns:var\(--text-num-w\) var\(--text-fold-w\) 1fr/.test(html) &&
