@@ -204,3 +204,34 @@ await withApp(async (w, d, T) => {
   assert(d.querySelector("#plotSvg").children.length > 0 && T.plotMarkOps.length > 0, "and the chart is there");
   w.renderPlotChart = orig;
 });
+
+{
+  let observers;
+  await withApp(async (w, d, T) => {
+    section("plot-marks-canvas: the chart is redrawn when its area changes size without a window resize");
+    await pmcOpen(w, d, T, 50);
+    const area = d.querySelector("#plotChartArea");
+    const obs = observers.find(o => o.target === area);
+    assert(obs, "the chart area is observed");
+    let size = [800, 500], draws = 0;
+    Object.defineProperty(area, "clientWidth", { get: () => size[0], configurable: true });
+    Object.defineProperty(area, "clientHeight", { get: () => size[1], configurable: true });
+    w.renderPlotChart();
+    const orig = w.renderPlotChart;
+    w.renderPlotChart = function () { draws++; return orig.apply(this, arguments); };
+    const resizeTo = async (...s) => { draws = 0; size = s; obs.cb([]); obs.cb([]); await sleep(60); return draws; };
+    assert(await resizeTo(800, 500) === 0, "same size: no second draw");
+    assert(await resizeTo(400, 500) === 1, "narrower area: one redraw, got " + draws);
+    assert(await resizeTo(400, 300) === 1, "lower area: one redraw, got " + draws);
+    assert(await resizeTo(0, 0) === 0, "hidden area (another tab on screen): no redraw");
+    w.renderPlotChart = orig;
+  }, { beforeParse: window => {
+    observers = [];
+    window.ResizeObserver = class {
+      constructor(cb) { this.cb = cb; }
+      observe(target) { observers.push({ cb: this.cb, target }); }
+      unobserve() {}
+      disconnect() {}
+    };
+  } });
+}

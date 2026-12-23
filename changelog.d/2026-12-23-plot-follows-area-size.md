@@ -1,0 +1,4 @@
+- **fix: the plot follows its area when a panel opens or is dragged (2026-12-23, person-requested)**
+  - The marks canvas was only redrawn on a window resize; with the assistant docked the curve ran across it while the axes had shrunk.
+  - A `ResizeObserver` on the chart area redraws once per frame when the size really changed.
+  - **Tests**: GROUP plot-marks-canvas. Docs: docs/extraction-and-plotting.md, picture 10.

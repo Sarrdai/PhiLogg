@@ -27139,6 +27139,14 @@ function switchExtractView(view) {
   if (view === "plot" && (changed || extractColumns.length === 0)) { renderPlotControls(); renderPlotChart(); }
 }
 window.addEventListener("resize", () => { if (extractView === "plot") renderPlotChart(); });
+// The chart area also changes size without a window resize (sidebar or detail
+// panel dragged, assistant docked): the SVG would scale along through its
+// viewBox while the marks canvas kept its old pixel size.
+let plotDrawnSize = "";
+const plotAreaSize = () => plotChartArea.clientWidth + "x" + plotChartArea.clientHeight;
+if (typeof ResizeObserver === "function") new ResizeObserver(() => {
+  if (extractView === "plot" && plotChartArea.clientWidth && plotAreaSize() !== plotDrawnSize) schedulePlotRedraw();
+}).observe(plotChartArea);
 
 // Plot point/bar -> log entry: the Plot tab used to be a dead end (an
 // outlier was visible but not reachable). A plain click on a mark SELECTS its
@@ -28912,6 +28920,7 @@ function clampZoomAxis(homeLo, homeHi, wantLo, wantHi) {
 
 function renderPlotChart() {
   if (plotRedrawRaf) { cancelAnimationFrame(plotRedrawRaf); plotRedrawRaf = 0; }
+  plotDrawnSize = plotAreaSize();
   refreshPlotRoleBadges();
   clearPlotMarks();
   if (!plotSplitColumn()) renderPlotSplitLegend(null);
