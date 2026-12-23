@@ -239,8 +239,8 @@ await withApp(async (w, d, T) => {
   const find = (sel, re) => rules.some(r => r.selectorText.split(",").map(s => s.trim()).includes(sel) && re.test(r.style.cssText));
   assert(find("body.layout-compact .tree-row.active .tree-del", /width:\s*44px/) && find("body.layout-compact .tree-row.active .tree-del", /height:\s*44px/),
     "active tree row: the x itself is 44x44 in compact");
-  assert(find("body.layout-compact .tree-row:not(.active):hover .tree-del::before", /inset:\s*-12px/),
-    "a hovered (non-active) tree row's x gets a 44px ::before hit area");
+  assert(find("body.layout-compact .tree-row:hover .tree-mute", /width:\s*44px/) && find("body.layout-compact .tree-row:hover .tree-del", /width:\s*44px/),
+    "a hovered tree row's mute and x grow to 44px, like the active row's");
   assert(find("body.layout-compact .folder-watch-file .tree-del::before", /inset:\s*-12px/) && find("body.layout-compact .folder-watch-file .tree-del", /opacity:\s*1/),
     "opened folder-watch/ZIP entry rows show their x with the same hit area");
   assert(find("body.layout-phone .tree-del", /display:\s*none/), "phone still hides it (unchanged)");

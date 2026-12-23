@@ -80,7 +80,12 @@ deployments possible:
   unreachable — see `docs/filters.md`); each level narrows/transforms the
   result of the one above it. Connector lines tie each filter to its
   parent, and the path down to the selected filter is highlighted, so the
-  active chain reads straight off the tree. The Files & Filters sidebar has its own icon
+  active chain reads straight off the tree. **Drag a filter** to sort it, move it
+  into another filter or into any other open file; dragging sideways picks the level
+  (on touch: hold, then drag). Dragging a selected filter moves the whole selection. The label at
+  the pointer says how many entries the filter would match there, or why the target can't take it.
+  `Ctrl+Shift+Arrow` does the same from the keyboard. The tree is one `Tab` stop, and `Shift+F10` (or the menu key) opens the selected
+  row's menu.  The Files & Filters sidebar has its own icon
   toolbar (same icon+hover-label style as the log view's own toolbars) with a
   fixed set of buttons — Rename, Edit filter, Invert (NOT), Mute, Adjust clock and
   Add to library — that enable or disable with the current selection.
@@ -197,7 +202,8 @@ deployments possible:
   the bottom panel, on Table and Plot), value assertions, and
   a Plot tab (line/bar/scatter/3D scatter, zoom/pan/rotate, click a point to
   show its log entry in Entry detail, double-click it to jump to its table
-  row). Clicking a table cell shows that row's entry in Entry detail. Columns are named after the message
+  row). Line, bar and scatter can split their series by a word column (one
+  line per sensor, with a legend to hide single ones). Clicking a table cell shows that row's entry in Entry detail. Columns are named after the message
   (`temperature=[*:float] C` → axis "temperature [C]", also name/value tuples
   like `(xo, yo): (…)`), and in the Plot tab
   each pattern chip shows its role (X/Y/Z/Color) and assigns one on click. Several columns with different units compare as a
@@ -249,7 +255,8 @@ deployments possible:
   `.txt` files works the same as one of logs), plus include-subfolders — subfolders then show up as collapsible
   folder rows in the tree (collapsed at first, expanded automatically to a
   file an auto-open rule opens). Closing a watched folder (or a ZIP) with its
-  ✕ closes the files opened from it, and a file deleted on disk disappears
+  ✕ closes the files opened from it (Undo or Ctrl+Z brings them back, filters
+  included), and a file deleted on disk disappears
   from the app; a folder that couldn't be listed shows the error in its dot's
   tooltip and is retried automatically. Folders are managed in Settings →
   Watched Folders (the gear on a folder opens it there): subfolders, filename

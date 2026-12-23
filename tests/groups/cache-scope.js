@@ -168,10 +168,12 @@ await withApp(async (w, d, T) => {
   // ---- moves
   assert(w.moveFilterNodeWithUndo(N.jobs.id, N.queue.id) === N.jobs.id, "move: the jobs subtree goes under queue");
   check("subtree moved under another chain");
-  assert(w.moveFilterNodeWithUndo(N.heart.id, N.bm.id) === N.heart.id, "move: a node goes under the Bookmarks node");
+  assert(w.moveFilterNodeWithUndo(N.heart.id, N.bm.id) === false, "move: the user can't move a node under the Bookmarks node (GROUP tree-drag-levels)");
+  // The cache scoping below it still matters (filters can be created there), so move it directly.
+  assert(w.moveNode(N.heart.id, N.bm.id), "moveNode puts it there");
   check("a node moved under the Bookmarks node");
   w.toggleBookmark(pick("Order", 0).id);               check("bookmark toggled with a foreign node under the Bookmarks node");
-  assert(w.moveFilterNodeWithUndo(N.heart.id, N.f.id) === N.heart.id, "move: it goes back to the file");
+  assert(w.moveNode(N.heart.id, N.f.id), "moveNode puts it back under the file");
   check("moved back out of the Bookmarks node");
   assert(w.moveFilterNodeWithUndo(N.jobs.id, N.tick.id) === N.jobs.id, "move: the jobs subtree goes back under tick");
   check("subtree moved back");

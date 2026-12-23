@@ -1,0 +1,5 @@
+- **fix: phone and tablet layout findings from the usability tests (2026-12-22)**
+  - Phone: switches beside their label, scroll fades, full format names, sheet header on one line, no blank strip under cards, readable link pair rows, and a pair tap shows its entry.
+  - Tablet: "Inline" labels no longer overlap or widen the page, level cards stay on screen, larger touch targets.
+  - A finger tap on the collapsed detail panel no longer filters a facet by accident or fails to open it.
+  - **Tests**: GROUP touch-layout-fixes, responsive-touch, tablet-touch-input. Docs: docs/ui-and-views.md.

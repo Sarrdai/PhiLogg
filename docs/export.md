@@ -152,7 +152,7 @@ with counts, sources, time span, the root file's bookmarked/annotated entries
   layout; touch has no tooltips) plus the title "Select a filter first"), Lines row, Format row, the two toggles (pill toggles), a live
   preview (read-only textarea; for Rich text a white div rendering the HTML),
   and the footer — `Save file ▾` on the left (menu: Log / CSV / TSV / Report,
-  "Saves the full view"; closes on outside click, Escape, item choice, dialog
+  "Saves the full view"; closes on outside click, Escape (which leaves the dialog open), item choice, dialog
   close), Close and the primary **Copy** on the right. Copy writes what the
   preview shows (rich: html + plain) and toasts "Copied for ticket (N
   entries)". The dialog stays open after copying.

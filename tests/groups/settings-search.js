@@ -38,6 +38,13 @@ await withApp(async (w, d, T) => {
   search(d, w, "scheme");
   assert(!visibleIn(d, w, d.getElementById("settingsSectionLicense")), "words that only occur in the license prose do not show it");
 
+  section("settings-search a2. Terms match at word starts; a section is found by the start of its title");
+  search(d, w, "port");
+  assert(!hitLabels(d, w).some(l => /Export|Decimal/.test(l)), "port does not find Export or supported, got " + hitLabels(d, w).join());
+  assert(w.settingsMatches(["port"], "TCP Port") && !w.settingsMatches(["port"], "Export supported") && w.settingsMatches(["ctrl+f"], "Ctrl+F"), "word starts, special characters taken literally");
+  search(d, w, "appearance");
+  assert(hitLabels(d, w).includes("UI font") && hitLabels(d, w).includes("Theme"), "the section title lists its rows");
+
   section("settings-search b. No hits, nav dimming, Esc");
   search(d, w, "zzzz-nothing");
   const none = d.getElementById("settingsSearchEmpty");
@@ -88,6 +95,21 @@ await withApp(async (w, d, T) => {
   fireClick(inactive(d, "themes").querySelector("button"), w);
   assert(w.localStorage.getItem("philogg-feature-themes") === "1", "Activate switches the feature on");
   assert(!inactive(d, "themes") && visibleIn(d, w, d.getElementById("customSyntaxSchemeListCard")), "the same search now shows them as normal rows");
+  assert(d.activeElement === d.getElementById("settingsCustomThemesTitle") || d.activeElement === d.getElementById("settingsSectionAppearance"), "focus moves to what Activate revealed, got #" + d.activeElement.id);
+  assert(d.querySelector(".settings-nav-item.active").dataset.navTarget === "settingsSectionAppearance", "and its nav item is active");
+
+  section("settings-search e1. Unavailable features take one line, not their settings");
+  search(d, w, "server url");
+  assert(inactive(d, "assistant") && !inactive(d, "assistant").querySelector(".settings-inactive-row"), "name and need only");
+  search(d, w, "mcp");
+  assert(hitLabels(d, w).join() === "MCP server (external agents)", "mcp: only the Features row, got " + hitLabels(d, w).join());
+  assert(!inactive(d, "mcp") && !inactive(d, "assistant"), "no second line for it, and no assistant rows from the shared section title");
+
+  section("settings-search e2. 'Settings' of a feature works while a search hides its target");
+  search(d, w, "theme editor");
+  assert(!visibleIn(d, w, d.getElementById("settingsCustomThemesTitle")), "sanity: the target is no hit");
+  fireClick(d.querySelector('[data-feature-row="themes"] .settings-feature-open'), w);
+  assert(d.getElementById("settingsSearch").value === "" && visibleIn(d, w, d.getElementById("settingsCustomThemesTitle")), "the search is cleared and the target shown");
 });
 
 await withApp(async (w, d, T) => {

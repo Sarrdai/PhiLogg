@@ -1,0 +1,5 @@
+- **fix: dialogs and the filter tree work by keyboard (2026-12-22, person-requested)**
+  - Dialogs take focus, keep Tab inside, give focus back and are announced as dialogs; Esc closes only the topmost layer and tree shortcuts such as Delete do nothing behind them; the start hints stay out of their way.
+  - The filter tree is one Tab stop, with Shift+F10 / ContextMenu for a row's menu. Unnamed controls got names.
+  - The multi-selection bar drops labels instead of overlapping when narrow; "Search in" says "all columns" while no chip is picked.
+  - **Tests**: GROUP dialog-focus, tree-keyboard-focus, bulk-bar-narrow, filter-all-columns, 338. Docs: docs/ui-and-views.md, docs/filters.md, README.

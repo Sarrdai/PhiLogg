@@ -99,12 +99,12 @@ await withApp(async (w, d, T) => {
   //     together), not #detailBody alone. ---
   const css = d.querySelector("style").textContent;
   const sidebarPeekRule = css.match(/#sidebar\.collapsed\.peeking #sidebarNormalContent\{[^}]*\}/);
-  assert(sidebarPeekRule && sidebarPeekRule[0].includes("width:max-content") && sidebarPeekRule[0].includes("max-width:50vw"),
+  assert(sidebarPeekRule && sidebarPeekRule[0].includes("width:max-content") && sidebarPeekRule[0].includes("max-width:calc(50vw / var(--ui-zoom, 1))"),
     "sidebar peek overlay is sized to content, capped at 50% of the app's width, got " + (sidebarPeekRule && sidebarPeekRule[0]));
   assert(sidebarPeekRule && !sidebarPeekRule[0].includes("width:270px"),
     "...no longer the old fixed 270px");
   const detailPeekRule = css.match(/#detailPanel\.collapsed\.peeking #detailPanelInner\{[^}]*\}/);
-  assert(detailPeekRule && detailPeekRule[0].includes("max-height:50vh"),
+  assert(detailPeekRule && detailPeekRule[0].includes("max-height:calc(50vh / var(--ui-zoom, 1))"),
     "detail panel peek overlay (the whole header+body wrapper) is capped at 50% of the app's height, got " + (detailPeekRule && detailPeekRule[0]));
   assert(detailPeekRule && detailPeekRule[0].includes("bottom:0") && !detailPeekRule[0].includes("top:0"),
     "...anchored flush to the collapsed panel's bottom edge with no top set, so it grows upward from there");

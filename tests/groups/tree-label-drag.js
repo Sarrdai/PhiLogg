@@ -23,7 +23,7 @@ await withApp(async (w, d, T) => {
   const b = w.createFilterNode(f.id, "text", "beta");
   w.render();
   const rowOf = id => d.querySelector('#tree .tree-row[data-node-id="' + id + '"]');
-  const mouse = (el, type, x, buttons) => el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons, clientX: x, clientY: 1 }));
+  const mouse = (el, type, x, buttons) => el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons, clientX: x, clientY: 200 }));
   const label = rowOf(a.id).querySelector(".tree-label");
   mouse(label, "mousedown", 10, 1);
   mouse(label, "mousemove", 40, 1);

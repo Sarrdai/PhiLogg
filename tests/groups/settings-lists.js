@@ -84,7 +84,7 @@ await withApp(async (w, d, T) => {
   const actionIds = w.eval("SHORTCUT_ACTIONS.map(a => a.id + ':' + a.group)");
   assert(actionIds.every(x => x.split(":")[1]) && w.eval("SHORTCUT_ACTIONS.every(a => SHORTCUT_GROUP_ORDER.includes(a.group))"), "every action has a known group");
   const cardIds = i => [...sc.querySelectorAll(":scope > .settings-card")[i].querySelectorAll("[data-action-id]")].map(r => r.dataset.actionId).join(",");
-  assert(cardIds(0) === "newFilter,editFilter,renameFilter,muteFilter,focusTree", "Filters group: " + cardIds(0));
+  assert(cardIds(0) === "newFilter,editFilter,renameFilter,muteFilter,moveFilterUp,moveFilterDown,moveFilterLeft,moveFilterRight,focusTree", "Filters group: " + cardIds(0));
   assert(cardIds(1) === "findInView,findNext,findPrev,nextMatch,prevMatch", "Find group: " + cardIds(1));
   assert(cardIds(2) === "viewTab1,viewTab2,viewTab3,viewTab4,viewTab5,toggleSidebar,toggleDetail,toggleFacets,toggleFocus,zoomIn,zoomOut", "Views & panels group: " + cardIds(2));
   assert(cardIds(3) === "bookmark,addNote,copyForTicket,exportView" && cardIds(4) === "undo,redo,closeFile,reopenClosed", "Rows and Edit groups");

@@ -33,6 +33,12 @@ await withApp(async (w, d, T) => {
   assert(!featurePill(d, "themes").disabled && !featureOn(d, "themes"), "theme editor: available, off");
   fireClick(featurePill(d, "ide"), w);
   assert(!featureOn(d, "ide") && w.localStorage.getItem("philogg-feature-ide") === null, "a disabled switch stores nothing");
+  w.innerWidth = 390;
+  w.dispatchEvent(new w.Event("resize"));
+  assert(featurePill(d, "themes").disabled && /wider window/.test(d.querySelector('[data-feature-row="themes"] .settings-row-hint').textContent), "phone: no theme editor, the switch is disabled and says why");
+  w.innerWidth = 1440;
+  w.dispatchEvent(new w.Event("resize"));
+  assert(!featurePill(d, "themes").disabled, "...and comes back with a wider window");
 });
 
 const idb = new IDBFactory();
