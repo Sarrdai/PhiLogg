@@ -4,6 +4,7 @@
 - [filterType merge: there is no separate "extract" filterType (this session, follow-up to docs/archive/ui-implementation-plan.md)](#filtertype-merge-there-is-no-separate-extract-filtertype-this-session-follow-up-to-docsarchiveui-implementation-planmd)
 - [Extraction table: synthetic Index + t(ms) columns](#extraction-table-synthetic-index--tms-columns)
   - [Copying and exporting the extraction table](#copying-and-exporting-the-extraction-table)
+- [CSV files](#csv-files)
 - [Editing a pattern keeps the per-column settings (2026-10-07)](#editing-a-pattern-keeps-the-per-column-settings-2026-10-07)
 - [Pattern restricted to columns](#pattern-restricted-to-columns)
 - [Thousands separators in numeric placeholders](#thousands-separators-in-numeric-placeholders)
@@ -173,6 +174,29 @@ Every extraction table leads with two synthetic columns, ahead of the pattern's 
 **Gotcha fixed while adding this**: `columnColor(i)` used a naive `i % COLUMN_PALETTE.length`, which returns a negative result for JS's `%` on negative `i` (e.g. `-1 % 6 === -1`), indexing before the array and silently producing `undefined` → an invalid `background:undefined` inline style. Fixed to `((i % n) + n) % n`. This is exercised anywhere a negative `colIndex` reaches `columnColor` — the header swatch (moot now that the badge is skipped for negatives, but the call still happens), and, non-moot, the Plot tab's Y-column-list swatches and multi-series legend, where t(ms) can legitimately be selected as a Y series.
 
 Regression-tested: **Group 42**, rewritten in place the same session for the cumulative correction — column descriptors/ordering, computed values (explicitly checked against what the wrong per-step value would have been), header DOM (badge presence/absence), body rendering, sorting (descending reverses order, now that every row's value is parseable — unlike the old blank-first-row delta), copy/export, the Plot tab's X/Y defaults, and the `columnColor` fix. **Group 5** targets its sort button by `data-sort-col` instead of "first one in the DOM"; **Group 24**'s column/button counts and copy-export text were bumped by the 2 new always-visible columns (its assertability check now goes through `assertableSelectedColumns()` rather than counting header buttons — see "Value assertions" above).
+
+## CSV files
+
+A CSV/TSV file node (`docs/log-formats.md` → "CSV / TSV tables") needs no
+pattern: `findExtractionAncestor` returns the file itself when no pattern node
+lies between, and `extractionOf(owner)` gives Table, Plot, Statistics and the
+LLM tools the same `{ columns, valuesOf(entry) }` for both kinds of owner.
+
+- Its first view is Table; a new filter below it stays on Table (or Plot, if
+  that is on screen) and narrows the rows (`applyTextFileActivationView`,
+  `applyActivationView`).
+- Without a time column the `t (ms)` column is "Row". Default X in the plot is
+  the file's first column when it only ever rises (`csvPlotXColumn`: seconds,
+  frequency, …), else the row number; the time column is never a default Y.
+- Phone has no Table/Plot: its cards show the row's own text plus the "needs a
+  wider screen" hint. The tablet's Filtered rows show that text too
+  (`activeMessageVisible`), since the narrow tiers hide the columns.
+- A cell's context menu has "Filter for"/"Exclude" (`filterForCsvValue`, a facet
+  filter on that column).
+- Renames, ignored columns, assertions, array views and the plot live on the
+  file node (`CSV_VIEW_FIELDS`) and travel with undo, the session cache
+  (`csvViews` in the meta record) and session files (`rec.csvView`, next to
+  `rec.csvFormat`). CSV options that change the columns reset them.
 
 ## Editing a pattern keeps the per-column settings (2026-10-07)
 

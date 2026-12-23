@@ -3360,6 +3360,8 @@
     font-family:var(--font-mono); font-size:12px; color:var(--text-secondary);
     line-height:2; word-break:break-word;
   }
+  /* A CSV file's columns: a wide table must not push itself off the screen. */
+  #extractToolbar.csv-columns #extractPatternView{max-height:6em; overflow-y:auto;}
   .pattern-chip{
     display:inline-flex; align-items:center; gap:4px; border-radius:5px;
     padding:1px 6px 1px 4px; margin:0 1px; font-size:11px; font-weight:650;
@@ -3859,11 +3861,13 @@
   .log-row.row-multi-selected.row-zero, .log-row.row-multi-selected.row-zero:hover{background-image:linear-gradient(var(--multi-select-fill), var(--multi-select-fill)), linear-gradient(var(--accent-soft), var(--accent-soft));}
 
   /* ---------- CSV export dialog (extraction table right-click menu) ---------- */
-  #csvExportDialog{
+  #csvExportDialog, #csvOptionsDialog{
     position:fixed; inset:0; z-index:75; background:rgba(16,19,26,.72); backdrop-filter:blur(2px);
     display:flex; align-items:center; justify-content:center;
   }
-  #csvExportDialog.hidden{display:none;}
+  #csvExportDialog.hidden, #csvOptionsDialog.hidden{display:none;}
+  #tableCsvOptionsBtn.hidden, .fmt-mismatch-table.hidden{display:none;}
+  .csv-options-columns{font-size:12px; color:var(--text-secondary); line-height:1.5; max-height:4.5em; overflow-y:auto; overflow-wrap:anywhere;}
 
   /* ---------- Export / Share dialog (docs/export.md) ---------- */
   #exportDialog{
@@ -6616,10 +6620,10 @@
       <button id="btnSettings" class="toolbar-icon-btn" title="Settings">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
-      <input type="file" id="fileInput" multiple hidden accept=".log,.txt,.gz,text/plain,application/gzip">
+      <input type="file" id="fileInput" multiple hidden accept=".log,.txt,.csv,.tsv,.tab,.gz,text/plain,text/csv,text/tab-separated-values,application/gzip">
       <input type="file" id="zipInput" hidden accept=".zip,application/zip">
       <input type="file" id="importFileInput" multiple hidden accept=".json,application/json">
-      <input type="file" id="sessionLogFileInput" hidden accept=".log,.txt,.gz,text/plain,application/gzip">
+      <input type="file" id="sessionLogFileInput" hidden accept=".log,.txt,.csv,.tsv,.tab,.gz,text/plain,text/csv,text/tab-separated-values,application/gzip">
     </div>
   </header>
 
@@ -6998,7 +7002,7 @@
               </div>
             </div>
             <!-- Phone only, extraction node active: Table/Plot are not available here (updatePhoneExtractHint). -->
-            <div id="phoneExtractHint"><span class="peh-icon"></span><span>Table and Plot for this filter need a wider screen (tablet or desktop).</span></div>
+            <div id="phoneExtractHint"><span class="peh-icon"></span><span>Table and Plot need a wider screen (tablet or desktop).</span></div>
             <div id="tableHeader">
               <!-- Content (including the out-of-flow .col-resize-handle
                    spans) is JS-built by renderColumnHeader (Custom Columns
@@ -7163,6 +7167,10 @@
             <div class="tg-row">
             <button type="button" id="tableExportCsvBtn" class="toolbar-icon-btn" title="Export as CSV…">
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v8M8 9.5L5 6.5M8 9.5l3-3"/><path d="M2.5 11v2.5h11V11"/></svg>
+            </button>
+            <!-- Only while a CSV/TSV file is tabulated (updateCsvOptionsButton). -->
+            <button type="button" id="tableCsvOptionsBtn" class="toolbar-icon-btn hidden" title="CSV options…">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7"/><circle cx="10.7" cy="4.5" r="1.7"/><circle cx="5.2" cy="11.5" r="1.7"/></svg>
             </button>
             <!-- Value assertion, moved here from a small per-column header
                  button (person-requested — it was barely visible). Disabled
@@ -7540,6 +7548,10 @@
       Rename column…
     </div>
     <div class="ctx-sep"></div>
+    <div class="ctx-head">Filter</div>
+    <div class="ctx-item hidden" id="ctxCsvFilterValue"></div>
+    <div class="ctx-item hidden" id="ctxCsvExcludeValue"></div>
+    <div class="ctx-sep"></div>
     <div class="ctx-head">Array view</div>
     <div class="ctx-item hidden ctx-array-view" data-array-mode="joined">Joined</div>
     <div class="ctx-item hidden ctx-array-view" data-array-mode="index">One column per element</div>
@@ -7745,6 +7757,49 @@
       <div class="link-dialog-actions">
         <button type="button" id="csvExportCancel" class="btn-mini-secondary">Cancel</button>
         <button type="button" id="csvExportConfirm" class="btn-mini">Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How a CSV/TSV file is read ("CSV options dialog" in the script). -->
+  <div id="csvOptionsDialog" class="hidden">
+    <div class="link-dialog-card">
+      <div class="link-dialog-title">Read as table — <span id="csvOptionsFile" class="link-target-label"></span></div>
+      <div class="link-field">
+        <label for="csvOptionsDelimiter">Column delimiter</label>
+        <div class="link-field-row">
+          <select id="csvOptionsDelimiter">
+            <option value=",">Comma (,)</option>
+            <option value=";">Semicolon (;)</option>
+            <option value="&#9;">Tab</option>
+            <option value="|">Pipe (|)</option>
+            <option value=" ">Space</option>
+          </select>
+        </div>
+      </div>
+      <div class="link-field">
+        <div class="plot-checkbox-row"><button type="button" role="switch" aria-checked="true" class="pill-toggle" id="csvOptionsHeader"></button><label for="csvOptionsHeader">First row holds the column names</label></div>
+      </div>
+      <div class="link-field">
+        <label for="csvOptionsDecimal">Decimal separator</label>
+        <div class="link-field-row">
+          <select id="csvOptionsDecimal">
+            <option value=".">Point (.)</option>
+            <option value=",">Comma (,)</option>
+          </select>
+        </div>
+      </div>
+      <div class="link-field">
+        <label for="csvOptionsTime">Time column</label>
+        <div class="link-field-row"><select id="csvOptionsTime"></select></div>
+      </div>
+      <div class="link-field">
+        <label>Columns</label>
+        <div class="csv-options-columns" id="csvOptionsColumns"></div>
+      </div>
+      <div class="link-dialog-actions">
+        <button type="button" id="csvOptionsCancel" class="btn-mini-secondary">Cancel</button>
+        <button type="button" id="csvOptionsApply" class="btn-mini">Apply</button>
       </div>
     </div>
   </div>
@@ -11772,7 +11827,7 @@ const LEVELS = ["ERROR", "WARN", "INFO", "DEBUG"];
 // dropped, same as before.
 function formatLevelDefs(formatId) {
   const fmt = findLogFormat(formatId);
-  if (fmt && fmt.mode === "plaintext") return []; // no levels at all, not the LEVELS fallback
+  if (isLevelessFormat(formatId)) return []; // no levels at all, not the LEVELS fallback
   const raw = fmt && Array.isArray(fmt.levels) ? fmt.levels : null;
   if (!raw) return LEVELS.map(n => ({ value: n, name: n, color: null }));
   const out = [];
@@ -11888,9 +11943,9 @@ function fileFormatIds(node) {
   return ids;
 }
 
-// True when every node of the scope is plain text (no levels, no Level column).
-function scopeIsPlainText(nodes) {
-  return nodes.length > 0 && nodes.every(n => isPlainTextFormat(n.formatId));
+// True when no node of the scope has levels (plain text, a CSV file without a level column).
+function scopeIsLeveless(nodes) {
+  return nodes.length > 0 && nodes.every(n => isLevelessFormat(n.formatId));
 }
 
 // The union of the level lists of the formats in the active scope (the active
@@ -11902,7 +11957,7 @@ function formatLevelUnion() {
   const push = l => { if (!out.includes(l)) out.push(l); };
   const nodes = scopeFileNodes();
   nodes.forEach(n => fileFormatIds(n).forEach(f => formatLevels(f).forEach(push)));
-  if (!out.length && !scopeIsPlainText(nodes)) LEVELS.forEach(push); // plain text has no levels: an empty level bar
+  if (!out.length && !scopeIsLeveless(nodes)) LEVELS.forEach(push); // plain text has no levels: an empty level bar
   return out;
 }
 
@@ -11914,7 +11969,7 @@ function rootFileBucketLevels() {
   const out = new Map();
   const bucketOf = makeLevelBucketer();
   scopeFileNodes().forEach(node => {
-    if (node.type !== "file" || isPlainTextFormat(node.formatId)) return;
+    if (node.type !== "file" || isLevelessFormat(node.formatId)) return;
     for (const rec of fileAggregate(node).levelOrder) {
       const b = bucketOf(rec.level, rec.formatId);
       let list = out.get(b);
@@ -12047,6 +12102,9 @@ function activeColumnDefs() {
 // because one of them hides it (mirrors the "hidden collapses, doesn't
 // disappear" stance the rest of the column system takes).
 function activeMessageVisible() {
+  // A CSV file's columns say it all — but the narrow tiers hide them: there
+  // the row's own text is what identifies it.
+  if (layoutTier() !== "desktop" && scopeFileNodes().some(isCsvFileNode)) return true;
   const nodes = scopeFileNodes();
   if (!nodes.length) return true;
   return nodes.some(n => fileFormatIds(n).some(formatMessageVisible));
@@ -12062,6 +12120,8 @@ function activeMessageVisible() {
 function knownTextFilterColumnKeys() {
   const out = new Set(["time", "level", "thread", "location", "method", "message"]);
   state.logFormats.forEach(f => formatColumnDefs(f.id).forEach(d => out.add(d.key)));
+  // A CSV file's columns exist only while it is open.
+  state.rootIds.forEach(id => { const csv = csvOfNode(state.nodes[id]); if (csv) csv.columns.forEach(c => out.add(c.key)); });
   return out;
 }
 
@@ -12071,7 +12131,8 @@ function knownTextFilterColumnKeys() {
 // (union, activeColumnDefs), then Message if any loaded format shows it —
 // replaces the old fixed TEXT_FILTER_COLUMNS table.
 function activeTextFilterColumns() {
-  const out = allRootsPlainText() ? [{ key: "time", label: "Line" }] : [{ key: "time", label: "Time" }, { key: "level", label: "Level" }];
+  const out = [{ key: "time", label: allRootsRowNumbered() ? allRootsRowWord() : "Time" }];
+  if (!allRootsLeveless()) out.push({ key: "level", label: "Level" });
   activeColumnDefs().forEach(d => out.push({ key: d.key, label: d.label }));
   if (activeMessageVisible()) out.push({ key: "message", label: "Message" });
   return out;
@@ -12362,7 +12423,7 @@ function buildViewDeltaMap(entries) {
   const out = new Map();
   for (let i = 1; i < entries.length; i++) {
     const e = entries[i];
-    if (!isPlainTextFormat(e.formatId)) out.set(e.id, e.ts - entries[i - 1].ts);
+    if (!isRowNumberedFormat(e.formatId)) out.set(e.id, e.ts - entries[i - 1].ts);
   }
   return out;
 }
@@ -12531,7 +12592,7 @@ async function parseLogTextAsync(text, node, onProgress, parseOpts) {
 // (the panel itself also checks entries.length).
 function noteFormatMismatch(text, node) {
   if (state.nodes[node.id] !== node) return;
-  if (node.entries.length === 0 && !isPlainTextFormat(node.formatId) && /\S/.test(text)) {
+  if (node.entries.length === 0 && !isPlainTextFormat(node.formatId) && !isCsvFormat(node.formatId) && /\S/.test(text)) {
     node.noFormatMatch = { text, lines: text.replace(/\r?\n$/, "").split(/\r\n|\n/).length };
   } else delete node.noFormatMatch;
 }
@@ -12549,6 +12610,7 @@ async function noteFormatMismatchFromBlob(node, getBlob) {
 }
 async function parseLogTextCore(text, node, onProgress, parseOpts) {
   const formatId = node.formatId || DEFAULT_FORMAT_ID;
+  if (isCsvFormat(formatId)) return parseCsvText(text, node, onProgress);
   const plainText = isPlainTextFormat(formatId);
   // Plain text keeps blank lines as entries, so a file's final line
   // terminator must not turn into one more, empty "line" (nor an empty file
@@ -12973,7 +13035,8 @@ function getCompiledGlob(glob) {
 function invalidateGlobCompileCache() { globCompileCache.clear(); }
 
 // First matching rule wins (state.formatRules sorted by .order); a file
-// matching no rule falls back to the builtin default format. A trailing
+// matching no rule falls back to the builtin default format, a .csv/.tsv/.tab
+// file to the CSV one ("CSV / TSV tables"). A trailing
 // ".gz" is looked through (fileNameGlobTest), so "app.log.gz" resolves like
 // "app.log" unless a rule names the ".gz" itself.
 function resolveFormatIdForFilename(name) {
@@ -12981,7 +13044,7 @@ function resolveFormatIdForFilename(name) {
   for (const r of rules) {
     if (fileNameGlobTest(r.glob, name)) return r.formatId;
   }
-  return DEFAULT_FORMAT_ID;
+  return isTableFileName(name) ? CSV_FORMAT_ID : DEFAULT_FORMAT_ID;
 }
 
 // A LogFormat record's `mode` is "pattern" | "regex" | "meta". A "meta"
@@ -13034,7 +13097,7 @@ const PLAINTEXT_LOG_FORMAT = {
   createdAt: 0,
 };
 function findLogFormat(formatId) {
-  return state.logFormats.find(f => f.id === formatId) || (formatId === PLAINTEXT_FORMAT_ID ? PLAINTEXT_LOG_FORMAT : undefined);
+  return state.logFormats.find(f => f.id === formatId) || (formatId === PLAINTEXT_FORMAT_ID ? PLAINTEXT_LOG_FORMAT : isCsvFormat(formatId) ? csvFormatRecord(formatId) : undefined);
 }
 function isPlainTextFormat(formatId) { return formatId === PLAINTEXT_FORMAT_ID; }
 // The one place a plain-text entry gets its line number — at the moment it
@@ -13044,9 +13107,589 @@ function numberPlainTextEntry(e, lineNo) {
   e.ts = lineNo;
   e.tsRaw = String(lineNo);
 }
-// An entry's Time cell text: a line number for a plain-text entry.
+/* ===================== CSV / TSV tables =====================
+   A .csv/.tsv/.tab file loads as an ordinary file node whose every RECORD is
+   one entry and whose Table/Plot work on the file itself (the file node is the
+   extraction owner, see findExtractionAncestor) and on every filter below it.
+
+   The format is self-describing: its id is CSV_FORMAT_PREFIX + the JSON of a
+   spec, so it survives every carrier of a formatId (session cache, session
+   file, undo) without a stored format record; findLogFormat turns it into a
+   (cached) record. CSV_FORMAT_ID alone means "not looked at yet":
+   resolveFormatIdForFilename returns it, and parseCsvText replaces it by the
+   concrete id sniffed from the text (sniffCsvSpec). Spec:
+     d   delimiter
+     h   the header record's raw text, or absent (columns come from n)
+     n   column names when the header is a comment line ("# time,value")
+     w   number of columns
+     p   1: free text precedes the header record
+     r   1: the header lacks the first column's name (row names, R's write.table)
+     c   1: lines starting with "#" are comments
+     dc  1: decimal comma
+     t   index of the time column, t2 index of a separate time-of-day column
+         (its text is appended to t's), tf their timestamp format ("" = ISO/epoch)
+     l   index of the level column
+   Without t a row's ts is its 1-based row number, like a plain-text line
+   (isRowNumberedFormat). entry.fields holds the text of EVERY column. */
+const CSV_FORMAT_ID = "fmt-csv";
+const CSV_FORMAT_PREFIX = CSV_FORMAT_ID + ":";
+const TABLE_FILE_EXTENSIONS = ["csv", "tsv", "tab"];
+const CSV_SNIFF_CHARS = 262144;
+const CSV_SNIFF_RECORDS = 200;
+// A quoted cell may span lines, but an opening quote whose partner is further
+// away than this is a stray character, not a quote.
+const CSV_MAX_QUOTED_CHARS = 1048576;
+function isCsvFormat(formatId) { return typeof formatId === "string" && formatId.startsWith(CSV_FORMAT_ID); }
+function isTableFileName(name) {
+  const m = /\.([a-z]+)$/i.exec(stripGzipExt(String(name)));
+  return !!m && TABLE_FILE_EXTENSIONS.includes(m[1].toLowerCase());
+}
+// A file whose load needs its whole text (plain text, a table): never
+// window-loaded, time-probed or silently preloaded.
+function isWholeTextFileName(name) {
+  return isTextFileName(name) || isCsvFormat(resolveFormatIdForFilename(name));
+}
+// A CSV file node (by name while a load has not set the format yet).
+function isCsvFileNode(node) {
+  return !!node && node.type === "file" && (node.formatId === undefined ? isTableFileName(node.name) : isCsvFormat(node.formatId));
+}
+
+// Reads the record starting at `pos`: { cells, end, complete }. `end` is the
+// start of the next record; `complete` is false when the text ran out before a
+// line break (the last line, or a quoted cell still being written). RFC 4180:
+// a quoted cell may hold the delimiter, line breaks and doubled quotes.
+// Unquoted cells are trimmed.
+function readCsvRecord(text, pos, delim) {
+  let nl = text.indexOf("\n", pos);
+  const complete = nl !== -1;
+  if (!complete) nl = text.length;
+  const lineEnd = nl > pos && text.charCodeAt(nl - 1) === 13 ? nl - 1 : nl;
+  const line = text.slice(pos, lineEnd);
+  if (line.indexOf('"') === -1) {
+    const cells = line.split(delim);
+    for (let i = 0; i < cells.length; i++) cells[i] = cells[i].trim();
+    return { cells, end: complete ? nl + 1 : nl, complete, raw: line };
+  }
+  const cells = [];
+  let i = pos;
+  const len = text.length;
+  for (;;) {
+    let j = i;
+    while (j < len && text[j] === " ") j++;
+    if (text[j] === '"') {
+      // Quoted cell: up to the closing quote, then whatever precedes the delimiter.
+      let out = "", from = j + 1, close;
+      for (;;) {
+        close = text.indexOf('"', from);
+        if (close === -1 || close - j > CSV_MAX_QUOTED_CHARS) { close = -1; break; }
+        if (text[close + 1] !== '"') break;
+        out += text.slice(from, close + 1);
+        from = close + 2;
+      }
+      if (close !== -1) {
+        out += text.slice(from, close);
+        let k = close + 1;
+        while (k < len && text[k] !== delim && text[k] !== "\n") k++;
+        cells.push(out + text.slice(close + 1, k).trim());
+        if (k < len && text[k] === delim) { i = k + 1; continue; }
+        return { cells, end: Math.min(k + 1, len), complete: k < len, raw: text.slice(pos, k > pos && text[k - 1] === "\r" ? k - 1 : k) };
+      }
+      // No closing quote: an ordinary character of this line — or, while the
+      // file is still being written, a cell whose rest is yet to come (openQuote).
+      return { cells: line.split(delim).map(c => c.trim()), end: complete ? nl + 1 : len, complete, raw: line, openQuote: true };
+    }
+    let k = j;
+    while (k < len && text[k] !== delim && text[k] !== "\n") k++;
+    cells.push(text.slice(i, k).trim());
+    if (k < len && text[k] === delim) { i = k + 1; continue; }
+    return { cells, end: Math.min(k + 1, len), complete: k < len, raw: text.slice(pos, k > pos && text[k - 1] === "\r" ? k - 1 : k) };
+  }
+}
+
+// Display names of the columns: the header's (or comment line's) cells, a
+// missing one "col N", a repeated one numbered.
+function csvColumnNames(cells, width) {
+  const out = [], seen = new Set();
+  for (let i = 0; i < width; i++) {
+    const base = (cells && cells[i] ? cells[i].replace(/\s+/g, " ") : "") || "col " + (i + 1);
+    let name = base;
+    for (let k = 2; seen.has(name); k++) name = base + " (" + k + ")";
+    seen.add(name);
+    out.push(name);
+  }
+  return out;
+}
+
+const CSV_MISSING_RE = /^(?:|-+|n\/?a|nan|null|none|nil|[-+]?inf(?:inity)?|#n\/a|#nv)$/i;
+const CSV_INT_RE = /^[-+]?\d+$/;
+const CSV_FLOAT_RE = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+const CSV_FLOAT_DC_RE = /^(?=[-+]?,?\d)[-+]?(?:\d+|\d{1,3}(?:\.\d{3})+)?(?:,\d+)?(?:e[-+]?\d+)?$/i; // decimal comma, dots group thousands
+const CSV_GROUPED_RE = /^[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+const CSV_HEX_RE = /^0x[0-9a-f]+$/i;
+const CSV_CLOCK_RE = /^\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?$/;
+const CSV_LEVEL_ALIASES = { WARNING: "WARN", ERR: "ERROR", INFORMATION: "INFO", NOTICE: "INFO", CRITICAL: "FATAL", VERBOSE: "TRACE" };
+// A numeric cell in the notation parseFloat reads.
+function csvNumberText(text, dc) {
+  if (dc) return text.indexOf(",") === -1 && !/^[-+]?\d{1,3}(?:\.\d{3})+$/.test(text) ? text : text.replace(/\./g, "").replace(",", ".");
+  return text.indexOf(",") === -1 ? text : text.replace(/,/g, "");
+}
+function csvIsNumber(text, dc) {
+  return CSV_INT_RE.test(text) || (dc ? CSV_FLOAT_DC_RE.test(text) : CSV_FLOAT_RE.test(text) || CSV_GROUPED_RE.test(text));
+}
+
+const CSV_TIME_NAMES = new Set(["time", "timestamp", "datetime", "date", "ts", "timems", "timestampms", "epoch", "unixtime", "timeutc", "utc", "utctime", "localtime", "datum", "zeit", "zeitstempel", "datumzeit", "datumuhrzeit", "uhrzeit"]);
+const CSV_LEVEL_NAMES = new Set(["level", "loglevel", "severity", "lvl"]);
+const CSV_LEVEL_VALUES = /^(?:trace|debug|verbose|info|information|notice|warn|warning|err|error|critical|fatal)$/i;
+function csvPlainName(name) { return name.replace(/[[(].*$/, "").toLowerCase().replace(/[^a-zäöü]/g, ""); }
+// The timestamp format every one of `vals` parses with ("" = ISO 8601 or an
+// epoch number), or null when they are no timestamps.
+function csvTimeFormat(vals, named) {
+  if (!vals.length) return null;
+  const tf = detectTsFormatFromValues(vals);
+  if (tf) return named || /yyyy.*HH/.test(tf) ? tf : null;
+  if (vals.every(v => /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v) && !isNaN(parseJsonTimestamp(v, null, null)))) return "";
+  if (named && vals.every(v => /^[1-9]\d{9,18}(?:\.\d+)?$/.test(v))) return "";
+  return null;
+}
+// Finds spec.t / t2 / tf from the sample rows: a column named like a time
+// first, then any column of full timestamps in ascending or descending order.
+function csvDetectTime(spec, names, rows) {
+  const valsOf = i => rows.map(r => r[i] || "").filter(v => !CSV_MISSING_RE.test(v));
+  const assign = (t, tf) => { spec.t = t; if (tf) spec.tf = tf; };
+  const named = names.map((n, i) => i).filter(i => CSV_TIME_NAMES.has(csvPlainName(names[i])));
+  for (const i of named) {
+    const tf = csvTimeFormat(valsOf(i), true);
+    if (tf === null) continue;
+    // "Date" and "Time" in two columns: read them together.
+    if (tf && !/HH/.test(tf)) {
+      for (const j of named) {
+        const tf2 = j === i ? null : csvTimeFormat(valsOf(j), true);
+        if (tf2 && /HH/.test(tf2) && !/yyyy/.test(tf2)) { assign(i, tf + " " + tf2); spec.t2 = j; return; }
+      }
+    } else if (tf && !/yyyy/.test(tf)) {
+      const dateCol = named.find(j => j !== i && /^[^H]*yyyy[^H]*$/.test(csvTimeFormat(valsOf(j), true) || ""));
+      if (dateCol !== undefined) { assign(dateCol, csvTimeFormat(valsOf(dateCol), true) + " " + tf); spec.t2 = i; return; }
+    }
+    assign(i, tf);
+    return;
+  }
+  if (rows.length < 2) return;
+  for (let i = 0; i < names.length; i++) {
+    const vals = valsOf(i), tf = csvTimeFormat(vals, false);
+    if (tf === null) continue;
+    const read = csvTimeReader({ t: i, tf });
+    const ts = vals.map(v => read([v], 0));
+    if (ts.every((x, k) => k === 0 || x >= ts[k - 1]) || ts.every((x, k) => k === 0 || x <= ts[k - 1])) { assign(i, tf); return; }
+  }
+}
+// (cells[, column override]) -> ms, NaN when the cell is no timestamp.
+function csvTimeReader(spec) {
+  const date = compileDateFormat(spec.tf || "", "");
+  return (cells, at) => {
+    const i = at === undefined ? spec.t : at;
+    let v = cells[i] || "";
+    if (spec.t2 !== undefined) v += " " + (cells[spec.t2] || "");
+    return parseJsonTimestamp(v, date, null);
+  };
+}
+
+// Splits the head of a file into records under `delim`: { comments, records }.
+function csvHeadRecords(head, delim, whole) {
+  const comments = [], records = [], raws = [];
+  let pos = 0;
+  while (pos < head.length && records.length < CSV_SNIFF_RECORDS) {
+    if (!records.length && head[pos] === "#") {
+      const r = head.indexOf("\n", pos), end = r === -1 ? head.length : r;
+      comments.push(head.slice(pos, end).replace(/\r$/, ""));
+      pos = end + 1;
+      continue;
+    }
+    const rec = readCsvRecord(head, pos, delim);
+    if (!rec.complete && !whole && records.length) break; // cut off by the head's end
+    pos = rec.end;
+    if (rec.raw === "") continue;
+    if (comments.length && rec.raw[0] === "#") continue;
+    records.push(rec.cells);
+    raws.push(rec.raw);
+  }
+  return { comments, records, raws };
+}
+
+// Reads the format off the first records. `fixed` overrides single findings
+// (the CSV options dialog): { d, header: bool, dc: bool, t: index | -1 }.
+// Returns null while there is no data record yet (an empty file, or only a
+// header that is still waiting for its first row).
+function sniffCsvSpec(text, name, fixed = {}) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  let head = text.slice(0, CSV_SNIFF_CHARS);
+  const sep = /^sep=(.)\r?\n/i.exec(head);
+  if (sep) head = head.slice(sep[0].length);
+  const whole = text.length <= CSV_SNIFF_CHARS;
+  // The usual width (> 1) of the records under a delimiter, the first record
+  // that has it and the share of records from there on that do.
+  const widthOf = records => {
+    const counts = new Map();
+    records.forEach(r => counts.set(r.length, (counts.get(r.length) || 0) + 1));
+    let width = 1, n = 0;
+    counts.forEach((k, w) => { if (w > 1 && k > n) { width = w; n = k; } });
+    const start = n ? records.findIndex(r => r.length === width) : 0;
+    return { width, start, share: n / (records.length - start || 1) };
+  };
+  let best = null;
+  if (fixed.d || sep) best = { d: fixed.d || sep[1] };
+  else {
+    // The delimiter that splits every record into the same number (> 1) of
+    // cells; a tie goes to the one less likely to occur inside values.
+    const tab = /\.(tsv|tab)$/i.test(stripGzipExt(String(name || "")));
+    for (const d of ["\t", ";", "|", ","]) {
+      const { records } = csvHeadRecords(head, d, whole);
+      const { width, start, share } = widthOf(records);
+      if (width < 2 || (start > 0 && records.length - start < 2)) continue;
+      // Text before the table costs a little, so a delimiter that fits every record wins.
+      const score = share - (start > 0 ? 0.3 : 0) + (tab && d === "\t" ? 1 : 0);
+      if (!best || score > best.score + 0.02) best = { d, score };
+    }
+    if (!best || best.score < 0.4) best = { d: tab ? "\t" : "," };
+  }
+  const d = best.d;
+  let { comments, records, raws } = csvHeadRecords(head, d, whole);
+  if (!records.length) return null;
+  const spec = { d, w: 1 };
+  // Most rows (not just one with a stray delimiter) have one cell more than the header.
+  const mostRows = test => records.length > 1 && records.slice(1).filter(test).length * 2 > records.length - 1;
+  const isRowNames = w => w > 2 && records[0].length === w - 1 && mostRows(r => r.length === w && r[w - 1] !== "");
+  const usual = widthOf(records);
+  if (usual.start > 0 && !isRowNames(usual.width) && fixed.header !== false) {
+    // Lines of another shape before the table — only when it has a header row,
+    // which is what marks its beginning on the next parse.
+    const top = records[usual.start], next = records.slice(usual.start + 1);
+    if (next.length && !top.some(v => csvIsNumber(v, false) || csvIsNumber(v, true) || v === "")) {
+      records = records.slice(usual.start);
+      raws = raws.slice(usual.start);
+      spec.p = 1;
+    }
+  }
+  if (comments.length) spec.c = 1;
+  // Decimal comma: only where the comma is not the delimiter (or the file has
+  // a single column), some value uses it and none has a plain decimal point.
+  const cellsBelow = (records.length > 1 ? records.slice(1) : records);
+  const single = records[0].length < 2 && d === ",";
+  const sample = single ? cellsBelow.map(r => [r.join(",")]) : cellsBelow;
+  if (fixed.dc !== undefined) { if (fixed.dc) spec.dc = 1; }
+  else if (d !== "," || single) {
+    let comma = false, point = false;
+    sample.forEach(r => r.forEach(v => {
+      if (/^[-+]?\d*,\d+(?:e[-+]?\d+)?$/i.test(v) || /^[-+]?\d{1,3}(\.\d{3})+,\d+$/.test(v)) comma = true;
+      else if (/^[-+]?\d*\.\d+(?:e[-+]?\d+)?$/i.test(v) && !/^[-+]?\d{1,3}\.\d{3}$/.test(v)) point = true;
+    }));
+    if (comma && !point) spec.dc = 1;
+  }
+  // Header row: a text cell above a column of numbers/timestamps, or a first
+  // record without any value-like cell at all.
+  const isValue = v => csvIsNumber(v, spec.dc) || CSV_CLOCK_RE.test(v) || detectTsFormatFromValues([v]) !== "" || /^\d{4}-\d{2}-\d{2}[T ]\d/.test(v);
+  const first = records[0];
+  let header;
+  if (fixed.header !== undefined) header = fixed.header;
+  else {
+    const filled = first.filter(v => v !== "");
+    const above = records.length > 1 && first.some((v, i) => {
+      if (v === "" || isValue(v) || CSV_MISSING_RE.test(v)) return false;
+      const below = cellsBelow.map(r => r[i] || "").filter(x => !CSV_MISSING_RE.test(x));
+      return below.length > 0 && below.every(isValue);
+    });
+    header = above || !filled.some(isValue);
+    const last = comments.length ? comments[comments.length - 1].replace(/^#+\s*/, "") : "";
+    if (!above && last) {
+      const names = readCsvRecord(last, 0, d).cells;
+      if (names.length === first.length && names.length > 1) { header = false; spec.n = names; }
+    }
+  }
+  const rows = header ? records.slice(1) : records;
+  if (header) spec.h = raws[0];
+  let width = Math.max(first.length, 1);
+  // A header sets the width: single longer rows spill into the last column.
+  if (!single && (!header || mostRows(r => r.length > first.length))) rows.forEach(r => { if (r.length > width) width = r.length; });
+  // A delimiter at the end of every line is no column.
+  if (header && isRowNames(width)) spec.r = 1;
+  const names = header ? (spec.r ? [""].concat(first) : first) : spec.n || [];
+  while (width > 1 && !names[width - 1] && rows.every(r => !r[width - 1])) width--;
+  spec.w = width;
+  const labels = csvColumnNames(names, width);
+  if (fixed.t === undefined) csvDetectTime(spec, labels, rows);
+  else if (fixed.t >= 0 && fixed.t < width) {
+    const tf = csvTimeFormat(rows.map(r => r[fixed.t] || "").filter(v => !CSV_MISSING_RE.test(v)), true);
+    if (tf !== null) { spec.t = fixed.t; if (tf) spec.tf = tf; }
+  }
+  const lvl = labels.findIndex((n, i) => {
+    if (!CSV_LEVEL_NAMES.has(csvPlainName(n))) return false;
+    const vals = rows.map(r => r[i] || "").filter(Boolean);
+    return vals.length > 0 && vals.every(v => CSV_LEVEL_VALUES.test(v));
+  });
+  if (lvl !== -1) spec.l = lvl;
+  return rows.length ? spec : null;
+}
+function csvFormatIdOf(spec) { return CSV_FORMAT_PREFIX + JSON.stringify(spec); }
+
+// CSV format id -> log-format record (see findLogFormat). `csv` is the
+// compiled spec: `columns` lists every column of the table; `columnDefs` (the
+// log view's own columns) leaves out time and level, which have fixed ones.
+const csvFormatRecords = new Map();
+function csvFormatRecord(formatId) {
+  let rec = csvFormatRecords.get(formatId);
+  if (rec) return rec;
+  let spec = null;
+  if (formatId.startsWith(CSV_FORMAT_PREFIX)) {
+    try { spec = JSON.parse(formatId.slice(CSV_FORMAT_PREFIX.length)); } catch (e) { return undefined; }
+    if (!spec || typeof spec.d !== "string" || spec.d.length !== 1 || !(spec.w >= 1 && spec.w <= 100000)) return undefined;
+  } else if (formatId !== CSV_FORMAT_ID) return undefined;
+  const columns = [];
+  if (spec) {
+    const headerCells = typeof spec.h === "string" ? (spec.r ? [""] : []).concat(readCsvRecord(spec.h, 0, spec.d).cells) : null;
+    const taken = new Set();
+    csvColumnNames(headerCells || (Array.isArray(spec.n) ? spec.n : null), spec.w)
+      .forEach(name => columns.push({ name, key: jsonColumnKey(name, taken) }));
+  }
+  const hasLevel = !!spec && spec.l !== undefined && !!columns[spec.l];
+  rec = {
+    id: formatId,
+    name: !spec ? "CSV / TSV" : spec.d === "\t" ? "TSV (tab)" : "CSV (" + (spec.d === "," ? "comma" : spec.d === ";" ? "semicolon" : spec.d === "|" ? "pipe" : spec.d) + ")",
+    mode: "csv",
+    csv: spec ? { spec, columns, timed: spec.t !== undefined && !!columns[spec.t], hasLevel } : null,
+    levels: hasLevel ? LEVELS.slice() : [],
+    columnDefs: columns.filter((c, i) => !spec || (i !== spec.t && i !== spec.t2 && i !== spec.l)).map(c => ({ key: c.key, kind: "custom", label: c.name })),
+    messageVisible: false,
+    builtin: true, edited: false, createdAt: 0,
+  };
+  csvFormatRecords.set(formatId, rec);
+  return rec;
+}
+function csvOfFormat(formatId) {
+  const rec = isCsvFormat(formatId) ? csvFormatRecord(formatId) : null;
+  return rec ? rec.csv : null;
+}
+// The table a file node shows (null: not a CSV file, or nothing parsed yet).
+function csvOfNode(node) { return isCsvFileNode(node) ? csvOfFormat(node.formatId) : null; }
+
+// Formats whose entries carry a row/line number instead of a time, and those
+// without levels.
+function isRowNumberedFormat(formatId) {
+  if (isPlainTextFormat(formatId)) return true;
+  if (!isCsvFormat(formatId)) return false;
+  const csv = csvOfFormat(formatId);
+  return !csv || !csv.timed;
+}
+function isLevelessFormat(formatId) {
+  if (isPlainTextFormat(formatId)) return true;
+  if (!isCsvFormat(formatId)) return false;
+  const csv = csvOfFormat(formatId);
+  return !csv || !csv.hasLevel;
+}
+function rowNumberWord(formatId) { return isCsvFormat(formatId) ? "Row" : "Line"; }
+
+// Builds entries from records; one per parse or tail tick, so the running
+// state (row number, last valid time) comes from the node.
+function csvEntryBuilder(node) {
+  const { spec, columns, timed, hasLevel } = csvOfFormat(node.formatId);
+  const formatId = node.formatId, width = spec.w;
+  const readTime = timed ? csvTimeReader(spec) : null;
+  let rowNo = node.entries.length;
+  let lastTs = rowNo ? node.entries[rowNo - 1].ts : NaN;
+  return rec => {
+    const cells = rec.cells;
+    if (rec.raw === "") return null;
+    if (spec.c && rec.raw[0] === "#") return null;
+    if (rec.raw === spec.h) return null; // also a repeated header
+    if (!rowNo && /^sep=.$/i.test(rec.raw)) return null;
+    // More cells than columns: the surplus belongs to the last one.
+    if (cells.length > width) cells[width - 1] = cells.splice(width - 1).join(spec.d).replace(/[\s;,|]+$/, "");
+    const fields = {};
+    for (let i = 0; i < width; i++) fields[columns[i].key] = i < cells.length ? cells[i] : "";
+    rowNo++;
+    let ts = rowNo, tsRaw = String(rowNo);
+    if (timed) {
+      tsRaw = cells[spec.t] || "";
+      if (spec.t2 !== undefined) tsRaw += " " + (cells[spec.t2] || "");
+      ts = readTime(cells);
+      // A row without a readable time keeps its place: the previous row's time.
+      if (isNaN(ts)) ts = lastTs; else lastTs = ts;
+    }
+    const lv = hasLevel ? (cells[spec.l] || "").toUpperCase() : "";
+    return {
+      id: uid("e"), ts, tsRaw, level: CSV_LEVEL_ALIASES[lv] || lv,
+      thread: "", location: "", method: "", message: rec.raw, raw: rec.raw, fields, formatId,
+    };
+  };
+}
+
+// Where the records begin: behind the free text above the header (spec.p).
+function csvBodyStart(text, spec) {
+  return spec.p && !text.startsWith(spec.h) ? text.indexOf("\n" + spec.h) + 1 : 0;
+}
+
+// The CSV branch of parseLogTextCore: sequential (a quoted cell may span
+// lines, a row's number depends on the rows before it), yielding every few ms.
+async function parseCsvText(text, node, onProgress) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  delete node.csvHead;
+  delete node.csvOpenRow;
+  if (!csvOfFormat(node.formatId)) {
+    const spec = sniffCsvSpec(text, node.name);
+    if (!spec) { // no row yet: tailing sniffs again once one arrives
+      node.formatId = CSV_FORMAT_ID;
+      node.csvHead = text;
+      updateFileAggregate(node);
+      if (onProgress) onProgress(1, 1);
+      return;
+    }
+    node.formatId = csvFormatIdOf(spec);
+  }
+  const csv = csvOfFormat(node.formatId);
+  const build = csvEntryBuilder(node), delim = csv.spec.d;
+  const base = node.entries.length;
+  let pos = csvBodyStart(text, csv.spec), lastYield = performance.now(), n = 0;
+  while (pos < text.length) {
+    const rec = readCsvRecord(text, pos, delim);
+    pos = rec.end;
+    const e = build(rec);
+    if (e) { entryIndex[e.id] = e; node.entries.push(e); }
+    if (!rec.complete) node.csvOpenRow = rec.raw; // unterminated last line, see appendCsvTailText
+    if (++n % 1000 === 0 && performance.now() - lastYield > 30) {
+      if (onProgress) onProgress(pos, text.length);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (state.nodes[node.id] !== node) return; // deleted mid-parse
+      lastYield = performance.now();
+    }
+  }
+  if (csv.timed) sortCsvRowsByTime(node, base);
+  updateFileAggregate(node);
+  if (onProgress) onProgress(text.length, text.length);
+}
+// Everything that reads a time axis expects ascending entries, and many tables
+// are written newest first: the rows are put in time order (stable), keeping
+// their place in the file on e.csvRow (rebuildFileText).
+function sortCsvRowsByTime(node, base) {
+  const list = node.entries;
+  const firstTimed = list.findIndex(e => !isNaN(e.ts));
+  for (let i = 0; i < list.length && isNaN(list[i].ts); i++) list[i].ts = firstTimed === -1 ? 0 : list[firstTimed].ts;
+  let sorted = true;
+  for (let i = Math.max(1, base); i < list.length && sorted; i++) sorted = list[i].ts >= list[i - 1].ts;
+  if (sorted) return;
+  list.forEach((e, i) => { e.csvRow = i; });
+  delete node.csvOpenRow; // the unterminated last row is no longer the last entry
+  list.sort((a, b) => a.ts - b.ts);
+  invalidateFileAggregate(node);
+  invalidateOrderIndexMap(node.id);
+}
+// The file's own text again (session cache/export, re-parse with other options).
+function rebuildCsvText(node) {
+  const csv = csvOfFormat(node.formatId);
+  if (!csv) return node.csvHead || "";
+  const list = node.entries.some(e => e.csvRow !== undefined)
+    ? node.entries.slice().sort((a, b) => (a.csvRow === undefined ? Infinity : a.csvRow) - (b.csvRow === undefined ? Infinity : b.csvRow) || 0)
+    : node.entries;
+  const lines = list.map(e => e.raw);
+  if (csv.spec.h !== undefined) lines.unshift(csv.spec.h);
+  return lines.join("\n");
+}
+
+// appendTailText for a CSV file: complete records only, the rest waits in
+// tail.pending. A last row that was loaded without its line break is completed
+// in place first.
+function appendCsvTailText(node, chunk) {
+  let text = node.tail.pending + chunk;
+  if (node.csvOpenRow !== undefined && node.entries.length) {
+    if (text.indexOf("\n") === -1) { node.tail.pending = text; return false; }
+    text = node.csvOpenRow + text;
+  }
+  if (node.csvHead) { text = node.csvHead + text; delete node.csvHead; }
+  // A rotated file with another header, or a first row after a bare header.
+  const known = csvOfFormat(node.formatId);
+  const first = known && !node.entries.length ? readCsvRecord(text, 0, known.spec.d) : null;
+  if (!known || (first && first.complete && known.spec.h !== undefined && first.raw !== known.spec.h && first.raw[0] !== "#")) {
+    const end = text.lastIndexOf("\n") + 1;
+    const spec = end ? sniffCsvSpec(text.slice(0, end), node.name) : null;
+    if (!spec) { node.csvHead = text; node.tail.pending = ""; return false; }
+    node.formatId = csvFormatIdOf(spec);
+  }
+  const reopened = node.csvOpenRow !== undefined && node.entries.length ? node.entries[node.entries.length - 1] : null;
+  delete node.csvOpenRow;
+  const { spec } = csvOfFormat(node.formatId);
+  if (reopened) node.entries.pop();
+  const build = csvEntryBuilder(node);
+  let pos = node.entries.length || reopened ? 0 : csvBodyStart(text, spec), changed = false, replace = reopened;
+  while (pos < text.length) {
+    const rec = readCsvRecord(text, pos, spec.d);
+    if (!rec.complete || (rec.openQuote && text.length - pos < CSV_MAX_QUOTED_CHARS)) break; // still being written
+    pos = rec.end;
+    let e = build(rec);
+    if (!e) continue;
+    if (isNaN(e.ts)) e.ts = 0;
+    if (replace) { e = Object.assign(replace, e, { id: replace.id }); replace = null; }
+    entryIndex[e.id] = e;
+    node.entries.push(e);
+    changed = true;
+  }
+  if (replace) node.entries.push(replace);
+  node.tail.pending = text.slice(pos);
+  return changed;
+}
+
+// Column types over ALL rows of the file (so a filter never retypes a column),
+// kept on the node and extended as rows arrive: int, float, hex, time (clock)
+// or text. `num`: the cells need csvNumberText before parseFloat.
+function csvColumnTypes(root) {
+  const csv = csvOfNode(root);
+  let m = root._csvTypes;
+  if (!m || m.entries !== root.entries || m.formatId !== root.formatId || m.count > root.entries.length) {
+    m = root._csvTypes = { entries: root.entries, formatId: root.formatId, count: 0, cols: csv.columns.map(() => ({ any: false, int: true, num: true, hex: true, clock: true, grouped: false })) };
+  }
+  const dc = !!csv.spec.dc;
+  for (let r = m.count; r < root.entries.length; r++) {
+    const fields = root.entries[r].fields;
+    if (!fields) continue;
+    for (let i = 0; i < csv.columns.length; i++) {
+      const c = m.cols[i];
+      if (!c.int && !c.num && !c.hex && !c.clock) continue;
+      const v = fields[csv.columns[i].key];
+      if (v === undefined || CSV_MISSING_RE.test(v)) continue;
+      c.any = true;
+      if (c.int && !CSV_INT_RE.test(v)) c.int = false;
+      if (c.num && !c.int && !csvIsNumber(v, dc)) c.num = false;
+      if (c.hex && !CSV_HEX_RE.test(v)) c.hex = false;
+      if (c.clock && !CSV_CLOCK_RE.test(v)) c.clock = false;
+      if (c.num && !c.grouped && (v.indexOf(",") !== -1 || (dc && v.indexOf(".") !== -1))) c.grouped = true;
+    }
+  }
+  m.count = root.entries.length;
+  return m.cols.map(c => ({ type: !c.any ? "text" : c.int ? "int" : c.num ? "float" : c.hex ? "hex" : c.clock ? "time" : "text", num: c.num && c.grouped }));
+}
+// What the Table/Plot (and the assistant's extraction tools) tabulate for a CSV
+// owner: { columns: [{ name, type }], valuesOf(entry) } — the same shape a
+// compiled [*] pattern gives.
+function csvExtraction(root) {
+  const csv = csvOfNode(root);
+  if (!csv) return null;
+  const types = csvColumnTypes(root), dc = !!csv.spec.dc;
+  const columns = csv.columns.map((c, i) => ({ name: c.name, type: types[i].type, key: c.key, isTime: i === csv.spec.t || i === csv.spec.t2 }));
+  const valuesOf = e => {
+    const f = e.fields || EMPTY_ENTRY_FIELDS;
+    return columns.map((c, i) => {
+      const v = f[c.key];
+      return v === undefined ? "" : types[i].num ? csvNumberText(v, dc) : v;
+    });
+  };
+  return { columns, valuesOf };
+}
+// The pattern placeholder text that reads column `c` of a CSV entry when a
+// filter is restricted to it (the assistant's create_filter / create_link).
+function csvColumnPattern(root, c) {
+  const numeric = c.type === "int" || c.type === "float";
+  return numeric ? "[*:" + c.type + (csvOfNode(root).spec.dc ? "@de" : "") + "]" : "[*]";
+}
+
+// An entry's Time cell text: a line/row number where there is no time.
 function entryTimeText(e) {
-  return isPlainTextFormat(e.formatId) ? String(e.ts) : formatTime(e.ts);
+  return isRowNumberedFormat(e.formatId) ? String(e.ts) : formatTime(e.ts);
 }
 // Relative time: the pinned zero entry (null when none is pinned or it no
 // longer exists — closed file, rotation, prune), regardless of whether
@@ -13066,11 +13709,11 @@ function timeZeroContext() {
 // Entry detail: " (+0:01.234 from T0)" / " (T0)" appended to the absolute time.
 function detailZeroSuffixHtml(entry) {
   const zc = timeZeroContext();
-  if (!zc || isPlainTextFormat(entry.formatId)) return "";
+  if (!zc || isRowNumberedFormat(entry.formatId)) return "";
   return ' <span class="detail-t0">(' + (entry.id === zc.id ? "T0" : escapeHtml(formatRelTime(entry.ts - zc.ts)) + " from T0") + ')</span>';
 }
 function displayTimeText(e, zc) {
-  return zc && !isPlainTextFormat(e.formatId) ? formatRelTime(e.ts - zc.ts) : entryTimeText(e);
+  return zc && !isRowNumberedFormat(e.formatId) ? formatRelTime(e.ts - zc.ts) : entryTimeText(e);
 }
 // The Time column's text without a leading date (unfolded run tooltips, Link tree Start/End cells).
 function timeOfDayText(e, zc) {
@@ -13080,7 +13723,7 @@ function timeOfDayText(e, zc) {
 // .col-time span (zero row: accent text + "0" badge via CSS), the absolute
 // time as tooltip. Empty strings when not relative.
 function relTimeCellAttrs(e, zc) {
-  if (!zc || isPlainTextFormat(e.formatId)) return "";
+  if (!zc || isRowNumberedFormat(e.formatId)) return "";
   return ' title="' + escapeHtml(entryTimeText(e)) + '"';
 }
 // A plain-text row's message keeps its leading spaces/tabs (.col-msg.plaintext
@@ -13094,10 +13737,10 @@ function msgColClass(e) {
 // out of the Level track, which is collapsed to 0px for plain text).
 function levelCellHtml(e, innerHtml) {
   return '<span class="col-level" data-col="level" data-sel-col="level">' +
-    (isPlainTextFormat(e.formatId) ? "" : '<span class="level-badge">' + innerHtml + '</span>') + '</span>';
+    (isLevelessFormat(e.formatId) ? "" : '<span class="level-badge">' + innerHtml + '</span>') + '</span>';
 }
 function levelBadgeHtml(e) {
-  return isPlainTextFormat(e.formatId) ? "" : '<span class="level-badge">' + escapeHtml(e.level) + '</span>';
+  return isLevelessFormat(e.formatId) ? "" : '<span class="level-badge">' + escapeHtml(e.level) + '</span>';
 }
 // Which syntax a plain-text file's lines are highlighted as: "json"/"xml"
 // for a text file (node.textSyntax, set at load from the extension; derived
@@ -13166,13 +13809,29 @@ function nodeIsPlainText(nodeId) {
   const root = rootId ? state.nodes[rootId] : null;
   return !!root && isPlainTextFormat(root.formatId);
 }
-function formatTsFor(nodeId, ts) {
-  return nodeIsPlainText(nodeId) ? "line " + Math.round(ts) : formatTime(ts); // a minimap drag lands between lines
+// Same for any root without a time axis (plain text, a CSV file without a time column).
+function nodeIsRowNumbered(nodeId) {
+  const rootId = nodeId ? getRootFileId(nodeId) : null;
+  const root = rootId ? state.nodes[rootId] : null;
+  return !!root && isRowNumberedFormat(root.formatId);
 }
-// True when every loaded root file is plain text — the row grid then drops
-// the Δt/Level columns and titles the Time column "Line".
-function allRootsPlainText() {
-  return state.rootIds.length > 0 && state.rootIds.every(id => state.nodes[id] && isPlainTextFormat(state.nodes[id].formatId));
+function rowNumberWordOf(nodeId) {
+  const root = state.nodes[nodeId ? getRootFileId(nodeId) : null];
+  return rowNumberWord(root && root.formatId);
+}
+function formatTsFor(nodeId, ts) {
+  return nodeIsRowNumbered(nodeId) ? rowNumberWordOf(nodeId).toLowerCase() + " " + Math.round(ts) : formatTime(ts); // a minimap drag lands between lines
+}
+// True when no loaded root file has a time (row grid: no Δt column, the Time
+// column is titled "Line"/"Row") / a level (no Level column).
+function allRootsRowNumbered() {
+  return state.rootIds.length > 0 && state.rootIds.every(id => state.nodes[id] && isRowNumberedFormat(state.nodes[id].formatId));
+}
+function allRootsLeveless() {
+  return state.rootIds.length > 0 && state.rootIds.every(id => state.nodes[id] && isLevelessFormat(state.nodes[id].formatId));
+}
+function allRootsRowWord() {
+  return state.rootIds.every(id => isCsvFormat(state.nodes[id].formatId)) ? "Row" : "Line";
 }
 
 // A quoted, possibly multi-line message: a regex ending in
@@ -13472,6 +14131,8 @@ function compileOneFormat(fmt) {
       parseHeader: line => { const e = applyFormatMatch({}, line, null); e.message = line; e.level = ""; return e; },
     };
   }
+  // Records, not lines: parseCsvText reads them; no line on its own is an entry.
+  if (fmt.mode === "csv") return { isHeaderLine: () => false, parseHeader: line => applyFormatMatch({}, line, null) };
   if (fmt.mode === "json") return compileJsonFormat(fmt);
   if (fmt.mode === "logfmt") return compileLogfmtFormat(fmt);
   if (fmt.builtin && !fmt.edited) {
@@ -13528,7 +14189,7 @@ function compileFormatRegex(fmt) {
 // defined here. Mirrors compileOneFormat branch for branch; null for a
 // meta-format, which is split in JS before any per-line parsing.
 function nativeFormatSpec(fmt) {
-  if (fmt.mode === "meta" || fmt.mode === "plaintext" || fmt.mode === "json" || fmt.mode === "logfmt") return null;
+  if (fmt.mode === "meta" || fmt.mode === "plaintext" || fmt.mode === "json" || fmt.mode === "logfmt" || fmt.mode === "csv") return null;
   // `encoding`: Rust decodes the file itself and resolves Auto (BOM, else
   // UTF-8 if the head is valid, else windows-1252) like resolveFileEncoding.
   const encoding = typeof fmt.encoding === "string" ? fmt.encoding : "";
@@ -15022,14 +15683,19 @@ async function reparseTextFileNode(node, text) {
   syncBookmarksFilterNode(node.id); syncNotesFilterNode(node.id);
 }
 
-// The format-mismatch empty state's actions: re-parse a 0-entry file (see
-// noteFormatMismatch) in place under another format and pin it — same node
-// id, filter children stay. Not undoable (re-parsing never is).
-async function reparseFileWithFormat(node, formatId) {
+// Re-parses a file in place under another format and pins it — same node id,
+// filter children stay. Without `text`: the format-mismatch empty state's
+// actions on a 0-entry file (see noteFormatMismatch). Not undoable
+// (re-parsing never is).
+async function reparseFileWithFormat(node, formatId, text) {
   const info = node.noFormatMatch;
-  if (!info || state.nodes[node.id] !== node) return false;
+  if ((!info && text === undefined) || state.nodes[node.id] !== node) return false;
   await pinFileFormat(node, formatId);
-  await reparseTextFileNode(node, info.text);
+  await reparseTextFileNode(node, text === undefined ? info.text : text);
+  if (node.clockOffset) {
+    if (isRowNumberedFormat(node.formatId)) delete node.clockOffset;
+    else { for (const e of node.entries) e.ts += node.clockOffset; invalidateFileAggregate(node); }
+  }
   persistFileNode(node);
   render();
   return true;
@@ -15645,7 +16311,8 @@ function nodeHasExtractableWildcards(node) {
 // (context) — both are transparent for extraction purposes.
 // Walking stops (returns null) the moment a "link" filter is hit — its
 // synthetic paired entries have a different shape, so nothing above it
-// carries through — or once the root/file node is reached. Returns the
+// carries through — or once the root/file node is reached — unless
+// that file is a CSV/TSV table, whose own columns are the extraction. Returns the
 // extraction-pattern node itself (the ancestor to pull the pattern/
 // ignoredColumns from), not a boolean — nodeIsExtractionView below is the
 // boolean form for pure gating call sites.
@@ -15660,7 +16327,22 @@ function findExtractionAncestor(node) {
     if (cur.filterType === "link") return null;
     cur = state.nodes[cur.parentId];
   }
-  return null;
+  return isCsvFileNode(cur) ? cur : null; // a CSV file's own columns
+}
+// What an extraction owner (findExtractionAncestor) tabulates: the compiled
+// [*] pattern of a filter node, or a CSV file's columns. `columns` as in
+// compileExtractPattern; `valuesOf(entry)` the cell texts, dense, one per
+// column. null: invalid pattern / no row read yet.
+function extractionOf(owner) {
+  if (owner && owner.type === "file") return csvExtraction(owner);
+  const spec = owner ? compileExtractPattern(owner.value) : null;
+  if (!spec) return null;
+  // A pattern restricted to columns (the filter popup's column chips —
+  // e.g. [*] on a JSON Lines column) is applied to the first of them it
+  // matches, the same columns textFilterMatches tests; otherwise to the
+  // message.
+  const restrictCols = owner.columns && owner.columns.length ? owner.columns : null;
+  return { columns: spec.columns, valuesOf: e => llmExtractValuesOf(spec, restrictCols, e) };
 }
 
 // True for an active (non-muted) link node — the only kind whose result is
@@ -15695,7 +16377,7 @@ function nodeIsExtractionView(node) {
 // day as the root file's first entry (otherwise `MM-DD ` is prefixed); `.mmm`
 // only when both bounds are set and the span is under 10 s.
 function timeRangeBoundLabel(nodeId, ts, withMs) {
-  if (nodeIsPlainText(nodeId)) return "line " + Math.round(ts);
+  if (nodeIsRowNumbered(nodeId)) return formatTsFor(nodeId, ts);
   const d = new Date(ts);
   if (isNaN(d)) return "—";
   const p2 = n => String(n).padStart(2, "0");
@@ -15710,7 +16392,7 @@ function timeRangeBoundLabel(nodeId, ts, withMs) {
 }
 function timeRangeFilterName(value, nodeId, compact) {
   const from = value && value.from, to = value && value.to;
-  const plain = nodeIsPlainText(nodeId);
+  const plain = nodeIsRowNumbered(nodeId);
   const ms = !compact && from != null && to != null && Math.abs(to - from) < 10000 && !plain;
   const f = ts => timeRangeBoundLabel(nodeId, ts, ms);
   if (from != null && to != null) return `${f(from)}${compact ? "–" : " – "}${f(to)}` + (plain ? "" : ` · ${formatMs(Math.abs(to - from))}`);
@@ -16256,7 +16938,9 @@ async function fillMergedEntriesImpl(node, files, logOrder) {
 async function mergeFiles(fileIds) {
   const files = fileIds.map(id => state.nodes[id]).filter(n => n && n.type === "file");
   if (files.length < 2) return null;
-  const node = createMergeShell(files.map(f => f.name).join(" + "), files[0] && files[0].formatId);
+  // A table merged into logs is a log view: its CSV format never names the result.
+  const lead = files.find(f => !isCsvFormat(f.formatId)) || files[0];
+  const node = createMergeShell(files.map(f => f.name).join(" + "), lead.formatId);
   files.forEach(f => { f.mergeOwnerId = node.id; });
   await fillMergedEntries(node, files);
   return node;
@@ -16619,6 +17303,24 @@ function copyFilterNodeFields(src, dst, mode) {
     else if (row.kind === "array") dst[key] = v.slice();
     else dst[key] = Object.assign({}, v);
   }
+}
+// A CSV file node carries the table/plot settings an extraction filter node
+// has (its own table fields above); these two carry them through undo
+// (snapshotSubtree), the session cache's meta record and session files.
+const CSV_VIEW_FIELDS = ["assertions", "columnRenames", "ignoredColumns", "plotConfig", "arrayViews"];
+function csvViewFieldsOf(node) {
+  const out = {};
+  if (isCsvFileNode(node)) CSV_VIEW_FIELDS.forEach(k => { if (node[k]) out[k] = JSON.parse(JSON.stringify(node[k])); });
+  return Object.keys(out).length ? out : null;
+}
+function applyCsvViewFields(node, raw) {
+  if (!raw || typeof raw !== "object" || !isCsvFileNode(node)) return;
+  const set = (key, v) => { if (v) node[key] = v; };
+  if (raw.assertions && typeof raw.assertions === "object") node.assertions = raw.assertions;
+  if (raw.columnRenames && typeof raw.columnRenames === "object") set("columnRenames", sanitizeColumnRenames(raw.columnRenames));
+  if (Array.isArray(raw.ignoredColumns)) set("ignoredColumns", raw.ignoredColumns.filter(n => Number.isInteger(n) && n >= 0));
+  if (raw.arrayViews && typeof raw.arrayViews === "object") set("arrayViews", sanitizeArrayViews(raw.arrayViews));
+  if (raw.plotConfig) set("plotConfig", sanitizePlotConfig(raw.plotConfig));
 }
 function linkDtPasses(dt, ms) { return dt.op === ">" ? ms > dt.ms : ms < dt.ms; }
 function linkOptionsNameSuffix(node) {
@@ -18939,6 +19641,7 @@ function snapshotSubtree(nodeId) {
     if (node.localPath) copy.localPath = node.localPath;
     if (node.sourceUrl) copy.sourceUrl = node.sourceUrl;
     if (node.collapsed) copy.collapsed = true;
+    copy.csvView = csvViewFieldsOf(node);
     // A text file (.txt/.json/.xml) keeps its syntax and, for JSON, the
     // layout and the file's own text a layout switch re-parses from.
     if (node.textSyntax !== undefined) copy.textSyntax = node.textSyntax;
@@ -19013,6 +19716,7 @@ function restoreSubtree(snap) {
     if (snap.localPath) node.localPath = snap.localPath;
     if (snap.sourceUrl) node.sourceUrl = snap.sourceUrl;
     if (snap.collapsed) node.collapsed = true;
+    applyCsvViewFields(node, snap.csvView);
     if (snap.textSyntax !== undefined) node.textSyntax = snap.textSyntax;
     if (snap.textLayout) node.textLayout = snap.textLayout;
     if (typeof snap.textRaw === "string") node.textRaw = snap.textRaw;
@@ -20193,7 +20897,7 @@ const PATTERN_ACTION_ICONS = {
   jump: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>',
 };
 function patternTimeText(ts) {
-  if (nodeIsPlainText(state.activeId)) return formatTsFor(state.activeId, ts);
+  if (nodeIsRowNumbered(state.activeId)) return formatTsFor(state.activeId, ts);
   const full = formatTime(ts);
   return full.length > 11 ? full.slice(11) : full;
 }
@@ -20339,7 +21043,7 @@ const facetsShown = new Map(); // column key -> values shown beyond FACET_TOP_N 
 
 function facetColumnsFor(nodeId) {
   const cols = activeColumnDefs().map(d => ({ key: d.key, label: d.label, value: e => entryColumnValue(e, d.key), alt: e => entryAltColumnValue(e, d.key) }));
-  if (!allRootsPlainText()) {
+  if (!allRootsLeveless()) {
     const bucketOf = makeLevelBucketer();
     cols.push({ key: "level", label: "Level", value: e => bucketOf(e.level, e.formatId) });
   }
@@ -20786,7 +21490,7 @@ function cmpInputs() {
   const node = state.nodes[state.activeId];
   if (!node) return { error: "Select a node to compare." };
   if (isLinkNode(node)) return { error: "Not available for a link filter." };
-  if (nodeIsPlainText(node.id)) return { error: "Compare needs timestamps; a plain-text file has none." };
+  if (nodeIsRowNumbered(node.id)) return { error: "Compare needs timestamps; this file has none." };
   const fileId = getRootFileId(node.id), fileNode = state.nodes[fileId];
   const o = cmpState.override;
   const aBase = o ? o.entries : getEntries(node.id);
@@ -21613,6 +22317,7 @@ const nodeLastView = new Map(); // nodeId -> "text" | "filter" | "table" | "plot
 // jump through "the currently available views, same order as the View
 // Selector", so there must be exactly one place that decides that order.
 function currentViewTabsList(extractCapable) {
+  const csv = extractCapable && isCsvFileNode(findExtractionAncestor(state.nodes[state.activeId]));
   // Patterns (message-pattern clustering) applies to every node and sits
   // first (person-requested), so it is always Ctrl+1.
   const tabs = [{ tab: "patterns", label: "Patterns", title: "Group this node's messages by shape — numbers, GUIDs, IPs, paths become placeholders" }];
@@ -21623,8 +22328,8 @@ function currentViewTabsList(extractCapable) {
   // visibly in place instead of being omitted (which shifted the filter
   // buttons to their right sideways every time a node gained/lost wildcards).
   tabs.push(
-    { tab: "table", label: "Table", title: extractCapable ? "Extraction table for this node's pattern" : "No extractable [*] pattern on this filter — nothing to tabulate", disabled: !extractCapable },
-    { tab: "plot", label: "Plot", title: extractCapable ? "Plot extracted values from this node's pattern" : "No extractable [*] pattern on this filter — nothing to plot", disabled: !extractCapable },
+    { tab: "table", label: "Table", title: csv ? "The rows of this CSV file" : extractCapable ? "Extraction table for this node's pattern" : "No extractable [*] pattern on this filter — nothing to tabulate", disabled: !extractCapable },
+    { tab: "plot", label: "Plot", title: csv ? "Plot the columns of this CSV file" : extractCapable ? "Plot extracted values from this node's pattern" : "No extractable [*] pattern on this filter — nothing to plot", disabled: !extractCapable },
   );
   return tabs;
 }
@@ -21767,7 +22472,7 @@ function applyFhView(view, renderFollows) {
   // every applyFhView() call funnels through.
   if (state.activeId) {
     const activeNode = state.nodes[state.activeId];
-    if (activeNode && (activeNode.type === "filter" || isTextFileNode(activeNode))) {
+    if (activeNode && (activeNode.type === "filter" || isTextFileNode(activeNode) || isCsvFileNode(activeNode))) {
       nodeLastView.set(activeNode.id, fhActiveTab);
     }
   }
@@ -22211,7 +22916,8 @@ tableHeaderEl.addEventListener("click", ev => {
 // noticed the tab bar. Now:
 // - a node that has NEVER been the active node before (no entry in
 //   nodeLastView) always lands on Filtered, no matter the setting below or
-//   whether it has extractable wildcards.
+//   whether it has extractable wildcards — except below a CSV file, whose
+//   Table (or Plot, if that is on screen) it narrows.
 // - a node visited before goes by Settings -> Behavior "When switching to a
 //   filter" (filterActivationView): "alwaysFiltered" always lands on
 //   Filtered again; "rememberLast" (default) restores whichever tab was
@@ -22220,7 +22926,9 @@ tableHeaderEl.addEventListener("click", ev => {
 function applyActivationView(activeNode) {
   const remembered = nodeLastView.get(activeNode.id);
   let targetTab;
-  if (remembered === undefined || filterActivationView === "alwaysFiltered") {
+  if (remembered === undefined && filterActivationView !== "alwaysFiltered" && isCsvFileNode(findExtractionAncestor(activeNode))) {
+    targetTab = fhActiveTab === "plot" ? "plot" : "table"; // a filter on a CSV table narrows the table (or plot)
+  } else if (remembered === undefined || filterActivationView === "alwaysFiltered") {
     targetTab = "filter";
   } else if ((remembered === "table" || remembered === "plot") && !nodeIsExtractionView(activeNode)) {
     // The pattern lost its wildcards since the last visit (edited in the
@@ -22243,14 +22951,16 @@ function isTextFileNode(node) {
 }
 // Activating a plain-text FILE node: no remembered view -> Text; otherwise
 // the remembered view, or Filtered under "always Filtered" —
-// applyActivationView's rules, with Text as the start tab.
+// applyActivationView's rules, with Text as the start tab. A CSV file node
+// likewise, with Table as the start tab.
 function applyTextFileActivationView(node) {
   const remembered = nodeLastView.get(node.id);
+  const csv = isCsvFileNode(node);
   let targetTab;
-  if (remembered === undefined) targetTab = "text";
+  if (remembered === undefined) targetTab = csv ? "table" : "text";
   else if (filterActivationView === "alwaysFiltered") targetTab = "filter";
-  else targetTab = (remembered === "table" || remembered === "plot") ? "filter" : remembered; // a file has nothing to tabulate/plot
-  if (fhActiveTab !== targetTab) applyFhView(targetTab);
+  else targetTab = !csv && (remembered === "table" || remembered === "plot") ? "filter" : remembered; // a text file has nothing to tabulate/plot
+  if (fhActiveTab !== targetTab) applyFhView(targetTab, isOffLogTab(targetTab));
 }
 
 function updateSortIndicators() {
@@ -22284,7 +22994,7 @@ function renderInner() {
       if (state.showNotes !== notesFilterPrevShowNotes) { state.showNotes = notesFilterPrevShowNotes; updateNotesButton(); }
     }
     if (activeNode && activeNode.type === "filter") applyActivationView(activeNode);
-    else if (isTextFileNode(activeNode)) applyTextFileActivationView(activeNode);
+    else if (isTextFileNode(activeNode) || isCsvFileNode(activeNode)) applyTextFileActivationView(activeNode);
     if (state.activeId) recordNavVisit();
     dropUnfold(); // after the visit is recorded: it reads the outgoing rows
   }
@@ -22299,7 +23009,7 @@ function renderInner() {
   // column set so a render() that didn't change it (the common case — most
   // renders are a filter-tree change, not a file add/remove) costs one
   // cheap array-join comparison, not a DOM rebuild.
-  const columnStateKey = activeColumnDefs().map(c => c.key).join(",") + "|" + activeMessageVisible() + "|" + allRootsPlainText();
+  const columnStateKey = activeColumnDefs().map(c => c.key).join(",") + "|" + activeMessageVisible() + "|" + allRootsRowNumbered() + allRootsLeveless();
   if (columnStateKey !== lastColumnStateKey) {
     lastColumnStateKey = columnStateKey;
     refreshColumnState();
@@ -22600,8 +23310,10 @@ const fmtMismatchPanels = [tableBody].map(body => {
   panel.className = "fmt-mismatch-panel";
   panel.innerHTML = '<h2></h2><p></p><div class="fmt-mismatch-actions">' +
     '<button type="button" class="btn-mini fmt-mismatch-setup">Set up log format…</button>' +
+    '<button type="button" class="btn-mini-secondary fmt-mismatch-table">Open as table…</button>' +
     '<button type="button" class="btn-mini-secondary fmt-mismatch-plain">Open as plain text</button></div>';
   panel.querySelector(".fmt-mismatch-setup").addEventListener("click", () => openFormatMismatchSetup(panel.fileNodeId));
+  panel.querySelector(".fmt-mismatch-table").addEventListener("click", ev => { ev.stopPropagation(); openCsvOptionsDialog(panel.fileNodeId); });
   panel.querySelector(".fmt-mismatch-plain").addEventListener("click", () => {
     const node = state.nodes[panel.fileNodeId];
     if (node) reparseFileWithFormat(node, PLAINTEXT_FORMAT_ID);
@@ -22616,6 +23328,8 @@ function renderFormatMismatchPanels() {
     panel.classList.toggle("show", show);
     if (!show) return;
     panel.fileNodeId = root.id;
+    const table = sniffCsvSpec(root.noFormatMatch.text, root.name);
+    panel.querySelector(".fmt-mismatch-table").classList.toggle("hidden", !table || table.w < 2);
     const fmt = findLogFormat(root.formatId || DEFAULT_FORMAT_ID);
     panel.querySelector("h2").textContent = "No line of " + root.name + " matches the log format \u201c" + (fmt ? fmt.name : "?") + "\u201d";
     panel.querySelector("p").textContent = root.noFormatMatch.lines.toLocaleString("de-DE") + " lines were read. Pick the format that fits, or open the file as plain text.";
@@ -23602,7 +24316,7 @@ function moveBlockReason(nodeId, parentId) {
 // never judged here (treeDragCounts evaluates it).
 function noMatchReason(cond, root) {
   if (!cond || cond.inverted || cond.muted || !root.entries.length) return null;
-  const type = cond.filterType, plain = isPlainTextFormat(root.formatId);
+  const type = cond.filterType, plain = isRowNumberedFormat(root.formatId);
   if (type === "idset") {
     const ids = new Set(cond.value || []);
     return root.entries.some(e => ids.has(e.id)) ? null : { icon: ICON_PIN, text: "Bound to its file" };
@@ -23614,7 +24328,7 @@ function noMatchReason(cond, root) {
   }
   if (type === "level") {
     const counts = getLevelCounts(root.id);
-    return (cond.value || []).some(l => counts[l]) ? null : { icon: ICON_LEVEL, text: plain ? "No levels" : "No such level" };
+    return (cond.value || []).some(l => counts[l]) ? null : { icon: ICON_LEVEL, text: isLevelessFormat(root.formatId) ? "No levels" : "No such level" };
   }
   if (type === "text" && !cond.isRegex && cond.columns && cond.columns.length) {
     return root.entries.some(e => cond.columns.some(key => entryColumnValue(e, key))) ? null : { icon: ICON_COLUMNS, text: "No such column" };
@@ -25067,12 +25781,13 @@ function columnColor(i) {
   if (!owner || !(i >= 0)) return columnColorByIndex(i);
   let mem = columnColorMemory.get(owner.id);
   if (!mem) { mem = { value: null, names: [], slots: new Map() }; columnColorMemory.set(owner.id, mem); }
-  if (mem.value !== owner.value) {
+  const value = owner.type === "file" ? owner.formatId : owner.value;
+  if (mem.value !== value) {
     // columnColor runs inside loops over EXTRACT_TOKEN_RE (the pattern chips): keep its lastIndex.
     const savedIndex = EXTRACT_TOKEN_RE.lastIndex;
-    const spec = compileExtractPattern(owner.value);
+    const spec = owner.type === "file" ? csvOfNode(owner) : compileExtractPattern(owner.value);
     EXTRACT_TOKEN_RE.lastIndex = savedIndex;
-    mem.value = owner.value;
+    mem.value = value;
     mem.names = spec ? spec.columns.map(c => c.name) : [];
   }
   const name = mem.names[i];
@@ -25584,6 +26299,10 @@ function updateTableAssertButton() {
   const btn = el("#tableAssertBtn");
   if (btn) { btn.disabled = assertableSelectedColumns().length === 0; setDisabledReason(btn, "select a numeric column first"); }
 }
+function updateCsvOptionsButton() {
+  const owner = findExtractionAncestor(state.nodes[state.activeId]);
+  el("#tableCsvOptionsBtn").classList.toggle("hidden", !isCsvFileNode(owner) || !!owner.merged);
+}
 
 let selectionAnchor = null; // {row, col} last click origin, used for shift-click range extension
 let isCellDragging = false;
@@ -25767,7 +26486,7 @@ function renderExtractPatternView(pattern, columns, opts) {
     const sep = document.createElement("span");
     sep.className = "pattern-sep";
     frag.appendChild(sep);
-    frag.appendChild(grp("Message"));
+    frag.appendChild(grp(extractToolbar.classList.contains("csv-columns") ? "Columns" : "Message"));
   }
   while ((m = EXTRACT_TOKEN_RE.exec(pattern)) !== null) {
     if (m.index > lastIndex) frag.appendChild(document.createTextNode(pattern.slice(lastIndex, m.index)));
@@ -28408,10 +29127,26 @@ function plotVaryingNumericColumn(plottable, xCol) {
     return false;
   };
   for (const type of ["float", "int"]) {
-    const hit = plottable.find(c => c.type === type && c.index >= 0 && c.index !== xCol && varies(c));
+    const hit = plottable.find(c => c.type === type && c.index >= 0 && c.index !== xCol && !c.isTime && varies(c));
     if (hit) return hit;
   }
   return null;
+}
+
+// The default X of a CSV table without a time column: its first numeric column
+// when that only ever rises (a "seconds" or "frequency" axis), else null = the row number.
+function csvPlotXColumn(plottable) {
+  const owner = state.nodes[extractColorOwnerId];
+  if (!owner || owner.type !== "file" || !isRowNumberedFormat(owner.formatId) || extractRowsData.length < 2) return null;
+  const c = plottable.find(x => x.index >= 0);
+  if (!c || c.index !== Math.min(...extractColumns.filter(x => x.colIndex >= 0).map(x => x.colIndex))) return null;
+  let prev = -Infinity;
+  for (const e of getEntries(owner.id)) {
+    const v = parseValueForPlot(csvNumberText(entryRawColumnValue(e, c.key), !!csvOfNode(owner).spec.dc), c.type);
+    if (!(v > prev)) return null;
+    prev = v;
+  }
+  return c;
 }
 
 // The time column as plot X is drawn as clock time: t (ms since the first row)
@@ -28469,7 +29204,7 @@ function renderPlotControls() {
   const plottable = extractColumns.map(c => ({ ...c, index: c.colIndex })).filter(c => isPlottableType(c.type));
 
   if (plottable.length === 0) {
-    plotControls.innerHTML = '<div class="plot-note">None of this pattern\u2019s columns are numeric (float/int/hex/time), so there\u2019s nothing to plot.</div>';
+    plotControls.innerHTML = '<div class="plot-note">None of the columns are numeric (float/int/hex/time), so there\u2019s nothing to plot.</div>';
     lastPlotControlsHtml = null; // no dropdowns here to protect, but keep the cache honest for the next real render
     return;
   }
@@ -28481,7 +29216,8 @@ function renderPlotControls() {
   // box is a valid state (the chart just shows a "pick a column" placeholder)
   // instead of the box being silently re-checked out from under the user.
   if (plotConfig.xCol == null || !plottable.some(c => c.index === plotConfig.xCol)) {
-    plotConfig.xCol = plottable.some(c => c.index === ELAPSED_COL) ? ELAPSED_COL : plottable[0].index;
+    const own = csvPlotXColumn(plottable);
+    plotConfig.xCol = own ? own.index : plottable.some(c => c.index === ELAPSED_COL) ? ELAPSED_COL : plottable[0].index;
   }
   // Z axis (3D scatter only): re-pick if the pattern changed underneath it,
   // same fallback shape as X — default to the second plottable column so it
@@ -29893,16 +30629,18 @@ function renderExtractTable(node) {
     // scrolled-past-its-own-end (or a blank spacer) the instant it renders.
     extractScroll.scrollTop = 0;
   }
-  const spec = compileExtractPattern(patternNode.value);
+  const csvOwner = patternNode.type === "file";
+  const spec = extractionOf(patternNode);
   extractNodeId = node.id;
   extractColorOwnerId = patternNode.id;
+  updateCsvOptionsButton();
   if (!spec) {
     extractColumns = [];
     extractRowsData = [];
     extractArrayColumns = [];
     extractHead.innerHTML = "";
     extractBody.innerHTML = "";
-    extractPatternEl.textContent = "Invalid pattern";
+    extractPatternEl.textContent = csvOwner ? "No rows yet" : "Invalid pattern";
     lastPatternViewArgs = null;
     closePlotRoleMenu();
     return;
@@ -29917,35 +30655,22 @@ function renderExtractTable(node) {
   // findExtractColumn) since positions shift as columns are ignored/
   // un-ignored but that identity must not.
   const ignoredSet = new Set(patternNode.ignoredColumns || []);
-  // Plain text: the ELAPSED_COL slot carries the absolute line number
-  // instead (its ts IS the line number, and "elapsed lines since the first
-  // match" would be the least useful of the two).
-  const plainText = nodeIsPlainText(node.id);
+  // No time axis (plain text, a CSV file without a time column): the
+  // ELAPSED_COL slot carries the absolute line/row number instead (its ts IS
+  // that number, and "elapsed lines since the first match" would be the least
+  // useful of the two).
+  const plainText = nodeIsRowNumbered(node.id);
   const entries = applyLevelFilter(getEntries(node.id));
   const pairs = entries.length > 0 && !!entries[0].isPair;
   extractTimeBase = !plainText && entries.length ? entries[0].ts : null;
   extractColumns = [
     { name: "Index", type: "int", colIndex: INDEX_COL },
-    { name: plainText ? "Line" : "t (ms)", type: "int", colIndex: ELAPSED_COL },
+    { name: plainText ? rowNumberWordOf(node.id) : "t (ms)", type: "int", colIndex: ELAPSED_COL },
     ...(pairs ? [{ name: "Δt (ms)", type: "int", colIndex: DT_COL }] : []),
     ...spec.columns.map((c, i) => ({ ...c, colIndex: i })).filter(c => !ignoredSet.has(c.colIndex)),
   ].map(c => ({ ...c, name: getColumnDisplayName(node, c.colIndex, c.name) }));
-  // A pattern restricted to columns (the filter popup's column chips —
-  // e.g. [*] on a JSON Lines column) is applied to the first of them it
-  // matches, the same columns textFilterMatches tests; otherwise to the
-  // message.
-  const restrictCols = patternNode.columns && patternNode.columns.length ? patternNode.columns : null;
-  const matchEntry = e => {
-    if (!restrictCols) return spec.regex.exec(e.message);
-    for (const key of restrictCols) {
-      const m = spec.regex.exec(entryColumnValue(e, key));
-      if (m) return m;
-    }
-    return null;
-  };
   extractRowsData = entries.map((e, r) => {
-    const m = matchEntry(e);
-    const values = spec.columns.map((c, i) => (m ? normalizeExtractedNumber(m[i + 1] ?? "", c) : ""));
+    const values = spec.valuesOf(e);
     // Expando properties on negative indices, not part of the dense
     // spec.columns range — .length and any spec.columns iteration over
     // `values` stay exactly as before (see the r.values.length assertion in
@@ -29972,9 +30697,14 @@ function renderExtractTable(node) {
   // table below — it always shows every placeholder, ignored or not (with a
   // dimmed style for ignored ones); its chips double as the ignore toggle.
   const patternColumns = spec.columns.map((c, i) => ({ ...c, colIndex: i, ignored: ignoredSet.has(i), name: getColumnDisplayName(node, i, c.name) }));
-  renderExtractPatternView(patternNode.value, patternColumns, {
+  // A CSV file has no pattern text: its bar is just the row of column chips.
+  extractToolbar.classList.toggle("csv-columns", csvOwner);
+  renderExtractPatternView(csvOwner ? patternColumns.map(() => "[*]").join(" ") : patternNode.value, patternColumns, {
     onToggle: colIndex => { setColumnIgnored(patternNode, colIndex, !isColumnIgnored(patternNode, colIndex)); renderExtractTable(node); },
-    onKeepOnly: (colIndex, value) => keepOnlyColumnValue(patternNode, colIndex, value),
+    onKeepOnly: (colIndex, value) => {
+      // The chip's value is the table's (a decimal comma already a point): text columns only, so equal to the cell.
+      if (csvOwner) filterForCsvValue(node, colIndex, value); else keepOnlyColumnValue(patternNode, colIndex, value);
+    },
   });
   renderStatsBar(node);
 
@@ -30299,11 +31029,43 @@ function openExtractContextMenu(ev) {
   const col = extractContextMenuColIndex == null ? null : findExtractColumn(extractContextMenuColIndex);
   showArrayViewItems(col && col.arrayBase != null ? col.arrayBase : null);
   el("#ctxExportCsv").classList.remove("hidden");
+  syncCsvValueItems(ev.target.closest("td[data-col]"));
   syncCtxGroups(extractContextMenu);
   extractContextMenu.style.left = ctxMenuLeft(ev.clientX);
   extractContextMenu.classList.remove("hidden");
   extractContextMenu.style.top = ctxMenuTop(extractContextMenu, ev.clientY, 60);
 }
+// A right-clicked cell of a CSV table: "Filter for" / "Exclude" its value.
+let ctxCsvCell = null; // { col, value }
+function syncCsvValueItems(td) {
+  const owner = state.nodes[extractColorOwnerId];
+  const col = td ? +td.dataset.col : -1;
+  const row = td ? extractRowsData[+td.dataset.row] : null;
+  ctxCsvCell = owner && owner.type === "file" && row && col >= 0 ? { col, value: csvCellText(owner, row.entry, col) } : null;
+  const shown = ctxCsvCell ? (ctxCsvCell.value.length > 24 ? ctxCsvCell.value.slice(0, 23) + "…" : ctxCsvCell.value) || "(empty)" : "";
+  [["#ctxCsvFilterValue", "Filter for "], ["#ctxCsvExcludeValue", "Exclude "]].forEach(([id, text]) => {
+    el(id).classList.toggle("hidden", !ctxCsvCell);
+    el(id).textContent = text + "“" + shown + "”";
+  });
+}
+function csvCellText(owner, entry, col) { return entryRawColumnValue(entry, csvOfNode(owner).columns[col].key); }
+// A new filter below `node`: rows whose column `col` holds exactly `value`.
+function filterForCsvValue(node, col, value, inverted) {
+  const csv = csvOfNode(findExtractionAncestor(node));
+  if (!csv || !csv.columns[col]) return;
+  const c = csv.columns[col];
+  createFacetFilterNode(node.id, { key: c.key, label: getColumnDisplayName(node, col, c.name) }, value, inverted);
+  render();
+}
+[["#ctxCsvFilterValue", false], ["#ctxCsvExcludeValue", true]].forEach(([id, inverted]) => {
+  el(id).addEventListener("click", ev => {
+    ev.stopPropagation();
+    closeExtractContextMenu();
+    const node = state.nodes[extractNodeId];
+    if (node && ctxCsvCell) filterForCsvValue(node, ctxCsvCell.col, ctxCsvCell.value, inverted);
+  });
+});
+
 // The array-view items of the extraction context menu, for array column
 // `base` (null hides them); the current view is marked active.
 let extractContextMenuArrayBase = null;
@@ -30322,6 +31084,7 @@ function openArrayViewMenu(base, x, y) {
   closeTreeContextMenu();
   el("#ctxRenameColumn").classList.add("hidden");
   el("#ctxExportCsv").classList.add("hidden");
+  syncCsvValueItems(null);
   showArrayViewItems(base);
   syncCtxGroups(extractContextMenu);
   extractContextMenu.style.left = ctxMenuLeft(x);
@@ -31082,7 +31845,7 @@ function updateRepeatMeta() {
 // Entry detail: the line above the message of a run's head.
 function repeatSpanText(run, zero) {
   const first = run.members[0], last = run.members[run.members.length - 1];
-  if (isPlainTextFormat(first.formatId)) return "";
+  if (isRowNumberedFormat(first.formatId)) return "";
   return displayTimeText(first, zero) + " \u2013 " + displayTimeText(last, zero) + " (" + formatDelta(last.ts - first.ts) + ")";
 }
 function renderDetailRepeat(entry) {
@@ -31982,7 +32745,7 @@ function filterRowDeltaMs(i, e, deltaMap) {
     if (pr && pr.head === prevE && !repeatRunOpen(pr)) prevE = pr.members[pr.members.length - 1];
   }
   return deltaMap ? (deltaMap.has(e.id) ? deltaMap.get(e.id) : null)
-    : (prevE && !isPlainTextFormat(e.formatId)) ? (e.ts - prevE.ts) : null;
+    : (prevE && !isRowNumberedFormat(e.formatId)) ? (e.ts - prevE.ts) : null;
 }
 // The Filtered view's Δt map (null = neighbour-based), see filterRowDeltaMs.
 function filterViewDeltaMap() {
@@ -32047,7 +32810,7 @@ function appendLogRow(frag, i, rc) {
   const timeAttrs = relTimeCellAttrs(e, rc.zero);
   const isZeroRow = !!rc.zero && e.id === rc.zero.id;
   if (isZeroRow) cls += " row-zero";
-  const timeCls = rc.zero && !isPlainTextFormat(e.formatId) ? (isZeroRow ? " t-rel t-zero" : " t-rel") : "";
+  const timeCls = rc.zero && !isRowNumberedFormat(e.formatId) ? (isZeroRow ? " t-rel t-zero" : " t-rel") : "";
   const levelHtml = markFieldHtml(rc.mm, e.level, "level");
   // Custom Columns: the middle (Thread/Location/Method/custom) spans are
   // built from columnDefs instead of three hardcoded fields — see
@@ -33756,6 +34519,7 @@ function closeEscapeOverlays() {
   closePatternMenu();
   closeBurstPopover();
   closeCsvExportDialog();
+  closeCsvOptionsDialog();
   closeExportDialog();
   closeLinkDialog();
   closeAndOrDialog();
@@ -33787,7 +34551,7 @@ function anyEscapeOverlayOpen() {
   const overlayIds = [
     "filterPopup", "settingsDialog", "formatDialog", "linkDialog", "andOrDialog", "gapDialog",
     "timeRangeDialog", "assertDialog", "noteDialog", "substDialog", "pruneDialog",
-    "csvExportDialog", "exportDialog", "sessionExportDialog", "filterLibrarySaveDialog",
+    "csvExportDialog", "csvOptionsDialog", "exportDialog", "sessionExportDialog", "filterLibrarySaveDialog",
     "filterLibraryDialog", "libraryMenu", "helpMenu", "themeEditorDialog", "columnsPanel", "repeatMenu", "colorPickerPopup", "contextMenu",
     "treeContextMenu", "extractContextMenu", "plotFullscreenOverlay", "findBar", "pairPickBanner", "burstPopover",
   ];
@@ -33988,7 +34752,7 @@ function minimapRangeOutOfView(loTs, hiTs) {
 }
 
 function minimapMinSpan() {
-  return nodeIsPlainText(minimapViewRootId) ? 1 : MINIMAP_MIN_SPAN_MS;
+  return nodeIsRowNumbered(minimapViewRootId) ? 1 : MINIMAP_MIN_SPAN_MS;
 }
 // Clamps a requested window into the file and enforces the minimum span;
 // null = the window covers the whole file (or the file is too short to zoom).
@@ -34076,7 +34840,7 @@ function minimapResolutionText() {
   const fmt = v => String(v >= 100 ? Math.round(v) : v >= 10 ? +v.toFixed(1) : +v.toFixed(2));
   const W = Math.max(1, minimapWidth);
   if (minimapBinningMode === "entries") return fmt(minimapIdxN / W) + " entries/px";
-  if (nodeIsPlainText(minimapViewRootId)) return fmt((minimapTMax - minimapTMin + 1) / W) + " lines/px";
+  if (nodeIsRowNumbered(minimapViewRootId)) return fmt((minimapTMax - minimapTMin + 1) / W) + " " + rowNumberWordOf(minimapViewRootId).toLowerCase() + "s/px";
   const ms = (minimapTMax - minimapTMin) / W;
   return ms < 1000 ? fmt(ms) + " ms/px" : (ms / 1000).toFixed(2) + " s/px";
 }
@@ -34088,7 +34852,7 @@ function minimapZoomFraction(view) {
 }
 function minimapZoomChipHtml(rootId, view) {
   const pct = minimapZoomFraction(view) * 100;
-  const ms = !nodeIsPlainText(rootId) && view.to - view.from < 10000;
+  const ms = !nodeIsRowNumbered(rootId) && view.to - view.from < 10000;
   const text = "Zoom " + (pct < 1 ? "<1" : Math.round(pct)) + " % \u00b7 " +
     timeRangeBoundLabel(rootId, view.from, ms) + "\u2013" + timeRangeBoundLabel(rootId, view.to, ms) + "  \u2922 Whole file";
   return '<button type="button" class="minimap-zoom-chip" data-depth="0" title="Back to the whole file">' + escapeHtml(text) + "</button>";
@@ -34124,7 +34888,7 @@ function minimapCrumbsHtml(rootId) {
     (depth === trail.length ? " disabled" : "") + ">" + escapeHtml(label) + "</button>";
   const parts = [crumb("Whole file", 0)];
   trail.forEach((v, i) => {
-    const ms = !nodeIsPlainText(rootId) && v.to - v.from < 10000;
+    const ms = !nodeIsRowNumbered(rootId) && v.to - v.from < 10000;
     parts.push(crumb(timeRangeBoundLabel(rootId, v.from, ms) + "–" + timeRangeBoundLabel(rootId, v.to, ms), i + 1));
   });
   return (crumbsHidden ? "" : '<span class="minimap-crumbs">' + parts.join(" › ") + '</span>') +
@@ -34232,8 +34996,8 @@ function renderTimelineMinimap(rootId, viewEntries) {
     minimapIdxLo = 0;
     minimapIdxN = rootEntries.length;
   }
-  const minimapMeta = nodeIsPlainText(rootId)
-    ? ["<span>Lines <b>" + (minimapFileTMax - minimapFileTMin + 1).toLocaleString("de-DE") + "</b></span>"]
+  const minimapMeta = nodeIsRowNumbered(rootId)
+    ? ["<span>" + rowNumberWordOf(rootId) + "s <b>" + (minimapFileTMax - minimapFileTMin + 1).toLocaleString("de-DE") + "</b></span>"]
     : ["<span>Start <b>" + escapeHtml(formatTime(minimapFileTMin)) + "</b></span>",
       "<span>End <b>" + escapeHtml(formatTime(minimapFileTMax)) + "</b></span>",
       "<span>Duration <b>" + escapeHtml(formatMs(minimapFileTMax - minimapFileTMin)) + "</b></span>"];
@@ -34276,7 +35040,7 @@ function renderTimelineMinimap(rootId, viewEntries) {
   let bucketCount = Math.min(MINIMAP_MAX_BUCKETS, Math.max(MINIMAP_MIN_BUCKETS, Math.round(W / MINIMAP_BUCKET_PX)));
   // A plain-text file's "ts" are consecutive line numbers: more buckets than
   // lines would leave every other bucket empty (a striped minimap).
-  if (nodeIsPlainText(rootId)) bucketCount = Math.max(1, Math.min(bucketCount, minimapTMax - minimapTMin + 1));
+  if (nodeIsRowNumbered(rootId)) bucketCount = Math.max(1, Math.min(bucketCount, minimapTMax - minimapTMin + 1));
   if (view && minimapBinningMode === "entries") bucketCount = Math.max(1, Math.min(bucketCount, minimapIdxN)); // a slice of 5 entries has no use for 100 buckets
   minimapBucketCount = bucketCount;
   // Bucket-index formulas for the two passes below — TIME mode buckets a
@@ -34521,7 +35285,7 @@ function minimapBurstAnalysis(rootId, viewEntries) {
 }
 
 function renderMinimapBursts(rootId, viewEntries) {
-  const timeFile = !!rootId && !nodeIsPlainText(rootId) && minimapRootEntries.length >= 2;
+  const timeFile = !!rootId && !nodeIsRowNumbered(rootId) && minimapRootEntries.length >= 2;
   minimapBurstChip.classList.toggle("hidden", !timeFile);
   timelineMinimapEl.classList.toggle("has-burst-chip", timeFile);
   minimapBurstChip.setAttribute("aria-pressed", showMinimapBursts ? "true" : "false");
@@ -35050,7 +35814,7 @@ function showMinimapDragOverlay(xa, xb) {
   timelineMinimapDragRect.classList.remove("hidden");
 
   const fromTs = minimapXToTs(lo), toTs = minimapXToTs(hi);
-  timelineMinimapDragLabel.textContent = nodeIsPlainText(state.activeId)
+  timelineMinimapDragLabel.textContent = nodeIsRowNumbered(state.activeId)
     ? formatTsFor(state.activeId, fromTs) + " → " + formatTsFor(state.activeId, toTs)
     : formatTime(fromTs) + " → " + formatTime(toTs) + " · " + formatMs(Math.max(0, toTs - fromTs));
   timelineMinimapDragLabel.classList.remove("hidden"); // before the measuring below
@@ -35108,7 +35872,7 @@ function minimapDraftLabelText(d, ms) {
   const n = minimapDraftEntryCount(d.from, d.to);
   const bound = ts => timeRangeBoundLabel(root, ts, ms !== false);
   const range = d.from != null && d.to != null
-    ? bound(d.from) + " – " + bound(d.to) + (nodeIsPlainText(root) ? "" : " · " + formatMs(d.to - d.from))
+    ? bound(d.from) + " – " + bound(d.to) + (nodeIsRowNumbered(root) ? "" : " · " + formatMs(d.to - d.from))
     : d.from != null ? "from " + bound(d.from) : "until " + bound(d.to);
   return range + " · " + n.toLocaleString("de-DE") + " entries";
 }
@@ -35671,7 +36435,7 @@ function tableCellText(e, col, vc, i) {
   switch (col) {
     case "time": return displayTimeText(e, vc.zero);
     case "delta": { const d = vc.deltaAt(i, e); return d == null ? "—" : formatDelta(d); }
-    case "level": return isPlainTextFormat(e.formatId) ? "" : String(e.level == null ? "" : e.level);
+    case "level": return isLevelessFormat(e.formatId) ? "" : String(e.level == null ? "" : e.level);
     case "message": return String(e.message == null ? "" : e.message);
     default: { const v = entryColumnValue(e, col); return v == null ? "" : String(v); }
   }
@@ -37279,9 +38043,9 @@ function collectColumnResizeHandles() {
 // by the person (state.columnVisible, hideable tracks only), or meaningless for
 // plain text. Shared by applyRowGrid and the table text selection (tableSelCols),
 // so a selection never copies a column the person cannot see.
-function rowGridTrackHidden(key, hideable, middle, tier = layoutTier(), plainText = allRootsPlainText()) {
+function rowGridTrackHidden(key, hideable, middle, tier = layoutTier(), noTime = allRootsRowNumbered(), noLevel = allRootsLeveless()) {
   const tierHidden = tier !== "desktop" && (key === "delta" || (middle && (tier === "phone" || key !== "thread")));
-  return tierHidden || (hideable && !columnVisibleFor(key)) || (plainText && (key === "delta" || key === "level"));
+  return tierHidden || (hideable && !columnVisibleFor(key)) || (noTime && key === "delta") || (noLevel && key === "level");
 }
 
 // Recomputes --row-grid from state.columnWidths/columnVisible (plus the
@@ -37296,9 +38060,9 @@ function applyRowGrid() {
   // tier hides it (and Δt) regardless of state.columnVisible, see above.
   // Only plain-text files loaded: the Time track shows line numbers under
   // its own width key ("line") and Δt/Level, meaningless there, collapse.
-  const plainText = allRootsPlainText();
+  const noTime = allRootsRowNumbered(), noLevel = allRootsLeveless();
   const pushTrack = (key, hideable, middle) => {
-    const hidden = rowGridTrackHidden(key, hideable, middle, tier, plainText);
+    const hidden = rowGridTrackHidden(key, hideable, middle, tier, noTime, noLevel);
     const w = hidden ? 0 : columnWidthFor(key);
     parts.push(w + "px");
     x += COLUMN_GRID_GAP + w;
@@ -37308,7 +38072,7 @@ function applyRowGrid() {
       handle.style.display = hidden ? "none" : "";
     }
   };
-  pushTrack(plainText ? "line" : "time", false, false);
+  pushTrack(noTime ? "line" : "time", false, false);
   pushTrack("delta", true, false);
   pushTrack("level", false, false);
   activeColumnDefs().forEach(col => pushTrack(col.key, true, true));
@@ -37455,13 +38219,13 @@ function syncPhoneSheetPanel(hasEntry) {
   const tabs = document.getElementById("lowerTabs");
   revealInStrip(tabs, tabs.querySelector('[aria-selected="true"]'));
 }
-// Phone + extraction node: one hint line above the cards (Table/Plot need a wider screen). Gone elsewhere.
+// Phone + CSV file or extraction node: one hint line above the cards (Table/Plot need a wider screen). Gone elsewhere.
 // Only for a deliberate extraction, i.e. a pattern with typed placeholders ([*:int], as Extract creates):
 // the plain [*] filters from the Patterns tab (tap / hide) also count as extractable for the desktop
 // Table tab (nodeIsExtractionView), but a hint after every pattern action would be noise.
 function phoneExtractHintNode(node) {
   const ex = node ? findExtractionAncestor(node) : null;
-  return !!ex && typeof ex.value === "string" && ex.value.includes("[*:");
+  return !!ex && (ex.type === "file" || (typeof ex.value === "string" && ex.value.includes("[*:")));
 }
 function updatePhoneExtractHint() {
   const node = state.nodes[state.activeId];
@@ -37634,7 +38398,7 @@ function timeZeroChipHtml() {
 }
 // Rewrites just the chips in place (view/entries changed, nothing about the columns).
 function updateTimeZeroChips() {
-  const plainRoots = allRootsPlainText();
+  const plainRoots = allRootsRowNumbered();
   const th = tableHeaderEl.querySelector("[data-time-th]");
   if (!th) return;
   const old = th.querySelector(".zero-chip");
@@ -37658,8 +38422,8 @@ function toggleRelativeTime() {
 }
 function buildRowGridHeaderHtml() {
   let out = "<span></span>";
-  const plainRoots = allRootsPlainText();
-  const timeLabel = plainRoots ? "Line" : "Time";
+  const plainRoots = allRootsRowNumbered();
+  const timeLabel = plainRoots ? allRootsRowWord() : "Time";
   const chip = plainRoots ? "" : timeZeroChipHtml();
   out += '<span class="th th-sortable" data-sort="time" data-time-th>' + timeLabel + chip + '<span class="th-sort-arrow"></span></span>';
   out += '<span class="th th-sortable" data-sort="delta" data-col="delta" title="Δt since the previous entry · click to sort (largest first) · middle-click to hide">Δt<span class="th-sort-arrow"></span></span>';
@@ -37678,7 +38442,7 @@ function buildRowGridHeaderHtml() {
 // positionColumnResizeHandles/applyRowGrid for their placement. No handle
 // for Message: it has no width of its own (1fr grid remainder).
 function buildResizeHandlesHtml() {
-  let out = '<span class="col-resize-handle" data-col="' + (allRootsPlainText() ? "line" : "time") + '" title="Drag to resize"></span>' +
+  let out = '<span class="col-resize-handle" data-col="' + (allRootsRowNumbered() ? "line" : "time") + '" title="Drag to resize"></span>' +
     '<span class="col-resize-handle" data-col="delta" title="Drag to resize"></span>' +
     '<span class="col-resize-handle" data-col="level" title="Drag to resize"></span>';
   activeColumnDefs().forEach(col => {
@@ -37861,7 +38625,7 @@ function renderColumnsPanel() {
   };
   // Only plain-text files loaded: Δt is collapsed regardless (line numbers
   // have no time delta — see applyRowGrid), so it isn't offered either.
-  if (!allRootsPlainText()) addRow("delta", "Δt");
+  if (!allRootsRowNumbered()) addRow("delta", "Δt");
   activeColumnDefs().forEach(col => addRow(col.key, col.label));
   addRow("message", "Message");
 }
@@ -38013,7 +38777,7 @@ function autofitColumnWidth(key) {
     if (key === "time" || key === "line") text = entryTimeText(e);
     else if (key === "delta") {
       const prev = i > 0 ? entries[i - 1] : null;
-      const dm = prev && !isPlainTextFormat(e.formatId) ? (e.ts - prev.ts) : null;
+      const dm = prev && !isRowNumberedFormat(e.formatId) ? (e.ts - prev.ts) : null;
       text = dm == null ? "—" : formatDelta(dm);
     }
     // Everything else (level/thread/location/method, and any custom column)
@@ -39999,7 +40763,7 @@ async function readParseFileNode(node, name, file, handle, parseOpts) {
 // sniffs a UTF-16 BOM, which the byte-range route doesn't decode — `encoding`
 // is the resolved label, a UTF-16 one stays on the text route).
 async function canParseBlobInWorker(file, formatId, encoding) {
-  if (typeof Worker === "undefined" || isPlainTextFormat(formatId || DEFAULT_FORMAT_ID)) return false;
+  if (typeof Worker === "undefined" || isPlainTextFormat(formatId || DEFAULT_FORMAT_ID) || isCsvFormat(formatId)) return false;
   if (encoding && /^utf-16/.test(encoding)) return false;
   if (!file || !(file.size > 0) || typeof file.slice !== "function") return false;
   try {
@@ -40189,7 +40953,9 @@ async function loadFileDescriptorsImpl(descs) {
     })().catch(err => ({ err }));
   });
 
-  const mergeable = queuedNodes.filter(n => n.textSyntax === undefined);
+  // Tables open side by side: merging them is a deliberate step (tree selection).
+  const mergesOnLoad = n => n.textSyntax === undefined && !isCsvFormat(resolveFormatIdForFilename(n.name));
+  const mergeable = queuedNodes.filter(mergesOnLoad);
   const mergeAfter = mergeable.length > 1 ? await confirmMergeOnLoad(mergeable.map(n => n.name)) : false;
 
   // Create the merge FIRST (person-requested this session), before any
@@ -40265,7 +41031,7 @@ async function loadFileDescriptorsImpl(descs) {
         return null;
       }
     }));
-    loadedIds.push(...results.filter(id => id != null && state.nodes[id] && state.nodes[id].textSyntax === undefined));
+    loadedIds.push(...results.filter(id => id != null && state.nodes[id] && mergesOnLoad(state.nodes[id])));
   } finally {
     if (needsFinalRender) render();
   }
@@ -40961,6 +41727,7 @@ function isTailLive(t) {
 // finishes it. Returns true if anything visible changed.
 function appendTailText(node, chunkText) {
   const formatId = node.formatId || DEFAULT_FORMAT_ID;
+  if (isCsvFormat(formatId)) return appendCsvTailText(node, chunkText);
   const compiled = getCompiledFormat(formatId);
   const text = node.tail.pending + chunkText;
   const lines = text.split(/\r\n|\n/);
@@ -41373,7 +42140,7 @@ const FOLDER_SCAN_MS = 3000;
 // (nativeDirHandle) — it filters by suffix only, the page refines here.
 // Once any format rule exists the native listing is asked for every file
 // instead (folderListingExtensions), since a rule's glob can name any suffix.
-const FOLDER_WATCH_EXTENSIONS = [".log", ".jsonl"];
+const FOLDER_WATCH_EXTENSIONS = [".log", ".jsonl"].concat(TABLE_FILE_EXTENSIONS.map(e => "." + e));
 const GZIP_LOG_EXTENSION = ".gz";
 function isCompatibleFolderFile(name) {
   const lower = name.toLowerCase();
@@ -42469,7 +43236,7 @@ function desiredFolderPreloads(folder) {
   const out = new Map();
   for (const rec of resolveFolderMinimapTargets(folder)) {
     if (rec.nodeId && state.nodes[rec.nodeId]) continue;
-    if (inlineViewableKind(rec.name) || isTextFileName(rec.name)) continue;
+    if (inlineViewableKind(rec.name) || isWholeTextFileName(rec.name)) continue;
     const fmt = state.logFormats.find(f => f.id === resolveFormatIdForFilename(rec.name));
     if (fmt && fmt.mode === "meta") continue;
     out.set(folder.id + "|" + folderFileKey(rec), {
@@ -42495,7 +43262,7 @@ function cursorPreloadTarget() {
   if (!item) return null;
   const name = item.name;
   if (isZip ? !isLogZipEntry(item) : (item.nodeId && state.nodes[item.nodeId])) return null;
-  if (inlineViewableKind(name) || isTextFileName(name) || mightBePhiloggExport(name)) return null;
+  if (inlineViewableKind(name) || isWholeTextFileName(name) || mightBePhiloggExport(name)) return null;
   const fmt = state.logFormats.find(f => f.id === resolveFormatIdForFilename(name));
   if (fmt && fmt.mode === "meta") return null;
   const owned = n => n && n.type === "file" && !n.preload && n.name === name && (isZip ? n.zipId === owner.id : n.folderId === owner.id);
@@ -42689,7 +43456,7 @@ async function probeFolderFileRangeUncached(folder, rec) {
   // the probed byte window) or none. Not supported in v1: degrade to the
   // existing "probed, no range found" sentinel rather than probe wrong.
   const fmt0 = state.logFormats.find(f => f.id === formatId);
-  if (fmt0 && fmt0.mode === "meta") return (rec._range = null);
+  if ((fmt0 && fmt0.mode === "meta") || isWholeTextFileName(rec.name)) return (rec._range = null);
   // Same sentinel for a gzip file: its head/tail byte windows are
   // compressed data, and inflating the whole file just to probe it would
   // defeat the probe's whole point (cheap, near-constant cost). Also keeps
@@ -43994,7 +44761,7 @@ function renderLiveResults(hits, baseEntries, hitRe, inverted, captures, target 
     bar.className = "col-bar";
     const time = document.createElement("span");
     time.className = "filter-sample-time";
-    time.textContent = isPlainTextFormat(e.formatId) ? String(e.ts) : formatTime(e.ts).slice(11); // HH:mm:ss.SSS
+    time.textContent = isRowNumberedFormat(e.formatId) ? String(e.ts) : formatTime(e.ts).slice(11); // HH:mm:ss.SSS
     const msg = document.createElement("span");
     msg.className = "filter-sample-msg";
     msg.title = e.message;
@@ -45011,7 +45778,7 @@ function openContextMenu(ev, entry) {
   ctxEntry = entry;
   ctxFilterColumn = resolveContextFilterColumn(ev);
   ctxFilterForColumnLabel.textContent = "Filter for this " + ctxFilterColumn.label;
-  ctxMeta.textContent = isPlainTextFormat(entry.formatId) ? "Line " + entry.ts : formatTime(entry.ts);
+  ctxMeta.textContent = isRowNumberedFormat(entry.formatId) ? rowNumberWord(entry.formatId) + " " + entry.ts : formatTime(entry.ts);
   // Consume the text captured by this right-click's listener (captureCtxSelection);
   // a direct openContextMenu call without a capture shows no such item.
   ctxMenuSelectionText = ctxSelectionText; ctxSelectionText = null;
@@ -45027,7 +45794,7 @@ function openContextMenu(ev, entry) {
   ctxNote.style.display = bookmarkable ? "" : "none";
   if (bookmarkable) ctxNoteLabel.textContent = state.notes.has(entry.id) ? "Edit note" : "Add note";
   // Time zero (relative time): same eligibility as bookmarks, minus plain text (no timestamps).
-  const zeroable = bookmarkable && !isPlainTextFormat(entry.formatId);
+  const zeroable = bookmarkable && !isRowNumberedFormat(entry.formatId);
   ctxTimeZero.style.display = zeroable ? "" : "none";
   if (zeroable) ctxTimeZeroLabel.textContent = isTimeZeroRow(entry) ? "Clear time zero" : "Set as time zero";
   // "Filter from selection" only makes sense with an actual multi-selection
@@ -45043,7 +45810,7 @@ function openContextMenu(ev, entry) {
   ctxExtractMessage.style.display =
     currentLayoutTier !== "phone" && buildNumericExtractPattern(entryColumnValue(entry, "message")) !== null ? "" : "none";
   // "Pair with…": a real row only (never a link-view pair gutter), and only where timestamps exist.
-  ctxPairWith.style.display = !entry.isPair && bookmarkable && !isPlainTextFormat(entry.formatId) ? "" : "none";
+  ctxPairWith.style.display = !entry.isPair && bookmarkable && !isRowNumberedFormat(entry.formatId) ? "" : "none";
   syncCtxRowViewItems(ev, entry);
   // "Why is this row here?": a real row only (the explanation is per log entry, never a link-view pair).
   ctxWhyRow.style.display = !entry.isPair && entryIndex[entry.id] ? "" : "none";
@@ -45147,7 +45914,7 @@ function isTimeZeroRow(entry) {
 el("#ctxTimeZero").addEventListener("click", () => {
   const entry = ctxEntry;
   closeContextMenu();
-  if (!entry || !entryIndex[entry.id] || isPlainTextFormat(entry.formatId)) return;
+  if (!entry || !entryIndex[entry.id] || isRowNumberedFormat(entry.formatId)) return;
   if (isTimeZeroRow(entry)) { state.timeZeroId = null; state.relativeTime = false; }
   else { state.timeZeroId = entry.id; state.relativeTime = true; }
   applyTimeZeroChange();
@@ -45356,7 +46123,7 @@ function openFilterForEntryColumn(entry, column) {
 // merged entry; a meta-format stream matches globs by its physical name) and the format's substitutable columns
 // in which this entry has a value. null for anything that cannot take a rule (pair rows, plain text, no columns).
 function substContextFor(entry) {
-  if (!entry || entry.isPair || !entryIndex[entry.id] || isPlainTextFormat(entry.formatId)) return null;
+  if (!entry || entry.isPair || !entryIndex[entry.id] || isPlainTextFormat(entry.formatId) || isCsvFormat(entry.formatId)) return null;
   const fmt = findLogFormat(entry.formatId);
   if (!fmt || fmt.mode === "meta") return null;
   const rootId = findRootIdForEntry(entry.id);
@@ -46230,6 +46997,7 @@ const TOOLBAR_HINTS = {
   addToSelection: { desc: "Add the selected rows to a selection filter (existing or new)." },
   // Table / Plot toolbars
   tableExportCsvBtn: { desc: "Export the extraction table as a CSV file." },
+  tableCsvOptionsBtn: { desc: "Change how this file is read: delimiter, header row, decimal separator, time column." },
   tableAssertBtn: { desc: "Flag values of the selected column outside a min/max range or a target ± tolerance." },
   plotFullscreenBtn: { desc: "Show the plot fullscreen." },
   plotSaveImageBtn: { desc: "Save the plot as a PNG image." },
@@ -46974,7 +47742,7 @@ function treeCtxInfoRows(node) {
     if (fmt && fmt.name) rows.push(["Format", fmt.name]);
     let lo = Infinity, hi = -Infinity;
     for (const e of node.entries) { const t = e.ts; if (typeof t === "number" && isFinite(t)) { if (t < lo) lo = t; if (t > hi) hi = t; } }
-    if (lo <= hi && !isPlainTextFormat(node.formatId)) {
+    if (lo <= hi && !isRowNumberedFormat(node.formatId)) {
       const a = formatTime(lo);
       let b = formatTime(hi);
       if (a.slice(0, 10) === b.slice(0, 10) && /^\d{4}-/.test(b)) b = b.slice(11);
@@ -47192,8 +47960,10 @@ function describeBulkActions(nodes) {
   if (allFiles) {
     // A plain-text file's ts are line numbers, not times — interleaving it
     // with anything by ts would be meaningless.
-    if (nodes.some(n => isPlainTextFormat(n.formatId))) {
-      return { actions: [], short: "Plain-text files can't be merged", note: "Plain-text files have line numbers instead of timestamps and can't be merged." };
+    if (nodes.some(n => isRowNumberedFormat(n.formatId))) {
+      return nodes.some(n => isPlainTextFormat(n.formatId))
+        ? { actions: [], short: "Plain-text files can't be merged", note: "Plain-text files have line numbers instead of timestamps and can't be merged." }
+        : { actions: [], short: "Tables without a time column can't be merged", note: "A CSV file without a time column has row numbers instead of timestamps and can't be merged." };
     }
     return { actions: [{ action: "merge", label:"Merge " + nodes.length + " files", icon: ICON_MERGE }] };
   }
@@ -47512,6 +48282,13 @@ function openTreeContextMenu(ev, clickedId) {
     if (node.type === "file" && !node.merged && node.entries && node.entries.length) {
       edit.push({ action: "clockOffset", label: "Adjust clock…", icon: ICON_CLOCK });
     }
+    // How a table file is read; a .txt file can become one and back.
+    if (node.type === "file" && !node.merged && isCsvFormat(node.formatId)) {
+      edit.push({ action: "csvOptions", label: "CSV options…", icon: ICON_TABLE });
+      edit.push({ action: "tableAsText", label: "Open as plain text", icon: ICON_FILE });
+    } else if (node.type === "file" && isPlainTextFormat(node.formatId) && !plainTextSyntaxOf(node) && node.entries.length) {
+      edit.push({ action: "csvOptions", label: "Open as table…", icon: ICON_TABLE });
+    }
     // Applying a library preset is not offered here: it lives in the
     // "Library ▾" menu of #viewBar (openLibraryMenu), which targets the
     // selected/active node. (Loading a saved filter FILE goes through the
@@ -47656,6 +48433,14 @@ treeContextMenu.addEventListener("click", ev => {
   }
   if (action === "linkWith") {
     if (treeCtxId) openLinkWithNode(treeCtxId);
+    return;
+  }
+  if (action === "csvOptions") {
+    if (treeCtxId) openCsvOptionsDialog(treeCtxId);
+    return;
+  }
+  if (action === "tableAsText") {
+    if (treeCtxId && state.nodes[treeCtxId]) openTableAsText(state.nodes[treeCtxId]);
     return;
   }
   if (action === "clockOffset") {
@@ -48885,6 +49670,94 @@ el("#csvExportConfirm").addEventListener("click", async () => {
   await saveCsvToFile(csvText);
 });
 
+/* ===================== CSV options dialog =====================
+   How a table file is read (see "CSV / TSV tables"), prefilled with what the
+   file says about itself. Opened from the Table toolbar, a file's context menu
+   (a .txt file becomes a table through it) and the format-mismatch panel. Every
+   change is re-read from the file's text right away, so the column list below
+   shows what Apply will give. */
+const csvOptionsDialog = el("#csvOptionsDialog");
+const csvOptionsDelimiter = el("#csvOptionsDelimiter"), csvOptionsHeader = el("#csvOptionsHeader");
+const csvOptionsDecimal = el("#csvOptionsDecimal"), csvOptionsTime = el("#csvOptionsTime");
+let csvOptions = null; // { nodeId, text, spec }
+function csvOptionsText(node) {
+  return node.noFormatMatch && !node.entries.length ? node.noFormatMatch.text : rebuildFileText(node);
+}
+function openCsvOptionsDialog(nodeId) {
+  const node = state.nodes[nodeId];
+  if (!node || node.type !== "file" || node.merged) return;
+  const text = csvOptionsText(node);
+  const csv = csvOfNode(node);
+  csvOptions = { nodeId, text, spec: csv ? csv.spec : null };
+  el("#csvOptionsFile").textContent = node.name;
+  if (!csv) refreshCsvOptions({}); else fillCsvOptions();
+  csvOptionsDialog.classList.remove("hidden");
+  csvOptionsDelimiter.focus();
+}
+function closeCsvOptionsDialog() { csvOptionsDialog.classList.add("hidden"); csvOptions = null; }
+function refreshCsvOptions(fixed) {
+  if (!csvOptions) return;
+  csvOptions.spec = sniffCsvSpec(csvOptions.text, state.nodes[csvOptions.nodeId].name, fixed);
+  fillCsvOptions();
+  if (fixed.t >= 0 && csvOptions.spec && csvOptions.spec.t !== fixed.t) showCopyToast("This column holds no readable timestamps");
+}
+function fillCsvOptions() {
+  const spec = csvOptions.spec, csv = spec && csvOfFormat(csvFormatIdOf(spec));
+  el("#csvOptionsApply").disabled = !csv;
+  if (spec) {
+    if (![...csvOptionsDelimiter.options].some(o => o.value === spec.d)) csvOptionsDelimiter.add(new Option(spec.d, spec.d));
+    csvOptionsDelimiter.value = spec.d;
+    pillSet(csvOptionsHeader, spec.h !== undefined);
+    csvOptionsDecimal.value = spec.dc ? "," : ".";
+  }
+  csvOptionsTime.innerHTML = "";
+  csvOptionsTime.add(new Option("None (row number)", "-1"));
+  if (csv) csv.columns.forEach((c, i) => csvOptionsTime.add(new Option(i === spec.t && spec.t2 !== undefined ? c.name + " + " + csv.columns[spec.t2].name : c.name, String(i))));
+  csvOptionsTime.value = String(csv && csv.timed ? spec.t : -1);
+  el("#csvOptionsColumns").textContent = csv ? csv.columns.map(c => c.name).join(" · ") : "No row below the header.";
+}
+function readCsvOptions() {
+  return { d: csvOptionsDelimiter.value, header: pillGet(csvOptionsHeader), dc: csvOptionsDecimal.value === ",", t: +csvOptionsTime.value };
+}
+// Another delimiter makes another table: everything else is found out anew.
+csvOptionsDelimiter.addEventListener("change", () => refreshCsvOptions({ d: csvOptionsDelimiter.value }));
+csvOptionsHeader.addEventListener("change", () => {
+  const o = readCsvOptions();
+  refreshCsvOptions({ d: o.d, header: o.header, dc: o.dc });
+});
+csvOptionsDecimal.addEventListener("change", () => refreshCsvOptions(readCsvOptions()));
+csvOptionsTime.addEventListener("change", () => refreshCsvOptions(readCsvOptions()));
+csvOptionsDialog.addEventListener("click", ev => { if (ev.target === csvOptionsDialog) closeCsvOptionsDialog(); });
+el("#csvOptionsCancel").addEventListener("click", closeCsvOptionsDialog);
+el("#csvOptionsApply").addEventListener("click", () => {
+  const node = csvOptions && state.nodes[csvOptions.nodeId], spec = csvOptions && csvOptions.spec, text = csvOptions && csvOptions.text;
+  closeCsvOptionsDialog();
+  if (node && spec) openFileAsTable(node, spec, text);
+});
+el("#tableCsvOptionsBtn").addEventListener("click", ev => {
+  ev.stopPropagation();
+  const owner = findExtractionAncestor(state.nodes[state.activeId]);
+  if (owner) openCsvOptionsDialog(owner.id);
+});
+// Re-reads a file node under `spec` and shows its table.
+async function openFileAsTable(node, spec, text) {
+  const formatId = csvFormatIdOf(spec);
+  const names = csv => (csv ? JSON.stringify(csv.columns.map(c => c.name)) : "");
+  // Table/plot settings are keyed by column position: other columns, other settings.
+  if (names(csvOfNode(node)) !== names(csvOfFormat(formatId))) CSV_VIEW_FIELDS.forEach(k => { delete node[k]; });
+  else if (node.plotConfig) node.plotConfig.xCol = null; // the time axis may have come or gone
+  delete node.textSyntax; delete node.textLayout; delete node.textRaw;
+  await reparseFileWithFormat(node, formatId, text);
+  if (node.id === state.activeId) applyFhView("table"); else nodeLastView.set(node.id, "table");
+}
+async function openTableAsText(node) {
+  const text = rebuildFileText(node);
+  CSV_VIEW_FIELDS.forEach(k => { delete node[k]; });
+  node.textSyntax = null;
+  await reparseFileWithFormat(node, PLAINTEXT_FORMAT_ID, text);
+  if (node.id === state.activeId) applyFhView("text"); else nodeLastView.set(node.id, "text");
+}
+
 /* ===================== Export / Share (ticket-oriented) =====================
    FEATURE_BACKLOG.md #31 + #32, combined — see docs/export.md for the
    concept. Two outputs for communicating an analysis through a ticket:
@@ -49647,7 +50520,7 @@ function openTimeRangeDialog(mode, targetId, prefill) {
   const range = prefill || { from: null, to: null };
   const rootId = getRootFileId(targetId), root = rootId ? state.nodes[rootId] : null;
   const entries = root && root.entries ? root.entries : [];
-  const plain = nodeIsPlainText(targetId);
+  const plain = nodeIsRowNumbered(targetId);
   const firstTs = entries.length ? entries[0].ts : null, lastTs = entries.length ? entries[entries.length - 1].ts : null;
   const fileDay = firstTs != null ? trDayStr(firstTs) : trDayStr(Date.now());
   const singleDay = !plain && (firstTs == null || trDayStr(lastTs) === fileDay) &&
@@ -49903,7 +50776,7 @@ function computePruneKeep(node, root) {
 function canPruneToNode(node) {
   if (!node || node.type !== "filter") return false;
   const root = state.nodes[getRootFileId(node.id)];
-  if (!root || root.type !== "file" || !root.entries || isPlainTextFormat(root.formatId)) return false;
+  if (!root || root.type !== "file" || !root.entries || isRowNumberedFormat(root.formatId)) return false;
   if (typeof root.loadFraction === "number" || root.queued) return false; // still loading
   const result = getEntries(node.id);
   if (!result || !result.length) return false;
@@ -55018,7 +55891,7 @@ async function saveFormatEdit() {
   renderFormatRuleFormatOptions();
   renderLevelBar(); // its buttons/order come from the formats currently in play
   refreshColumnState(); // its columns/header likewise come from the formats currently in play
-  lastColumnStateKey = activeColumnDefs().map(c => c.key).join(",") + "|" + activeMessageVisible() + "|" + allRootsPlainText(); // keep render()'s own memo check in sync, avoid a redundant second refresh on its next call
+  lastColumnStateKey = activeColumnDefs().map(c => c.key).join(",") + "|" + activeMessageVisible() + "|" + allRootsRowNumbered() + allRootsLeveless(); // keep render()'s own memo check in sync, avoid a redundant second refresh on its next call
   if (afterSave && fmt.mode !== "meta") await afterSave(fmt.id);
 }
 
@@ -56334,6 +57207,7 @@ function rebuildFileText(node) {
   // A JSON text file: the file's own text (the entries may be its pretty
   // print — re-parsing that raw would double-apply the layout).
   if (typeof node.textRaw === "string") return node.textRaw;
+  if (isCsvFormat(node.formatId) && !node.merged) return rebuildCsvText(node);
   // No line matched the format (0 entries): the text itself is what to keep,
   // or a restore would find an empty file.
   if (node.noFormatMatch && !node.entries.length) return node.noFormatMatch.text;
@@ -56576,6 +57450,7 @@ function serializeFilterTreeForCache(fileNode) {
 function buildCacheMeta() {
   const fileOrder = [];
   const filters = {};
+  const csvViews = {}; // cacheKey -> csvViewFieldsOf
   const bookmarks = [];
   const notes = [];
   let active = null;
@@ -56587,6 +57462,8 @@ function buildCacheMeta() {
     fileOrder.push(root.cacheKey);
     const { roots, refs } = serializeFilterTreeForCache(root);
     filters[root.cacheKey] = roots;
+    const csvView = csvViewFieldsOf(root);
+    if (csvView) csvViews[root.cacheKey] = csvView;
     if (state.activeId && (state.activeId === rootId || refs[state.activeId] !== undefined)) {
       active = { file: root.cacheKey, ref: state.activeId === rootId ? null : refs[state.activeId] };
     }
@@ -56645,6 +57522,7 @@ function buildCacheMeta() {
     savedAt: Date.now(),
     fileOrder,
     filters,
+    csvViews,
     bookmarks,
     notes,
     timeZero,
@@ -56913,6 +57791,8 @@ async function restoreSessionFromCache(metaIn) {
       }
     }
 
+    Object.keys(meta.csvViews || {}).forEach(key => { if (byKey[key]) applyCsvViewFields(byKey[key], meta.csvViews[key]); });
+
     (meta.bookmarks || []).forEach(b => {
       const fileNode = byKey[b.file];
       const entry = fileNode && fileNode.entries[b.ordinal];
@@ -57131,6 +58011,11 @@ function buildSessionExport(fileIds, embedTextIds) {
     // export; they are applied only when the embedded log is materialized
     // (addSessionRecordText), never to a match against the importer's own file.
     if (node.pruned) rec.pruned = node.pruned;
+    // A CSV file: how it was read (delimiter, header, time column, …) and its
+    // table/plot settings.
+    if (csvOfNode(node) && !node.merged) rec.csvFormat = node.formatId;
+    const csvView = csvViewFieldsOf(node);
+    if (csvView) rec.csvView = csvView;
     files.push(rec);
     perFile.set(id, { rec, refs });
   }
@@ -57321,6 +58206,7 @@ function applyImportedClockOffset(rec, fileNode) {
 // the exported window, so every bookmark's stored ordinal is valid outright.
 function applySessionEntryByOrdinal(rec, fileNode) {
   applyImportedClockOffset(rec, fileNode);
+  applyCsvViewFields(fileNode, rec.csvView);
   const refMap = materializeCachedFilters(fileNode, Array.isArray(rec.filters) ? rec.filters : []);
   let placed = 0, total = 0;
   (rec.bookmarks || []).forEach(b => {
@@ -57603,7 +58489,7 @@ async function addSessionRecordTextInner(rec, name, text) {
     if (rec.textLayout === "pretty" || rec.textLayout === "raw") placeholder.textLayout = rec.textLayout;
     return await addFile(name, text, undefined, PLAINTEXT_FORMAT_ID, placeholder);
   }
-  const formatId = rec.logFormat ? await ensureSessionLogFormat(rec.logFormat) : null;
+  const formatId = csvOfFormat(rec.csvFormat) ? rec.csvFormat : rec.logFormat ? await ensureSessionLogFormat(rec.logFormat) : null;
   return formatId ? await addFile(name, text, undefined, formatId) : await addFile(name, text);
 }
 
@@ -58206,12 +59092,14 @@ function llmExtractValuesOf(spec, restrictCols, e) {
 function llmExtractRows(node) {
   const patternNode = findExtractionAncestor(node);
   if (!patternNode) return null;
-  const spec = compileExtractPattern(patternNode.value);
+  const spec = extractionOf(patternNode);
   if (!spec) return null;
   const restrictCols = patternNode.columns && patternNode.columns.length ? patternNode.columns : null;
   const rows = [];
-  for (const e of getEntries(node.id)) rows.push({ entry: e, values: llmExtractValuesOf(spec, restrictCols, e) });
+  for (const e of getEntries(node.id)) rows.push({ entry: e, values: spec.valuesOf(e) });
   const columns = spec.columns.map((c, i) => ({ index: i + 1, name: getColumnDisplayName(node, i, c.name), type: c.type }));
+  // A CSV column is addressed by a one-placeholder pattern restricted to it.
+  if (patternNode.type === "file") columns.forEach((c, i) => Object.assign(c, { pattern: csvColumnPattern(patternNode, c), slot: 0, restrict: [spec.columns[i].key] }));
   return { patternNode, pattern: patternNode.value, restrict: restrictCols, spec, columns, rows };
 }
 
@@ -58239,19 +59127,20 @@ function llmPatternExtractRows(id) {
 // pattern text, the placeholder's 0-based position in it and the owner's
 // `columns` restriction (what create_filter / create_link rebuild patterns from).
 function llmExtractColumns(ex) {
-  const out = ex.columns.map(c => ({ ...c, from: null, pattern: ex.pattern, slot: c.index - 1, restrict: ex.restrict, valueAt: i => ex.rows[i].values[c.index - 1] }));
+  const out = ex.columns.map(c => ({ pattern: ex.pattern, slot: c.index - 1, restrict: ex.restrict, ...c, from: null, valueAt: i => ex.rows[i].values[c.index - 1] }));
   const seen = new Set(out.map(c => c.name.toLowerCase()));
   let anc = ex.patternNode && state.nodes[ex.patternNode.parentId];
   while (anc && (anc = findExtractionAncestor(anc))) {
-    const spec = compileExtractPattern(anc.value);
+    const spec = extractionOf(anc);
     if (spec) {
+      const csv = anc.type === "file";
       const restrictCols = anc.columns && anc.columns.length ? anc.columns : null;
-      const vals = ex.rows.map(r => llmExtractValuesOf(spec, restrictCols, r.entry));
+      const vals = ex.rows.map(r => spec.valuesOf(r.entry));
       spec.columns.forEach((c, k) => {
         const name = getColumnDisplayName(anc, k, c.name);
         if (seen.has(name.toLowerCase())) return;
         seen.add(name.toLowerCase());
-        out.push({ index: null, name, type: c.type, from: anc.id, pattern: anc.value, slot: k, restrict: restrictCols, valueAt: i => vals[i][k] });
+        out.push({ index: null, name, type: c.type, from: anc.id, pattern: csv ? csvColumnPattern(anc, c) : anc.value, slot: csv ? 0 : k, restrict: csv ? [c.key] : restrictCols, valueAt: i => vals[i][k] });
       });
     }
     anc = state.nodes[anc.parentId];
@@ -59296,8 +60185,8 @@ function llmStatsOverSources(args) {
 // view over nodeId's file — the strings llmTime produces. NaN when unreadable.
 function llmParseTime(nodeId, text) {
   const s = String(text == null ? "" : text).trim();
-  if (nodeIsPlainText(nodeId)) {
-    const m = /^(?:line\s*)?(\d+(?:\.\d+)?)$/i.exec(s);
+  if (nodeIsRowNumbered(nodeId)) {
+    const m = /^(?:line\s*|row\s*)?(\d+(?:\.\d+)?)$/i.exec(s);
     return m ? +m[1] : NaN;
   }
   const ms = f => (f ? +(f + "00").slice(0, 3) : 0);
@@ -59322,13 +60211,13 @@ function llmToolTimeline(args) {
   const tl = analysisTimeline(target.entries, { buckets: args.buckets });
   const out = { nodeId: target.node ? target.node.id : String(nodeId), entries: tl.entries };
   if (!tl.entries) { out.note = "No entries."; return out; }
-  const plain = nodeIsPlainText(target.fileId);
+  const plain = nodeIsRowNumbered(target.fileId);
   out.from = llmTime(target.fileId, tl.from);
   out.to = llmTime(target.fileId, tl.to);
   out.bucketMs = Math.round(tl.bucketMs);
   out.counts = tl.counts;
   out.usualPerSec = tl.usualPerSec;
-  if (plain) { out.bursts = []; out.note = "Plain-text file: no time axis, so no bursts."; return out; }
+  if (plain) { out.bursts = []; out.note = (nodeIsPlainText(target.fileId) ? "Plain-text file" : "Table without a time column") + ": no time axis, so no bursts."; return out; }
   out.bursts = tl.bursts.map(b => ({
     from: llmTime(target.fileId, b.from), to: llmTime(target.fileId, b.to), count: b.count, factor: b.factor, levels: b.levels,
     topTypes: b.topPatterns.map(p => ({ patternId: llmPatternIdFor(target.fileId, p.key, p.floatMask), type: patternDisplayText(p.key), count: p.count })),
@@ -59709,7 +60598,7 @@ function llmFormatRefreshUi() {
     renderFormatRuleFormatOptions();
     renderLevelBar();
     refreshColumnState();
-    lastColumnStateKey = activeColumnDefs().map(c => c.key).join(",") + "|" + activeMessageVisible() + "|" + allRootsPlainText();
+    lastColumnStateKey = activeColumnDefs().map(c => c.key).join(",") + "|" + activeMessageVisible() + "|" + allRootsRowNumbered() + allRootsLeveless();
   } catch (e) { /* the UI follows on its next render */ }
 }
 function llmConfigFileNodes() {

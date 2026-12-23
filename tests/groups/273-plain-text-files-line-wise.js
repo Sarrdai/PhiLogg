@@ -57,7 +57,7 @@ group(273);
     T.state.activeId = f.id;
     w.applyFhView("filter");
     w.render();
-    assert(w.allRootsPlainText(), "sanity: every root is plain text");
+    assert(w.allRootsRowNumbered(), "sanity: every root is plain text");
     const header = d.querySelector("#tableHeader .row-grid").textContent;
     assert(header.includes("Line") && !header.includes("Time") && !header.includes("Thread"), "header: Line, no Time/Thread (" + header + ")");
     const grid = d.documentElement.style.getPropertyValue("--row-grid").trim().split(/\s+/);

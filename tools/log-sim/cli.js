@@ -26,7 +26,7 @@ Content
       --encoding <name>    write the files in windows-1252 | iso-8859-15 | windows-1250 |
                            windows-1251 | utf-8 (default); characters the encoding
                            lacks become "?" (the Encoding setting of a PhiLogg format)
-      --ts-offset <off>    syslog / jsonl / logfmt / mixed: write timestamps with a UTC offset
+      --ts-offset <off>    syslog / jsonl / logfmt / csv / tsv / mixed: write timestamps with a UTC offset
                            suffix, Z or +HH:MM / +HHMM / -HH:MM, the wall clock shifted so
                            the instant is unchanged (default: syslog "Z", jsonl/logfmt none)
 
@@ -218,7 +218,7 @@ async function follow(a, o, log) {
   const openNext = () => {
     fileNo++;
     file = isDir ? path.join(dir, prefix + "-" + fileNo + fmt.ext) : a.out;
-    fs.writeFileSync(file, "");
+    fs.writeFileSync(file, gen.head());
     lines = 0;
     log("writing " + file);
   };

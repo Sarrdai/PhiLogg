@@ -439,9 +439,11 @@
       currentFileName = prefixOf(o) + "-" + fileIndex + sim.FORMATS[o.format].ext;
       fileHandle = await dirHandle.getFileHandle(currentFileName, { create: true });
       const w = await fileHandle.createWritable({ keepExistingData: false });
+      const head = liveGen ? liveGen.head() : ""; // a table's header record
+      await w.write(head);
       await w.close();
       linesInFile = 0;
-      bytesInFile = 0;
+      bytesInFile = new Blob([head]).size;
       logToPanel("── started " + currentFileName + " ──", "marker");
       updateStatus();
     });
@@ -526,9 +528,11 @@
     if (timerId) { clearTimeout(timerId); timerId = null; }
     await enqueue(async () => {
       const w = await fileHandle.createWritable({ keepExistingData: false });
+      const head = liveGen ? liveGen.head() : ""; // a table's header record
+      await w.write(head);
       await w.close();
       linesInFile = 0;
-      bytesInFile = 0;
+      bytesInFile = new Blob([head]).size;
     });
     logToPanel("── truncated " + currentFileName + " ──", "marker");
     if (wasRunning) {
