@@ -275,7 +275,7 @@ if (groupSelected()) {
     section("minimap-bursts j. Link view: bursts of the shown pairs' entries, unsorted flatten handled");
     const f = await simFile(w, ["bursts", "basic", "motion"], 12000, 5);
     const link = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
-    T.state.activeId = link.id; T.state.entriesView = "filter";
+    T.state.activeId = link.id;
     w.render();
     assert(!chipOf(d).classList.contains("hidden"), "chip on the Link view's minimap");
     assert(flagsOf(d).every(fl => /^\d/.test(fl.textContent)), "flags (if any) are well formed");

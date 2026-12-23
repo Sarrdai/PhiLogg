@@ -1,1 +1,0 @@
-show(S.errors, "highlight");

@@ -24,7 +24,7 @@ if (groupSelected()) {
 
     section("link-row-actions a. List: a block click enables Message/Extract, a second click disables them");
     const near = w.createLinkNode(start.id, end.id, "after", 1);
-    T.state.activeId = near.id; T.state.entriesView = "filter"; T.state.focusRegion = "entries";
+    T.state.activeId = near.id; T.state.focusRegion = "entries";
     w.render();
     assert(disabled(d), "no pair selected: both disabled");
     const block = d.querySelector("#linkBody .pair-block");

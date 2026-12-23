@@ -27,7 +27,6 @@ await withApp(async (w, d, T) => {
   const targetNode = w.createFilterNode(f.id, "text", "TARGET"); // entries 1,3,5
   const linkNode = w.createLinkNode(refNode.id, targetNode.id, "after", 1);
   T.state.activeId = linkNode.id;
-  T.state.entriesView = "filter";
   T.state.focusRegion = "entries";
   w.render();
 
@@ -53,7 +52,6 @@ await withApp(async (w, d, T) => {
   assert(T.state.activeId !== linkNodeId && T.state.nodes[T.state.activeId].type === "file" && T.state.selectedId,
     "double-click on a row shows that single entry in the full log");
   T.state.activeId = linkNodeId;
-  T.state.entriesView = "filter";
   T.state.focusRegion = "entries";
   w.render();
   // The jump left the Link view, so re-select the block via a row

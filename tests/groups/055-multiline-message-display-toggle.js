@@ -11,13 +11,12 @@
    state.multilineMessages (default false — unchanged single-line/truncated
    rows) between that and rendering each entry's message with its literal
    "\n" line breaks (continuation lines accumulated during parsing — Group 1)
-   as real line breaks, in BOTH "Log views" (Filtered table + Highlight/Full
+   as real line breaks, in the log rows (Filtered table
    — both share the .col-msg span and the ROW_HEIGHT-based virtualization).
    Row height is computed purely from message line COUNT
    (rowHeightForEntry/MULTILINE_LINE_HEIGHT=15px/line) — never measured from
    the DOM (white-space:pre, no soft-wrap) — specifically so the
-   tableRowOffsets/highlightRowOffsets prefix-sum arrays renderVisibleRows/
-   renderHighlightVisibleRows/scrollToIndex/scrollToHighlightIndex/
+   tableRowOffsets prefix-sum array renderVisibleRows/scrollToIndex/
    updateMinimapRenderedRange fall back to when the toggle is on stay exactly
    in sync with what's actually rendered. Persisted via the same session-
    cache settings mechanism as state.pinBookmarksInFilteredView (buildCacheMeta/
@@ -26,7 +25,6 @@
 group(55);
 await withApp(async (w, d, T) => {
   section("55a. Multiline toggle: default view, row heights, spacer, both Log views");
-  w.applyFhView("stacked"); // both Log views on screen: the Context view is only built while visible (GROUP 270)
 
   // Entry 2 gets 2 continuation lines appended during parsing (same
   // technique as Group 1/20) -> a 3-line message; every other entry stays
@@ -73,11 +71,6 @@ await withApp(async (w, d, T) => {
   const spacerH = parseInt(d.querySelector("#tableSpacer").style.height, 10);
   assert(spacerH === (4 * 28 + 58) + 22, "tableSpacer height sums the REAL per-row heights, not entries.length*ROW_HEIGHT, got " + spacerH);
 
-  // Both "Log views" (Filtered + Highlight/Full) share .col-msg and the toggle.
-  const hRow2 = d.querySelector('#highlightRows [data-entry-id="' + f.entries[2].id + '"]');
-  assert(hRow2 && parseInt(hRow2.style.height, 10) === 58, "the Highlight view's copy of the same entry is tall too");
-  const hRow0 = d.querySelector('#highlightRows [data-entry-id="' + f.entries[0].id + '"]');
-  assert(hRow0 && parseInt(hRow0.style.height, 10) === 28, "...and its single-line entries stay at 28px there too");
 
   /* ---------- Toggle OFF again: exact reversion ---------- */
   fireClick(btn, w);
@@ -132,7 +125,7 @@ await withApp(async (w, d, T) => {
    multi line wechselt. Der jeweils oben sichtbare LogEintrag soll stehen
    bleiben, darunter dürfen die Log-Einträge wachsen/schrumpfen."). A plain
    render() after flipping state.multilineMessages would otherwise reset
-   #tableBody's scroll to the top and leave #highlightBody's raw scrollTop
+   #tableBody's scroll to the top
    pixel value untouched even though rows ABOVE it may have grown — both
    wrong.
    Updated this session (broader follow-up, German: "...wechsel von Filtern,
@@ -156,7 +149,6 @@ await withApp(async (w, d, T) => {
 group(55);
 await withApp(async (w, d, T) => {
   section("55d. Multiline toggle: the top-visible entry stays anchored (no scroll jump/reset) when row heights change above it");
-  w.applyFhView("stacked"); // both Log views on screen: the Context view is only built while visible (GROUP 270)
 
   // 60 entries; three of them (10, 25, 40) each get 3 continuation lines
   // (4-line messages) so real height changes happen well ABOVE the
@@ -171,11 +163,8 @@ await withApp(async (w, d, T) => {
   w.render();
 
   const tableBody = d.querySelector("#tableBody");
-  const highlightBody = d.querySelector("#highlightBody");
   tableBody.scrollTop = 45 * 28;      // entry 45 at the very top, past all three tall entries (10/25/40)
-  highlightBody.scrollTop = 45 * 28;
   w.renderVisibleRows();
-  w.renderHighlightVisibleRows();
   assert(d.querySelector('#tableRows [data-entry-id="' + f.entries[45].id + '"]'), "sanity: entry 45 is rendered at the top before toggling");
 
   // Expected new scrollTop once multiline is ON: every row's real height up
@@ -186,27 +175,20 @@ await withApp(async (w, d, T) => {
   assert(T.state.multilineMessages === true, "sanity: toggled on");
   assert(tableBody.scrollTop === expectedOn,
     "Filtered view: scrollTop grows to keep entry 45 at the top (accounting for the 3 taller rows above it), got " + tableBody.scrollTop + " expected " + expectedOn);
-  assert(highlightBody.scrollTop === expectedOn,
-    "Highlight/Full view: same re-anchoring on the same entry, got " + highlightBody.scrollTop + " expected " + expectedOn);
   assert(d.querySelector('#tableRows [data-entry-id="' + f.entries[45].id + '"]'),
     "entry 45's row is still actually rendered at the (new) top of the Filtered view — not just a matching scrollTop number");
-  assert(d.querySelector('#highlightRows [data-entry-id="' + f.entries[45].id + '"]'),
-    "...and of the Highlight/Full view too");
 
   /* ---------- Toggle back OFF: scrollTop shrinks back to the exact pixel spot it started at ---------- */
   fireClick(d.querySelector(".toggle-multiline"), w);
   assert(T.state.multilineMessages === false, "sanity: toggled off again");
   assert(tableBody.scrollTop === 45 * 28, "toggling off re-anchors back to the original scrollTop, got " + tableBody.scrollTop);
-  assert(highlightBody.scrollTop === 45 * 28, "...in the Highlight/Full view too");
   assert(d.querySelector('#tableRows [data-entry-id="' + f.entries[45].id + '"]'), "entry 45 is still exactly at the top after the round trip");
 
   /* ---------- Edge case: already scrolled to the very top (0) stays at 0 ---------- */
   w.setTableScroll(0);
-  w.setHighlightScroll(0);
   w.renderVisibleRows();
-  w.renderHighlightVisibleRows();
   fireClick(d.querySelector(".toggle-multiline"), w);
-  assert(tableBody.scrollTop === 0 && highlightBody.scrollTop === 0,
+  assert(tableBody.scrollTop === 0,
     "toggling while already scrolled to the very top stays at 0 (entry 0 is unaffected — nothing above it can grow)");
 
   /* ---------- Link view active: no stale capture lingers ---------- */

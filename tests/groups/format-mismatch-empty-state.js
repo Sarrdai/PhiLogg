@@ -25,15 +25,15 @@ if (groupSelected()) {
     const f = await w.addFile("welcome.log", tourText, () => {});
     T.state.activeId = f.id; w.render();
     assert(f.entries.length === 0, "sanity: the tour log matches no line of the default format");
-    const fp = panelOf(d, "#tableBody"), cp = panelOf(d, "#highlightBody");
-    assert(shown(w, fp) && shown(w, cp), "the panel is shown in the Filtered and the Context view");
+    const fp = panelOf(d, "#tableBody");
+    assert(shown(w, fp), "the panel is shown in the Filtered view");
     assert(fp.querySelector("h2").textContent === "No line of welcome.log matches the log format “Default (log4net-style)”", "title, got " + fp.querySelector("h2").textContent);
     assert(fp.querySelector("p").textContent === tourLines.toLocaleString("de-DE") + " lines were read. Pick the format that fits, or open the file as plain text.", "sub-line, got " + fp.querySelector("p").textContent);
     assert(fp.querySelector(".fmt-mismatch-setup").textContent === "Set up log format…" && fp.querySelector(".fmt-mismatch-plain").textContent === "Open as plain text", "the two buttons");
 
     const ok = await w.addFile("ok.log", makeLog(0, 5), () => {});
     T.state.activeId = ok.id; w.render();
-    assert(!shown(w, panelOf(d, "#tableBody")) && !shown(w, panelOf(d, "#highlightBody")), "a normal file never shows the panel");
+    assert(!shown(w, panelOf(d, "#tableBody")), "a normal file never shows the panel");
     T.state.activeId = f.id; w.render();
     assert(shown(w, panelOf(d, "#tableBody")), "back on the mismatch file the panel is there again");
   });
@@ -52,7 +52,7 @@ if (groupSelected()) {
     const n = T.state.nodes[idBefore];
     assert(n === f && n.formatId === "fmt-plaintext", "same node, formatId pinned to plain text, got " + n.formatId);
     assert(n.entries.length === tourLines, "one entry per line, got " + n.entries.length);
-    assert(!shown(w, panelOf(d, "#tableBody")) && !shown(w, panelOf(d, "#highlightBody")), "the panel is gone once the file has entries");
+    assert(!shown(w, panelOf(d, "#tableBody")), "the panel is gone once the file has entries");
     assert(!n.noFormatMatch, "the kept text is released");
     assert(T.state.nodes[child.id] && T.state.nodes[child.id].parentId === f.id && w.getEntries(child.id).length > 0, "the filter child stays and now has matches");
   });

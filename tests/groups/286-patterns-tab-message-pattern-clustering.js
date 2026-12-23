@@ -50,7 +50,7 @@ group(286);
     const tab = d.querySelector('#fhTabs .view-tab[data-fh-tab="patterns"]');
     assert(!!tab && !tab.disabled, "Patterns is a tab, enabled for a plain file node");
     const tabs = [...d.querySelectorAll("#fhTabs .view-tab")].map(b => b.dataset.fhTab);
-    assert(tabs.join(",") === "patterns,highlight,filter,table,plot", "Patterns comes first (Ctrl+1), got " + tabs);
+    assert(tabs.join(",") === "patterns,filter,table,plot", "Patterns comes first (Ctrl+1), got " + tabs);
     fireClick(tab, w);
     assert(T.fhActiveTab === "patterns", "clicking the tab switches to it");
     assert(isVisible(d.querySelector("#patternsWrap"), w) && !isVisible(d.querySelector("#fhSplit"), w) && !isVisible(d.querySelector("#extractWrap"), w),

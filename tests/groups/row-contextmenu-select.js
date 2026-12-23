@@ -36,18 +36,6 @@ await withApp(async (w, d, T) => {
   assert(T.state.selectedId === idOf(5) && isOpen(), "right-click on the already selected row just opens the menu");
   w.closeContextMenu();
 
-  section("row-contextmenu-select b. Context tab row: right-click selects it via selectHighlightEntry");
-  w.applyFhView("highlight");
-  const hrow = id => rowIn("#highlightRows", id);
-  assert(hrow(idOf(3)) && hrow(idOf(7)), "sanity: highlight rows rendered");
-  rclick(hrow(idOf(3)));
-  assert(T.state.selectedId === idOf(3), "Context row selected, got " + T.state.selectedId);
-  assert(hrow(idOf(3)).classList.contains("selected"), "Context row carries the selected class");
-  assert(detailText().includes(msgOf(3)), "detail panel shows the entry");
-  assert(isOpen(), "menu open on the Context tab");
-  w.closeContextMenu();
-  w.applyFhView("filter");
-
   section("row-contextmenu-select c. Multi-selection: member keeps it, outside row replaces it");
   fireClick(rowIn("#tableRows", idOf(1)), w);
   rowIn("#tableRows", idOf(3)).dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));

@@ -5,7 +5,7 @@
 /* ============================================================
    GROUP 258 — Bug fix: a rapid burst of #tableBody/#highlightBody scroll
    events (native keyboard End/Home, momentum scrolling, ...) used to
-   trigger one full renderVisibleRows()/renderHighlightVisibleRows() DOM
+   trigger one full renderVisibleRows()/editorRender() DOM
    rebuild per animation frame via requestAnimationFrame batching alone —
    cheap for an ordinary file, but expensive enough on a huge compressed
    merge to visibly compete with the browser's own native scroll-animation
@@ -84,27 +84,33 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("258c. Same collapsing for the twin #highlightBody/renderHighlightVisibleRows listener");
-  const f = await w.addFile("a.log", makeLog(0, 200), () => {});
+  section("258c. Same collapsing for the twin #highlightBody/editorRender listener (Text tab)");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 400, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const fNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => fNode() && fNode().entries.length);
+  const f = fNode();
   T.state.activeId = f.id;
   w.render();
-  w.applyFhView("stacked"); // Context/Full split — makes #highlightBody the visible Full-view scroller
+  w.applyFhView("highlight");
+  await sleep(50); // let the tab switch's own scroll render finish
 
   const s = d.createElement("script");
   s.textContent = `
-    const __origRHVR = renderHighlightVisibleRows;
-    renderHighlightVisibleRows = function() { window.__rhvrCalls = (window.__rhvrCalls||0)+1; return __origRHVR(); };
+    const __origER = editorRender;
+    editorRender = function(...a) { window.__erCalls = (window.__erCalls||0)+1; return __origER(...a); };
   `;
   d.body.appendChild(s);
-  w.__rhvrCalls = 0;
+  w.__erCalls = 0;
 
   const highlightBody = d.querySelector("#highlightBody");
   for (let i = 1; i <= 5; i++) {
-    highlightBody.scrollTop = T.ROW_HEIGHT * i * 5;
+    highlightBody.scrollTop = 19 * i * 5;
     highlightBody.dispatchEvent(new w.Event("scroll", { bubbles: true }));
   }
   await sleep(50);
-  assert(w.__rhvrCalls === 1, "a rapid burst on #highlightBody also collapses onto one render, got " + w.__rhvrCalls);
+  assert(w.__erCalls === 1, "a rapid burst on #highlightBody also collapses onto one render, got " + w.__erCalls);
   await sleep(150);
-  assert(w.__rhvrCalls === 1, "and no redundant trailing render once it settles, got " + w.__rhvrCalls);
+  assert(w.__erCalls === 1, "and no redundant trailing render once it settles, got " + w.__erCalls);
 });
+

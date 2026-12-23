@@ -36,7 +36,6 @@ await withApp(async (w, d, T) => {
   const targetNode = w.createFilterNode(f.id, "text", "Value B");
   const linkNode = w.createLinkNode(refNode.id, targetNode.id, "after", 1);
   T.state.activeId = linkNode.id;
-  T.state.entriesView = "filter";
   T.state.focusRegion = "entries";
   w.render();
 

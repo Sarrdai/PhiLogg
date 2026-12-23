@@ -8,7 +8,7 @@
    number-spinner inputs in the Value assertion dialog, Plot settings'
    axis-range fields and Settings' "Lines revealed per step", Plot view's own
    zoom control, the inline image viewer's
-   zoom control, and the Context view's match navigator all used their own
+   zoom control, and the old match navigator all used their own
    one-off styling for "a value with a decrement/increment (or prev/next)
    control flanking it". Unified into one shared look — a single seamless
    bordered pill, no gap between the value and its flanking buttons — built
@@ -19,13 +19,13 @@
    blocks are folded into the same .stepper now instead). The value area is
    editable everywhere a person can usefully type a number (Value assertion,
    Plot axis range, "Lines revealed per step") and
-   read-only where it is a pure position readout (Context match nav, the two
+   read-only where it is a pure position readout (a match nav, the two
    zoom-level displays, UI scale/Log text size/Anchor fade duration).
    This group covers what's NEW here — the Dec/Inc button wiring itself and
    the shared CSS contract; the underlying fields' own change-driven
    behavior (persistence, plotConfig, assertions, …) is already covered by
    GROUPs 14 (Value assertion), 71/111e (font scale),
-   138/151 (Context view), and the Plot-range/zoom assertions inside the
+   227 (surroundings step), and the Plot-range/zoom assertions inside the
    Plot groups — this group does not re-test any of that.
    ============================================================ */
 group(219);
@@ -40,9 +40,6 @@ await withApp(async (w, d, T) => {
   const btnRule = ruleFor(/\.stepper \.stepper-btn\{[^}]*\}/);
   assert(btnRule && btnRule.includes("border:none"),
     "its flanking buttons carry no border of their own — one shared pill outline, not one per button, got " + btnRule);
-  const navRule = ruleFor(/\.stepper\.stepper-nav \.toolbar-icon-btn\{[^}]*\}/);
-  assert(navRule && navRule.includes("border:none") && navRule.includes("background:transparent"),
-    "Context match nav's own .toolbar-icon-btn pair folds into the same seamless pill when nested in .stepper-nav, got " + navRule);
   assert(!css.includes(".font-scale-stepper") && !css.includes(".temp-anchor-fade-stepper"),
     "the old font-scale-stepper/temp-anchor-fade-stepper duplicate CSS blocks are gone — UI scale/Log text size/Anchor fade duration now share .stepper too");
 
@@ -104,23 +101,4 @@ await withApp(async (w, d, T) => {
   const typeBtnRule = ruleFor(/\.plot-type-btn\{[^}]*\}/);
   assert(typeBtnRule && /flex:1 1 0\b/.test(typeBtnRule),
     "chart-type buttons use a zero flex-basis so all four split the row evenly regardless of label length, got " + typeBtnRule);
-
-  section("219c. Context view match nav: the ‹ / n·m / › trio is now ONE seamless pill, prev/next keep .toolbar-icon-btn");
-
-  const f2 = await w.addFile("navpill.log", makeLog(0, 40, { suffix: i => (i % 20 === 0 ? "hit" : "other") }), () => {});
-  const hitFilter = w.createFilterNode(f2.id, "text", "hit"); // entries 0, 20
-  T.state.activeId = hitFilter.id;
-  w.render();
-  w.applyFhView("highlight");
-
-  const prev = d.querySelector("#ctxPrevMatch"), next = d.querySelector("#ctxNextMatch"), label = d.querySelector("#contextNavLabel");
-  const navPill = prev.closest(".stepper");
-  assert(navPill && navPill.classList.contains("stepper-nav") && navPill.contains(next) && navPill.contains(label),
-    "prev/label/next all sit inside one shared .stepper.stepper-nav container");
-  assert(prev.classList.contains("toolbar-icon-btn") && next.classList.contains("toolbar-icon-btn"),
-    "…while the buttons themselves keep the app's own icon-button class (GROUP 151c), so the hover-reveal-label mechanic and disabled styling still apply");
-  assert(label.classList.contains("stepper-value"), "the label carries .stepper-value like every other stepper's readout");
-  fireClick(next, w);
-  assert(label.textContent.trim() === "2 / 2",
-    "clicking the (now seamless) next button still walks match-to-match — with no prior selection, the top-visible row (the first match itself) counts as \"from\", so next lands on the second match — same behavior as before the visual harmonization, got " + JSON.stringify(label.textContent));
 });

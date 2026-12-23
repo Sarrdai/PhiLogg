@@ -28,11 +28,6 @@ await withApp(async (w, d, T) => {
   assert(d.querySelector("#filteredToolbar") !== null, "#filteredToolbar exists in the Filtered view");
   assert(isVisible(d.querySelector("#filteredToolbar"), w) === true, "#filteredToolbar is visible while on the Filtered tab");
 
-  // --- Stacked view: both Context's and Filtered's toolbars are on screen at once ---
-  w.applyFhView("stacked");
-  assert(isVisible(d.querySelector("#filteredToolbar"), w) === true, "#filteredToolbar stays visible in Stacked layout");
-  assert(d.querySelector("#contextToolbar") !== null, "#contextToolbar (Context view's own toolbar) still exists alongside it");
-
   // --- Table view: #tableToolbar shows only while Table is the active tab, not Plot ---
   T.state.activeId = extractNode.id;
   w.render();

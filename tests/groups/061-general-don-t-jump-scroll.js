@@ -19,7 +19,6 @@
 group(61);
 await withApp(async (w, d, T) => {
   section("61a. Level-filter toggle: the selected/active row stays on screen at the SAME pixel position — the log collapses/expands around it, not a jump");
-  w.applyFhView("stacked"); // both Log views on screen: the Context view is only built while visible (GROUP 270)
 
   // 60 entries, ERROR at every 5th index (makeLog's own default level rule:
   // i%5===0 ? ERROR : INFO) — 12 ERROR / 48 INFO. Selecting an ERROR entry
@@ -33,13 +32,10 @@ await withApp(async (w, d, T) => {
   w.render();
 
   const tableBody = d.querySelector("#tableBody");
-  const highlightBody = d.querySelector("#highlightBody");
   assert(f.entries[40].level === "ERROR", "sanity: entry 40 is ERROR-level (40 % 5 === 0)");
 
   w.setTableScroll(35 * 28);
-  w.setHighlightScroll(35 * 28);
   w.renderVisibleRows();
-  w.renderHighlightVisibleRows();
   w.selectEntry(f.entries[40].id); // no opts.scroll — selection only, scroll stays exactly where set above
   assert(T.state.selectedId === f.entries[40].id, "sanity: entry 40 selected");
   assert(tableBody.scrollTop === 35 * 28, "sanity: scroll unchanged by selectEntry (no opts.scroll)");
@@ -59,13 +55,6 @@ await withApp(async (w, d, T) => {
   assert(newIdx * 28 - tableBody.scrollTop === oldOffset, "entry 40's on-screen pixel position is bit-for-bit unchanged (log collapsed around it, not a jump)");
   assert(d.querySelector('#tableRows [data-entry-id="' + f.entries[40].id + '"]').classList.contains("selected"),
     "entry 40's row is actually rendered (and still marked selected) at the new scroll position");
-
-  // The Full/Highlight view deliberately does NOT apply the level filter
-  // (this session's change — see GROUP 61e below) — its own entry list is
-  // completely unaffected by the click, so entry 40 stays at its ORIGINAL
-  // index 40 there and scrollTop is untouched, not recalculated to 84.
-  assert(T.currentHighlightViewEntries.length === 60, "Full/Highlight view's entry list is unaffected by the level-filter click");
-  assert(highlightBody.scrollTop === 35 * 28, "Full/Highlight view: scrollTop untouched (nothing about its own content changed), got " + highlightBody.scrollTop);
 
   fireClick(errBtn, w); // toggle back off, restore full 60-entry view for the next section
 });
@@ -117,93 +106,42 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("61e. Level-filter changes do not narrow the Context view; auto-reveal Filtered from Context instead (no-op when Stacked is active, or already on Filtered)");
+  section("61c. Switching to another filter auto-reveals the Filtered view from the Text tab (not when switching to a plain FILE node)");
 
-  // 20 entries, ERROR at every 5th index (4 ERROR / 16 INFO).
-  const f = await w.addFile("a.log", makeLog(0, 20), () => {});
-  // Asserted while standing on a FILTER node, not on the file node: a file node
-  // filters nothing at all, so "the level filter didn't narrow it" would be
-  // vacuous there. This filter admits all 20 entries, so with no gaps to
-  // collapse the Context view's own list is the full 20 either way — what the
-  // level toggle must not change (see buildContextView: the quick-filter hides
-  // result rows from the FILTERED view's display, they never leave the result
-  // set, so they stay matches here).
-  const allFilter = w.createFilterNode(f.id, "text", "message");
-  T.state.activeId = allFilter.id;
-  w.render();
-  const errBtn = [...d.querySelectorAll("#levelBar .level-btn")].find(b => b.textContent.includes("ERROR"));
-
-  /* ---------- the Context view's entry list ignores the level filter entirely ---------- */
-  w.applyFhView("stacked"); // both panels rendered so we can inspect both
-  fireClick(errBtn, w);
-  assert(T.currentViewEntries.length === 4, "sanity: Filtered view narrowed to the 4 ERROR-level entries");
-  assert(T.contextActive === true, "sanity: a filter node is active, so this is a real Context-view case");
-  assert(T.currentHighlightViewEntries.length === 20 && T.contextMatchIds.size === 20,
-    "the Context view keeps every match, unaffected by the level filter");
-  fireClick(errBtn, w); // reset
-  assert(T.currentHighlightViewEntries.length === 20, "sanity: still all 20 after clearing the level filter again");
-
-  /* ---------- tabs layout: changing the level filter while on Context reveals Filtered ---------- */
-  w.applyFhView("highlight");
-  assert(T.fhActiveTab === "highlight", "sanity: on the Context tab");
-  fireClick(errBtn, w);
-  assert(T.fhActiveTab === "filter", "changing the level filter while on Context auto-reveals the Filtered view");
-
-  /* ---------- already on Filtered: changing the level filter is a no-op for the tab ---------- */
-  fireClick(errBtn, w); // clears the filter again
-  assert(T.fhActiveTab === "filter", "already on Filtered — stays there (nothing to reveal)");
-
-  /* ---------- Stacked: level-filter change does NOT change fhLayout ---------- */
-  w.applyFhView("stacked");
-  fireClick(errBtn, w);
-  assert(T.fhLayout === "stacked", "Stacked stays unchanged when the level filter changes (both panels already visible)");
-  fireClick(errBtn, w); // reset
-});
-
-await withApp(async (w, d, T) => {
-  section("61c. Switching to another filter auto-reveals the Filtered view from Context (no-op when Stacked is active, or when switching to a plain FILE node)");
-
-  const f = await w.addFile("a.log", makeLog(0, 20), () => {});
-  const nodeA = w.createFilterNode(f.id, "text", "message 1");
-  const nodeB = w.createFilterNode(f.id, "text", "message 2");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const file = () => Object.values(T.state.nodes).find(n => n.type === "file");
+  await waitFor(() => file() && file().entries.length);
+  const f = file();
+  const nodeA = w.createFilterNode(f.id, "text", "a");
+  const nodeB = w.createFilterNode(f.id, "text", "e");
   T.state.activeId = nodeA.id;
   w.render();
 
   const rowFor = id => [...d.querySelectorAll(".tree-row")].find(r => r.dataset.nodeId === id);
 
-  /* ---------- tabs layout: switching filters reveals Filtered from Full ---------- */
+  /* ---------- tabs layout: switching filters reveals Filtered from Text ---------- */
   w.applyFhView("highlight");
-  assert(T.fhActiveTab === "highlight", "sanity: on the Context tab");
+  assert(T.fhActiveTab === "highlight", "sanity: on the Text tab");
   fireClick(rowFor(nodeB.id), w);
   assert(T.state.activeId === nodeB.id, "sanity: switched active filter to node B");
-  assert(T.fhActiveTab === "filter", "switching to another filter while on Context auto-reveals the Filtered view");
+  assert(T.fhActiveTab === "filter", "switching to another filter while on Text auto-reveals the Filtered view");
 
   /* ---------- switching back to nodeA restores ITS OWN last-shown tab (rememberLast, applyActivationView) ----------
-     nodeA was left on Context (the "sanity: on the Context tab" applyFhView("highlight")
+     nodeA was left on Text (the "sanity: on the Text tab" applyFhView("highlight")
      call above, before it was switched away from) — reactivating it now
      restores that, not Filtered; this superseded the old "any filter switch
      forces Filtered" behavior once applyActivationView's remember-last
      scope was extended to plain (non-extraction) filter nodes too, not only
      Table/Plot. See applyActivationView()'s own comment. */
   fireClick(rowFor(nodeA.id), w);
-  assert(T.fhActiveTab === "highlight", "switching back to a filter last left on Context restores Context (rememberLast), not forced back to Filtered");
-
-  /* ---------- Stacked: switching filters does NOT change fhLayout ---------- */
-  w.applyFhView("stacked");
-  fireClick(rowFor(nodeB.id), w);
-  assert(T.fhLayout === "stacked", "Stacked stays unchanged when switching between filters (both panels already visible)");
+  assert(T.fhActiveTab === "highlight", "switching back to a filter last left on Text restores Text (rememberLast), not forced back to Filtered");
 
   /* ---------- switching to a plain FILE node does NOT auto-reveal (no filter result to reveal) ---------- */
-  // Settle activeId on nodeA BEFORE switching to the Full tab (still in
-  // Stacked layout here, so this render()'s own reveal-check is a guaranteed
-  // no-op) — otherwise switching tabs first and changing activeId after
-  // would itself look like "switched to another filter while on Full" and
-  // immediately reveal Filtered again, which isn't what this section means
-  // to set up.
   T.state.activeId = nodeA.id;
   w.render();
   w.applyFhView("highlight");
-  assert(T.fhActiveTab === "highlight", "sanity: back on the Context tab");
+  assert(T.fhActiveTab === "highlight", "sanity: back on the Text tab");
   fireClick(rowFor(f.id), w);
   assert(T.state.activeId === f.id, "sanity: switched active node to the plain file");
   assert(T.fhActiveTab === "highlight", "switching to a FILE node (not a filter) does not auto-reveal Filtered — there is no filter result to reveal");

@@ -20,7 +20,7 @@
      force-peeks the panel open (setSidebarForcedPeek, sidebarForcedPeek
      flag) if it's collapsed. Stays open until focus genuinely LEAVES the
      panel — picking a filter (Enter while the tree has focus), switching
-     Full/Filtered/Stacked view (applyFhView, Ctrl+1/2/3 or a tab click), or
+     log view (applyFhView, Ctrl+1/2/3 or a tab click), or
      clicking outside the sidebar — deliberately NOT tied to releasing Ctrl
      itself (Ctrl+0's own keystroke releases Ctrl immediately after).
    - Alt, held down (with or without an arrow), peeks a collapsed panel open
@@ -53,7 +53,7 @@ await withApp(async (w, d, T) => {
   w.render();
 
   const sidebarEl = d.querySelector("#sidebar");
-  const highlightRow = i => d.querySelectorAll("#highlightRows .log-row")[i];
+  const logRow = i => d.querySelectorAll("#tableRows .log-row")[i];
 
   // --- Ctrl+0: unchanged while expanded, force-peeks once collapsed, and
   //     that peek persists until focus genuinely leaves the panel (picking
@@ -74,8 +74,8 @@ await withApp(async (w, d, T) => {
   assert(T.sidebarForcedPeek === true && sidebarEl.classList.contains("peeking"),
     "releasing Ctrl right after Ctrl+0 does NOT close the peek — only leaving the panel's focus does");
 
-  fireKeydown(d, w, "1", { ctrlKey: true }); // Ctrl+1 -> Full view, via applyFhView
-  assert(T.sidebarForcedPeek === false, "switching to the Full view (Ctrl+1) clears the forced peek");
+  fireKeydown(d, w, "1", { ctrlKey: true }); // Ctrl+1 -> Patterns, via applyFhView
+  assert(T.sidebarForcedPeek === false, "switching the view (Ctrl+1) clears the forced peek");
   assert(!sidebarEl.classList.contains("peeking"), "...and the panel collapses back to its rail");
 
   w.toggleSidebarCollapsed(true);
@@ -122,9 +122,10 @@ await withApp(async (w, d, T) => {
   // --- Alt+Enter's own dialog can open while Alt is down — releasing Alt
   //     right after typing that chord must not close the panel out from
   //     under the still-open dialog; only actually closing the dialog does ---
-  w.applyFhView("highlight");
-  T.state.entriesView = "highlight";
-  fireClick(highlightRow(0), w);
+  T.state.activeId = f.id;
+  w.render();
+  w.applyFhView("filter");
+  fireClick(logRow(0), w);
   fireKeydown(d, w, "Alt");
   fireKeydown(d, w, "Enter", { altKey: true });
   assert(!d.querySelector("#filterPopup").classList.contains("hidden"), "sanity: Alt+Enter opened the dialog");
@@ -140,20 +141,18 @@ await withApp(async (w, d, T) => {
   w.toggleSidebarCollapsed(false); // re-expand for the rest of this group
 
   // --- Alt+Enter opens "Filter for this message" for the selected row,
-  //     in both Full and Filtered view ---
-  w.applyFhView("highlight");
-  T.state.entriesView = "highlight";
-  fireClick(highlightRow(0), w); // "message 0 keep"
+  //     on the file node and on a filter ---
+  fireClick(logRow(0), w); // "message 0 keep"
   fireKeydown(d, w, "Enter", { altKey: true });
-  assert(!d.querySelector("#filterPopup").classList.contains("hidden"), "Alt+Enter opens the filter popup from the Full view");
+  assert(!d.querySelector("#filterPopup").classList.contains("hidden"), "Alt+Enter opens the filter popup on the file node");
   assert(d.querySelector("#filterInput").value === "message [*:int] keep", "prefilled with the message column's numeric-wildcard pattern");
   assert(d.querySelector('.column-chip[data-col="message"]').classList.contains("active"), "message column pre-selected (no mouse event to resolve one from)");
   w.closeFilterPopup();
   d.querySelector("#filterInput").blur(); // openFilterPopup() focuses it; left focused would swallow every keydown below as "typing" (inInput guard)
 
   T.state.activeId = keepFilter.id;
-  T.state.entriesView = "filter";
   w.render();
+  w.applyFhView("filter"); // the node remembers the Patterns tab from the Ctrl+1 step above
   fireClick(d.querySelectorAll("#tableRows .log-row")[0], w); // "message 0 keep" in the Filtered view
   fireKeydown(d, w, "Enter", { altKey: true });
   assert(!d.querySelector("#filterPopup").classList.contains("hidden"), "Alt+Enter also works from the Filtered view");
@@ -162,7 +161,6 @@ await withApp(async (w, d, T) => {
 
   // Regression: plain Enter (no Alt) in the Filtered view still does its
   // own job (unfold the row's surroundings) instead of Alt+Enter's.
-  T.state.entriesView = "filter";
   w.render();
   fireClick(d.querySelectorAll("#tableRows .log-row")[0], w);
   const rowsBeforeEnter = T.currentViewEntries.length;
@@ -173,17 +171,13 @@ await withApp(async (w, d, T) => {
   // --- Temporary anchor: switching the active filter — via a tree row
   //     click OR Alt+Arrow tree nav — while the selected row doesn't
   //     match the new filter ---
-  // The Context view shows the ACTIVE node's own result with everything else
-  // collapsed into gaps (see buildContextView), so "message 1 skip" only has a
-  // row of its own while a node that admits it is active — stand on the file
-  // node, where nothing is filtered out at all, to pick it.
+  // "message 1 skip" only has a row while a node that admits it is active —
+  // stand on the file node, where nothing is filtered out, to pick it.
   T.state.activeId = f.id;
   w.render();
-  w.applyFhView("highlight");
-  T.state.entriesView = "highlight";
-  fireClick(highlightRow(1), w); // "message 1 skip" — not a member of keepFilter
+  fireClick(logRow(1), w); // "message 1 skip" — not a member of keepFilter
   const skip1Id = T.state.selectedId;
-  assert(!!skip1Id, "sanity: clicking a Full-view row selects it");
+  assert(!!skip1Id, "sanity: clicking a row on the file node selects it");
 
   // Persistent mode explicitly, so this part of the group tests the anchor
   // mechanic itself rather than the (now Fade-by-default) mode's own timeout.

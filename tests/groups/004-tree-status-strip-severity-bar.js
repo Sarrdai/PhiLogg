@@ -35,23 +35,11 @@ await withApp(async (w, d, T) => {
   // Severity bar column exists (widened 3px -> 5px in that session; just check presence)
   assert(d.querySelector("#tableRows .col-bar") !== null, "severity color bar column renders on rows");
 
-  // Level quick-filter: toggling ERROR updates the Filtered (#tableRows) view
-  // immediately; the Full (#highlightRows) view re-renders in the SAME click
-  // (bugfix from 32e282b4 — previously only renderTable() was called,
-  // leaving Full stale until an unrelated render happened to touch it) but
-  // deliberately does NOT narrow its own entry list (this session's change —
-  // see GROUP 61e below for the auto-reveal-Filtered half of that change).
-  w.applyFhView("stacked"); // both panels rendered so we can inspect both
+  // Level quick-filter: toggling ERROR narrows the Filtered (#tableRows) view
+  // immediately.
   const errBtn = [...d.querySelectorAll("#levelBar .level-btn")].find(b => b.textContent.includes("ERROR"));
   fireClick(errBtn, w);
   const filteredLevels = [...d.querySelectorAll("#tableRows .level-badge")].map(b => b.textContent);
   assert(filteredLevels.length > 0 && filteredLevels.every(l => l === "ERROR"), "Filtered view narrows to ERROR immediately");
-  // Asserted on the entry LIST, not on the rendered rows: the Context view is
-  // row-virtualized off an offsets array now (gap strips make row heights
-  // variable), so how many rows happen to be in the DOM depends on the stubbed
-  // viewport height rather than on what the view actually holds.
-  assert(T.currentHighlightViewEntries.length === 30 &&
-    T.currentHighlightViewEntries.some(e => e.level === "INFO"),
-    "Context view is unaffected by the level quick-filter — a file node is active, so it holds the whole file");
   fireClick(errBtn, w); // reset
 });

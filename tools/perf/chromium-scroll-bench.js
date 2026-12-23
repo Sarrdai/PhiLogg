@@ -33,14 +33,9 @@ if (!process.argv[2]) { console.error("usage: node chromium-scroll-bench.js <log
   await page.waitForTimeout(300);
   console.log("loaded", await page.evaluate(() => currentViewEntries.length), "entries in", Date.now() - t0, "ms");
 
-  // The same measurements for both log views. `cfg` names the view's globals:
-  // Filtered = #tableBody/renderVisibleRows, Context = #highlightBody/
-  // renderHighlightVisibleRows (the Context view has no scroll compression, so
-  // its offsets come from highlightRowOffsets).
+  // The Filtered view; `cfg` names its globals.
   const VIEWS = [
     { name: "Filtered", body: "tableBody", rows: "tableRows", render: "renderVisibleRows", entries: "currentViewEntries", setup: "" },
-    { name: "Context", body: "highlightBody", rows: "highlightRows", render: "renderHighlightVisibleRows", entries: "currentHighlightViewEntries",
-      setup: "applyFhView('highlight'); renderHighlightVisibleRows();" },
   ];
   for (const cfg of VIEWS) {
     console.log("\n=== " + cfg.name + " view ===");

@@ -166,13 +166,13 @@ if (groupSelected()) {
     T.state.activeId = log.id; w.render();
     fireKeydown(d, w, "f", { ctrlKey: true });
     await search(w, d, "INFO");
-    assert(marks(d).length === 0 && d.querySelectorAll("#tableRows mark.find-match-mark, #highlightRows mark.find-match-mark").length > 0, "log roots keep marking their rows");
+    assert(marks(d).length === 0 && d.querySelectorAll("#tableRows mark.find-match-mark").length > 0, "log roots keep marking their rows");
   });
 
   await withApp(async (w, d, T) => {
-    section("350e. Vertical/horizontal parity of Context and Filtered lines (CSS: same top padding, gutter columns, line height)");
+    section("350e. Vertical/horizontal parity of Text and Filtered lines (CSS: same top padding, gutter columns, line height)");
     const pad = sel => (new RegExp(sel.replace(/[.#]/g, "\\$&") + "[^{]*\\{[^}]*padding:([^;}]+)").exec(html) || [])[1];
-    assert(pad("#textEditor") === "2px 16px 20px var(--rows-pad-left)" && /#tableRows, #highlightRows\{[^}]*padding:2px 16px 20px var\(--rows-pad-left\)/.test(html),
+    assert(pad("#textEditor") === "2px 16px 20px var(--rows-pad-left)" && /#tableRows\{[^}]*padding:2px 16px 20px var\(--rows-pad-left\)/.test(html),
       "#textEditor and #tableRows share the padding box (2px top, same left inset), got " + pad("#textEditor"));
     assert(/#textEditor\{[^}]*--rows-pad-left: ?calc\(26px \+ \(var\(--color-mark-w\) - 3px\)\)/.test(html), "…and the same --rows-pad-left formula");
     assert(/\.log-row\.text-row\{[^}]*height:var\(--text-row-h\)|\.log-row\.text-row\{[^}]*grid-template-columns:var\(--text-num-w\) var\(--text-fold-w\) 1fr/.test(html) &&

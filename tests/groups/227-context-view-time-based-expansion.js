@@ -3,43 +3,17 @@
 // helper (withApp, waitFor, assert, section, fs, path, ...) is in scope.
 
 /* ============================================================
-   GROUP 227 — Context view: TIME-based expansion step, an alternative unit
-   for the existing "Lines revealed per step" mechanism (FEATURE_BACKLOG.md
-   #79, narrowed scope — see changelog.d: the raw backlog idea sketched a
-   much broader "configurable Context view window" concept; the project
-   owner, asked to resolve its own open question, gave this narrower answer
-   instead — a unit toggle on the mechanism GROUP 138/151 already cover, not
-   a new view). contextExpandStepUnit ("entries" default | "time") governs
-   what a step MEANS for both consumers contextExpandStep already fed:
-   buildContextView's addHidden (a "Show more" row's own reveal size) and
-   applyContextJumpExpansion's aroundJump window. In "time" mode the step is
-   a fixed contextExpandStepMs duration instead of a fixed entry count, so
-   the entry COUNT one step actually reveals varies with how dense the log
-   is at that edge — demonstrated below with an irregular-gap fixture where
-   the SAME 500ms step reveals very different counts on two differently-
-   paced sides of one jump. The "… N lines" filler is deliberately
-   UNCHANGED in both modes (person-requested: "if less than that is
-   available just the '...n line' as by now") — always a plain entry count,
-   since it reveals the WHOLE remaining stretch regardless of unit.
+   GROUP 227 — Surroundings: TIME-based expansion step, an alternative unit
+   for the "Lines revealed per step" mechanism (FEATURE_BACKLOG.md #79).
+   contextExpandStepUnit ("entries" default | "time") governs what one step of
+   unfolding means: a fixed line count, or a fixed contextExpandStepMs
+   duration, so the number of lines one step reveals follows the log's
+   density. The "… N lines" filler is a plain line count in both modes.
      a) the Settings row: the unit select shows/hides its two dependent step
-        rows and persists, in both directions, including re-hydration from
-        localStorage; the ms field's Dec/Inc/typed/clamp behavior mirrors
-        the entries field's own (GROUP 151f/219b).
-     b) buildContextView/addHidden in time mode, via a fixture with two
-        differently-paced stretches either side of one match: the aroundJump
-        window reveals a much larger count on the dense side than the
-        sparse side for the SAME configured timespan (the whole point of
-        time mode); the dense side's remaining stretch has its own step
-        correctly WITHHELD because one more step would reveal everything
-        left (only "… N lines" shows there); the sparse side gets a "Show
-        more" row labelled with the fixed configured duration (not a
-        count), which on click reveals only what the "reveal at least one
-        entry" clamp guarantees; the "… N lines" row stays a plain count.
-     c) applyContextJumpExpansion's aroundJump in time mode takes back
-        exactly the previous jump's own auto-revealed window on the next
-        jump (GROUP 138o's mechanism, unit-agnostic below "wanted"/"lo"/
-        "hi"), while a hand-revealed range in a DIFFERENT gap survives
-        untouched.
+        rows and persists; the ms and entries fields step, persist and clamp.
+     b) unfolding in time mode: different counts on a sparse and a dense side
+        for the same timespan, the "Show more" labels, and the "at least one
+        line" clamp.
    ============================================================ */
 group(227);
 await withApp(async (w, d, T) => {
@@ -98,7 +72,16 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("227b/c. buildContextView/addHidden and applyContextJumpExpansion in TIME mode — irregular-gap fixture");
+  const stepInput = d.querySelector("#settingsContextExpandStep");
+  assert(stepInput.value === "10", "the step defaults to 10 lines per direction, got " + stepInput.value);
+  stepInput.value = "4";
+  stepInput.dispatchEvent(new w.Event("change", { bubbles: true }));
+  assert(T.contextExpandStep === 4 && w.localStorage.getItem("philogg-context-expand-step") === "4", "a new step is applied and persisted");
+  stepInput.value = "0";
+  stepInput.dispatchEvent(new w.Event("change", { bubbles: true }));
+  assert(T.contextExpandStep === 1 && stepInput.value === "1", "...and clamped, with the clamp reflected back into the field, got " + T.contextExpandStep);
+
+  section("227b. Unfolding in TIME mode — irregular-gap fixture");
 
   // Three matches ("hit0"/"hit1"/"hit2"), two gaps either side of the
   // middle one, deliberately built at DIFFERENT paces: gapA (indices 1-8)
@@ -128,59 +111,29 @@ await withApp(async (w, d, T) => {
   T.state.activeId = hitFilter.id;
   T.contextExpandStepUnit = "time";
   assert(T.contextExpandStepMs === 500, "sanity: default 500ms step, unchanged by this test");
-  const showContext = () => { w.render(); w.applyFhView("highlight"); };
-  showContext();
+  w.render();
+  const at = i => T.currentViewEntries.findIndex(e => e.id === f.entries[i].id);
+  const shown = () => f.entries.map((e, i) => i).filter(i => at(i) >= 0);
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const fillers = () => [...d.querySelectorAll("#tableRows .ctx-gap-placeholder")];
+  const moreRows = () => fillers().filter(x => x.classList.contains("ctx-show-more"));
 
-  assert(T.contextGaps.length === 2 && T.contextGaps[0].start === 1 && T.contextGaps[0].end === 9 &&
-    T.contextGaps[1].start === 10 && T.contextGaps[1].end === 70,
-    "sanity: two gaps either side of the middle match, got " + JSON.stringify(T.contextGaps));
+  w.toggleSurroundings(f.entries[9].id);
+  // Sparse side: one entry within 500ms; dense side: fifty.
+  assert(shown().join() === [0, ...range(8, 59), 70].join(),
+    "the same 500ms reveals one entry on the sparse side and fifty on the dense one, got " + shown().join());
 
-  const fillers = () => [...d.querySelectorAll("#highlightRows .ctx-gap-placeholder")];
-  const moreRows = () => [...d.querySelectorAll("#highlightRows .ctx-show-more")];
-  const matchRow = id => d.querySelector('#highlightRows [data-entry-id="' + id + '"]');
-  const revealed = gapStart => (T.contextExpansions.get(gapStart) || []).map(r => r.from + "-" + r.to).join(",");
-  const stepFillers = () => [...T.contextStrips.values()].flat().filter(x => x.kind === "more");
-  const gapFillers = () => [...T.contextStrips.values()].flat().filter(x => x.kind === "gap");
-  const showTop = () => { w.setHighlightScroll(0); w.renderHighlightVisibleRows(); };
+  w.setTableScrollLogical(0);
+  w.renderVisibleRows();
+  assert(moreRows().length === 1, "only the sparse side gets a 'Show more' step (the dense side's would reveal all that is left), got " + moreRows().length);
+  const more = moreRows()[0];
+  assert(more.textContent.includes("500ms"), "'Show more' is labelled with the duration, got " + more.textContent);
+  assert(more.title.includes("500ms"), "...and so is its tooltip, got " + more.title);
+  const gapRow = fillers().find(x => !x.classList.contains("ctx-show-more"));
+  assert(gapRow && gapRow.textContent.includes("7") && !gapRow.textContent.includes("ms"),
+    "the '… N lines' row is still a plain line count in time mode, got " + (gapRow && gapRow.textContent));
 
-  // --- (b) the middle jump's own window: variable count on each side ------
-  fireClick(matchRow(f.entries[9].id), w); // a plain click on "hit1" is a jump (aroundJump)
-  assert(revealed(1) === "8-9", "the sparse side (gapA) reveals just its one entry within 500ms of the target, got " + revealed(1));
-  assert(revealed(10) === "10-60", "the dense side (gapB) reveals fifty entries within the SAME 500ms, got " + revealed(10));
-  assert(T.currentHighlightViewEntries.length === 3 + 1 + 50,
-    "3 matches + gapA's 1 revealed entry + gapB's 50, got " + T.currentHighlightViewEntries.length);
-  assert(T.contextAutoRanges.length === 2, "sanity: one auto-tracked range per gap from this jump");
-
-  assert(stepFillers().length === 1 && stepFillers()[0].gapStart === 1 && stepFillers()[0].from === 7 && stepFillers()[0].to === 8,
-    "gapA gets exactly one 'Show more' step, revealing exactly 1 entry (clamped to at least one) — the sparse side's variable, data-dependent step size, got " + JSON.stringify(stepFillers()));
-  assert(gapFillers().some(x => x.gapStart === 1 && x.from === 1 && x.to === 8),
-    "gapA's own remaining stretch is 7 entries (1..8), tracked by the unit-agnostic '… N lines' row");
-  assert(gapFillers().some(x => x.gapStart === 10 && x.from === 60 && x.to === 70),
-    "gapB's remaining stretch is 10 entries (60..70) — its own step would reveal all of them, so it's correctly withheld, leaving only '… N lines' there");
-
-  // --- gapA's "Show more" row: labelled with the fixed duration, not a count ---
-  showTop(); // gapA's rows sit right after "hit0", near the top of the (still small) rendered window
-  const gapAMore = moreRows()[0];
-  assert(gapAMore && gapAMore.textContent.includes("500ms"),
-    "gapA's 'Show more' row is labelled with the configured DURATION, not the 1-entry count it happens to reveal here, got " + JSON.stringify(moreRows().map(e => e.textContent)));
-  assert(gapAMore.title.includes("500ms"), "...and its tooltip reads the duration too, got " + JSON.stringify(gapAMore.title));
-  const gapAGapRow = fillers().find(el => !el.classList.contains("ctx-show-more"));
-  assert(gapAGapRow && gapAGapRow.textContent.includes("7") && !gapAGapRow.textContent.includes("ms"),
-    "gapA's '… N lines' row is still a plain entry count in time mode, got " + JSON.stringify(gapAGapRow && gapAGapRow.textContent));
-
-  // --- clicking gapA's step reveals exactly the clamped-to-one-entry step -
-  fireClick(gapAMore, w);
-  assert(revealed(1) === "7-9",
-    "gapA's step reveals exactly one more entry — the raw 500ms boundary landed short of gapA's own remaining stretch, so the 'reveal at least one entry' clamp is what makes this step do anything at all, got " + revealed(1));
-
-  // --- (c) jumping again takes back the PREVIOUS jump's own window, but --
-  //     never a hand-revealed range sitting in a DIFFERENT gap ------------
-  const hit2Idx = T.currentHighlightViewEntries.findIndex(e => e.id === f.entries[70].id);
-  w.setHighlightScroll(T.highlightRowOffsets[hit2Idx]); // scroll "hit2" into the virtualized window
-  w.renderHighlightVisibleRows();
-  fireClick(matchRow(f.entries[70].id), w); // "hit2", the last entry: a one-sided jump
-  assert(revealed(1) === "7-9",
-    "gapA's HAND-revealed range survives the new jump untouched — forgetAutoRangesForGap made the whole gap hand-owned the moment its step was clicked, got " + revealed(1));
-  assert(revealed(10) === "59-70",
-    "gapB's own auto-revealed window moved with the jump instead of piling up: the previous one (10-60) was taken back and replaced by the 11 entries within 500ms of the new target, got " + revealed(10));
+  fireClick(more, w);
+  assert(shown().join() === [0, ...range(7, 59), 70].join(),
+    "a step reveals at least one entry even when the time boundary falls short of it, got " + shown().join());
 });

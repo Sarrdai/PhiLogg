@@ -190,7 +190,6 @@ await withApp(async (w, d, T) => {
     "the Filter header shows the custom column with its own label, picked up by the very first render() after loading this format's file");
   assert(!d.querySelector('#tableHeader .th[data-col="location"]') && !d.querySelector('#tableHeader .th[data-col="thread"]') && !d.querySelector('#tableHeader .th[data-col="method"]'),
     "...and none of the three columns this format dropped");
-  assert(d.querySelector('#highlightHeader .th[data-col="reqId"]'), "the Highlight header picks up the same dynamic column set too");
 
   // Context menu: right-clicking the custom column's cell resolves to it.
   fireContextMenu(reqIdCell, w, 50, 50);

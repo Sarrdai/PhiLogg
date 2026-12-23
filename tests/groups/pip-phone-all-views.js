@@ -35,12 +35,12 @@ await withApp(async (w, d, T) => {
   assert(!d.getElementById("phoneExtractHint").classList.contains("show"), "no 'needs a wider screen' hint while the mini window shows Table");
 
   section("pip-phone-all-views b. Every view is reachable through the switcher");
-  for (const tab of ["plot", "filter", "highlight", "table"]) {
+  for (const tab of ["plot", "filter", "patterns", "table"]) {
     fireClick(tabBtn(tab), w);
     assert(T.fhActiveTab === tab, "switcher click lands on " + tab + ", got " + T.fhActiveTab);
   }
-  fireKeydown(d, w, "5", { ctrlKey: true });
-  assert(T.fhActiveTab === "plot", "Ctrl+5 opens Plot in the mini window, got " + T.fhActiveTab);
+  fireKeydown(d, w, "4", { ctrlKey: true });
+  assert(T.fhActiveTab === "plot", "Ctrl+4 opens Plot in the mini window, got " + T.fhActiveTab);
 
   section("pip-phone-all-views c. Leaving the mini window at phone width restores Filtered only");
   w.philoggSetPip(false);

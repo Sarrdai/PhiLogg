@@ -32,7 +32,6 @@ await withApp(async (w, d, T) => {
   w.render();
 
   T.state.activeId = keepFilter.id;
-  T.state.entriesView = "filter";
   T.state.focusRegion = "entries";
   w.render();
   fireClick(d.querySelectorAll("#tableRows .log-row")[0], w); // select "keep" entry 0
@@ -41,7 +40,7 @@ await withApp(async (w, d, T) => {
 
   // Switch the active node onto the Link filter (same net effect as an
   // Alt+Arrow tree-nav step — see GROUP 99 — deliberately not touching
-  // focusRegion/entriesView/selectedId); linkFilter's own position in the
+  // focusRegion/selectedId); linkFilter's own position in the
   // tree (always directly under FILE now, see GROUP 128) isn't what this
   // group is testing, just the stale-currentViewEntries guard once it's active.
   T.state.activeId = linkFilter.id;

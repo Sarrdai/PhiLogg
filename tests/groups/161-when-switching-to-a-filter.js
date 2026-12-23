@@ -42,7 +42,7 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("161b. rememberLast: switching away and back to a node restores its last tab (Table/Plot/Context), a plain-Filtered node stays a no-op");
+  section("161b. rememberLast: switching away and back to a node restores its last tab (Table/Plot/Text), a plain-Filtered node stays a no-op");
 
   const f = await w.addFile("a.log", makeLog(0, 5), () => {});
   T.state.activeId = f.id;
@@ -58,10 +58,15 @@ await withApp(async (w, d, T) => {
   w.render();
   w.applyFhView("plot");
 
-  const ctxNode = w.createFilterNode(f.id, "text", "message [*:int]");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 30, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const txtNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => txtNode() && txtNode().entries.length);
+  const txt = txtNode();
+  const ctxNode = w.createFilterNode(txt.id, "text", "a");
   T.state.activeId = ctxNode.id;
   w.render(); // first visit -> Filtered
-  w.applyFhView("highlight"); // then explicitly move to Context
+  w.applyFhView("highlight"); // then explicitly move to Text
 
   const plainNode = w.createFilterNode(f.id, "text", "message [*:int]");
   T.state.activeId = plainNode.id;
@@ -85,7 +90,7 @@ await withApp(async (w, d, T) => {
   w.render();
   T.state.activeId = ctxNode.id;
   w.render();
-  assert(T.fhActiveTab === "highlight", "re-activating a node last left on Context restores Context");
+  assert(T.fhActiveTab === "highlight", "re-activating a node last left on Text restores Text");
 
   T.state.activeId = f.id;
   w.render();
@@ -156,33 +161,3 @@ await withApp(async (w, d, T) => {
     "switching back to 'Remember last view' updates and persists too");
 });
 
-await withApp(async (w, d, T) => {
-  section("161f. Stacked-layout fallback: a node last recorded as 'stacked', reactivated after switching Context/Filtered display back to Separate, falls back to Filtered");
-
-  const f = await w.addFile("a.log", makeLog(0, 5), () => {});
-  T.state.activeId = f.id;
-  w.render();
-  const node = w.createFilterNode(f.id, "text", "message [*:int]");
-  T.state.activeId = node.id;
-  w.render();
-
-  // Enter Stacked layout while this node is active — applyFhView records
-  // "stacked" into nodeLastView for it (fhActiveTab stays "highlight"/
-  // "filter" under the hood, but the recorded view is "stacked" per the
-  // fhLayout==="stacked" branch in applyFhView's own recording logic).
-  w.applyFhView("stacked");
-  assert(T.nodeLastView.get(node.id) === "stacked", "sanity: nodeLastView records 'stacked' for this node");
-
-  // Switch away, then back to plain "Separate" layout globally (person
-  // toggles Settings -> "Context/Filtered display" back to Separate).
-  T.state.activeId = f.id;
-  w.render();
-  const layoutSelect = d.querySelector("#settingsFhLayout");
-  layoutSelect.value = "tabs";
-  layoutSelect.dispatchEvent(new w.Event("change", { bubbles: true }));
-  assert(T.fhLayout === "tabs", "sanity: back to Separate layout");
-
-  T.state.activeId = node.id;
-  w.render();
-  assert(T.fhActiveTab === "filter", "a leftover 'stacked' recording falls back sanely to Filtered once Stacked layout is no longer active, instead of erroring or landing somewhere wrong");
-});

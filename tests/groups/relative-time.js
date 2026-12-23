@@ -45,7 +45,6 @@ await withApp(async (w, d, T) => {
   section("relative-time c. header chip toggles relative on/off without sorting");
   let chip = d.querySelector("#tableHeader [data-zero-chip]");
   assert(chip && chip.textContent === "T0 ×" && !chip.classList.contains("off"), "chip 'T0 ×' in the Filter header, got " + (chip && chip.textContent));
-  assert(d.querySelector("#highlightHeader [data-zero-chip]"), "chip in the Highlight header too");
   const sortBefore = T.state.sortColumn;
   chip.click();
   assert(T.state.relativeTime === false && T.state.timeZeroId === zeroE.id, "click: relative off, zero remembered");
@@ -57,7 +56,7 @@ await withApp(async (w, d, T) => {
   assert(T.state.relativeTime === true && rowOf(otherE.id).querySelector(".col-time").textContent === expect, "click again: relative on");
   assert(T.state.sortColumn === sortBefore, "still no sort change");
 
-  section("relative-time d. entry detail, highlight view, minimap line");
+  section("relative-time d. entry detail, minimap line");
   w.selectEntry(otherE.id);
   const dt = d.querySelector("#detailMeta .detail-time").textContent;
   assert(dt.startsWith(w.entryTimeText(otherE)) && dt.endsWith("(" + expect + " from T0)"), "detail shows absolute time + '(… from T0)', got " + dt);
@@ -65,13 +64,6 @@ await withApp(async (w, d, T) => {
   assert(d.querySelector("#detailMeta .detail-time").textContent.endsWith("(T0)"), "detail on the zero row ends with (T0)");
   w.selectEntry(otherE.id);
   T.state.pinBookmarksInFilteredView = false;
-  w.showFhTab && w.showFhTab("highlight");
-  w.render();
-  const hlRow = rowOf(otherE.id, "#highlightRows");
-  if (hlRow) assert(hlRow.querySelector(".col-time").textContent === expect, "Highlight view row shows the relative text too");
-  else assert(false, "Highlight view renders the entry's row");
-  w.showFhTab && w.showFhTab("filter");
-  w.render();
   w.updateMinimapSelectionMarkers();
   assert(d.querySelector("#minimapSelectionMarkers .minimap-zero-line") && d.querySelector("#minimapSelectionMarkers .minimap-zero-label").textContent === "0", "minimap draws the zero line + '0' label");
   T.state.relativeTime = false;

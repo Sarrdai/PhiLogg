@@ -209,39 +209,45 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("115i. A double-click reveal into the Context view is its own waypoint; Back returns to the Filtered pane");
-  const f = await w.addFile("a.log", makeLog(0, 60), () => {});
+  section("115i. A reveal into the Text tab is its own waypoint; Back returns to the Filtered pane");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const fNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => fNode() && fNode().entries.length);
+  const f = fNode();
   w.render();
   w.applyFhView("filter");
   const before = T.navHistory.length;
 
   w.revealInHighlightView(f.entries[30]);
-  assert(T.fhActiveTab === "highlight", "sanity: the reveal switched to the Context pane");
+  assert(T.fhActiveTab === "highlight", "sanity: the reveal switched to the Text tab");
   assert(T.navHistory.length === before + 1, "the reveal appended one waypoint, got " + (T.navHistory.length - before));
 
   fireClick(d.querySelector("#btnNavBack"), w);
   assert(T.fhActiveTab === "filter", "back returns to the Filtered pane the jump started from");
   fireClick(d.querySelector("#btnNavForward"), w);
-  assert(T.fhActiveTab === "highlight", "forward returns to the Context pane");
+  assert(T.fhActiveTab === "highlight", "forward returns to the Text tab");
   assert(T.state.selectedId === f.entries[30].id, "forward restores the entry the reveal had selected");
 });
 
 await withApp(async (w, d, T) => {
-  section("115j. Back/forward restores the selected row and the Context/Filtered/Stacked mode");
-  const f = await w.addFile("a.log", makeLog(0, 60), () => {});
-  const n1 = w.createFilterNode(f.id, "text", "message");
+  section("115j. Back/forward restores the node and its selected row");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const fNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => fNode() && fNode().entries.length);
+  const f = fNode();
+  const n1 = w.createFilterNode(f.id, "text", "a");
   w.render();
   w.selectEntry(f.entries[10].id);
-  w.applyFhView("stacked");
 
-  w.createFilterNode(f.id, "text", "ERROR");
+  w.createFilterNode(f.id, "text", "e");
   w.render();
   w.applyFhView("filter");
   w.selectEntry(f.entries[0].id);
 
   fireClick(d.querySelector("#btnNavBack"), w);
   assert(T.state.activeId === n1.id, "sanity: back landed on n1");
-  assert(T.fhLayout === "stacked", "back restores the layout the waypoint was recorded in, got " + T.fhLayout);
   assert(T.state.selectedId === f.entries[10].id, "back restores the row that was selected there");
 });
 

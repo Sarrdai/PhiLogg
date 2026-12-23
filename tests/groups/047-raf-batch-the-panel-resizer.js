@@ -5,15 +5,15 @@
 /* ============================================================
    GROUP 47 — rAF-batch the panel-resizer drag handlers
    Origin: this session (2026-08-18), code-review finding (performance/sync
-   pass). The sidebar/detail-panel/fhSplit resizers' mousemove handlers used
-   to call renderVisibleRows()/renderHighlightVisibleRows()/
+   pass). The sidebar/detail-panel resizers' mousemove handlers used
+   to call renderVisibleRows()/
    renderTimelineMinimap() synchronously on every raw event, unlike every
-   other high-frequency-input handler in the app (the table/highlight/
+   other high-frequency-input handler in the app (the table/
    extract/link scroll listeners), which already batch onto
    requestAnimationFrame. mousemove can fire far more often than the
    display repaints, so a fast drag re-ran the (for the sidebar case,
    double-row-rebuild-plus-minimap-SVG-rebuild) work once per event instead
-   of once per frame. Fixed by giving each of the three handlers the same
+   of once per frame. Fixed by giving each of the handlers the same
    ticking-flag/rAF-batching guard the scroll handlers already use — the
    geometry itself (style.width/height) stays outside the throttle so the
    panel still visibly tracks the cursor with no added latency, only the
@@ -75,17 +75,4 @@ await withApp(async (w, d, T) => {
   await new Promise(resolve => setTimeout(resolve, 50));
   assert(w.__rvrCalls === 1, "detail-panel resize's two rapid moves collapse into one deferred re-render, got " + w.__rvrCalls);
   w.dispatchEvent(new w.MouseEvent("pointerup", { bubbles: true }));
-
-  // fhSplit resizer: same batching guard.
-  T.state.activeId = f.id;
-  w.applyFhView("stacked");
-  const fhSplitResizer = d.querySelector("#fhSplitResizer");
-  w.__rvrCalls = 0;
-  fhSplitResizer.dispatchEvent(new w.MouseEvent("mousedown", { bubbles: true, clientY: 200 }));
-  w.dispatchEvent(new w.MouseEvent("mousemove", { bubbles: true, clientY: 220 }));
-  w.dispatchEvent(new w.MouseEvent("mousemove", { bubbles: true, clientY: 240 }));
-  assert(w.__rvrCalls === 0, "fhSplit resize also defers its row re-render instead of running it synchronously per mousemove");
-  await new Promise(resolve => setTimeout(resolve, 50));
-  assert(w.__rvrCalls === 1, "fhSplit resize's two rapid moves collapse into one deferred re-render, got " + w.__rvrCalls);
-  w.dispatchEvent(new w.MouseEvent("mouseup", { bubbles: true }));
 });

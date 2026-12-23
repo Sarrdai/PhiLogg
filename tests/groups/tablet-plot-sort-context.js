@@ -3,16 +3,14 @@
 
 /* ============================================================
    GROUP tablet-plot-sort-context — plot defaults, sort third tap, ghost-row
-   label, Context-tab scroll, Patterns quoted strings (tablet UX round, step 5).
+   label, Patterns quoted strings (tablet UX round, step 5).
    Origin: 2026-10-03 (tablet usability test).
    a. New plot: X = time column (clock ticks, "Time" title), Y = first varying
       float column before int; a stored/user-changed choice is kept.
    b. Column header sort cycles first direction -> opposite -> off.
    c. The italic ghost row (selection outside the filter) carries a "not in
       this filter" chip; the entry detail shows a one-line notice.
-   d. Switching to the Context tab scrolls a selection made while it was
-      hidden into view; the toolbar compensation uses its measured height.
-   e. Patterns: 'single' and "double" quoted strings both become <str>.
+   d. Patterns: 'single' and "double" quoted strings both become <str>.
    Data: log-sim scenarios (motion, basic, levels, ids).
    ============================================================ */
 group("tablet-plot-sort-context");
@@ -156,51 +154,7 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("tablet-plot-sort-context d. Context tab: selection made while hidden is scrolled into view");
-  const [sim] = LOGSIM.generateToStrings({ scenarios: ["basic"], entries: 400, seed: 7 });
-  const f = await w.addFile(sim.name, sim.text, () => {});
-  T.state.activeId = f.id;
-  w.render();
-  tpSetWidth(w, 820);
-  assert(T.fhLayout === "tabs", "sanity: tabs layout on the tablet width, got " + T.fhLayout);
-  const node = w.createFilterNode(f.id, "text", "a");
-  T.state.activeId = node.id;
-  w.render();
-  w.applyFhView("filter");
-  const body = d.querySelector("#highlightBody");
-  Object.defineProperty(body, "clientHeight", { configurable: true, get: () => 300 });
-  const target = T.currentViewEntries[Math.min(40, T.currentViewEntries.length - 1)];
-  w.selectEntry(target.id);
-  body.scrollTop = 0;
-  w.applyFhView("highlight");
-  const idx = T.currentHighlightViewEntries.findIndex(e => e.id === target.id);
-  const offs = T.highlightRowOffsets;
-  assert(idx > 5 && offs[idx] > 300, "sanity: the entry lies below the (stubbed) viewport, idx " + idx);
-  assert(offs[idx] >= body.scrollTop && offs[idx + 1] <= body.scrollTop + 300, "selected entry is fully visible after the tab switch, scrollTop " + body.scrollTop + " row " + offs[idx]);
-  const mid = (offs[idx] + offs[idx + 1]) / 2;
-  assert(Math.abs(mid - (body.scrollTop + 150)) < 2, "and centered, scrollTop " + body.scrollTop);
-  // Already visible: no jump.
-  w.applyFhView("filter");
-  const st = body.scrollTop;
-  w.applyFhView("highlight");
-  assert(body.scrollTop === st, "an entry that is already visible does not move the view");
-
-  // Toolbar compensation uses the measured height (touch compact tier: min-height 52px), fallback 36.
-  const tb = d.querySelector("#contextToolbar");
-  w.setContextToolbarVisible(false, false);
-  body.scrollTop = 200;
-  Object.defineProperty(tb, "offsetHeight", { configurable: true, get: () => 52 });
-  w.setContextToolbarVisible(true);
-  assert(body.scrollTop === 252, "showing the bar compensates by its measured 52px, got " + body.scrollTop);
-  w.setContextToolbarVisible(false);
-  assert(body.scrollTop === 200, "hiding gives the same 52px back, got " + body.scrollTop);
-  Object.defineProperty(tb, "offsetHeight", { configurable: true, get: () => 0 });
-  w.setContextToolbarVisible(true);
-  assert(body.scrollTop === 200 + T.CONTEXT_TOOLBAR_HEIGHT, "unmeasurable height falls back to the constant, got " + body.scrollTop);
-});
-
-await withApp(async (w, d, T) => {
-  section("tablet-plot-sort-context e. Patterns: quoted strings (single and double) normalize to <str>");
+  section("tablet-plot-sort-context d. Patterns: quoted strings (single and double) normalize to <str>");
   const [sim] = LOGSIM.generateToStrings({ scenarios: ["basic", "ids"], entries: 600, seed: 3 });
   const orderMsgs = sim.text.split("\n").filter(l => /submitted by user '/.test(l));
   assert(orderMsgs.length >= 3 && new Set(orderMsgs.map(l => /user '(\w+)'/.exec(l)[1])).size >= 2, "sanity: simulated orders with different single-quoted users");

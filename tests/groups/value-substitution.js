@@ -178,23 +178,22 @@ await withApp(async (w, d, T) => {
   section("value-substitution e. The 'Show original values' toggle: visibility, effect, persistence");
   await waitForFormatConfig(T);
   const btn = () => d.querySelector("#filteredToolbar .toggle-substitutions");
-  const btn2 = () => d.querySelector("#contextToolbar .toggle-substitutions");
   const plainFile = vsDevices(300, 7);
   const a = await w.addFile("plain-" + plainFile.name, plainFile.text, () => {});
   T.state.activeId = a.id; w.render();
-  assert(btn().classList.contains("hidden") && btn2().classList.contains("hidden"), "hidden while the scope has no substitution");
+  assert(btn().classList.contains("hidden"), "hidden while the scope has no substitution");
 
   vsSetRules(w, [Object.assign({}, vsRule, { glob: "sim-*" })]); // rules are per format: the glob keeps the plain-* file out
   const b = await w.addFile(vsDevices(300, 7).name, vsDevices(300, 7).text, () => {});
   T.state.activeId = b.id; w.render();
-  assert(!btn().classList.contains("hidden") && !btn2().classList.contains("hidden"), "visible in both toolbars once the scope has a substituted value");
+  assert(!btn().classList.contains("hidden"), "visible in the Filtered toolbar once the scope has a substituted value");
   assert(btn().querySelector("svg") && btn().title === "Show original values" || btn().querySelector(".tb-label"), "the button has its icon and label");
   assert(btn().getAttribute("aria-pressed") === "false" && !btn().classList.contains("active"), "not pressed by default");
   const names = vsNames(300, 7);
   assert(vsRowThreads(d).some(t => Object.values(names).includes(t)), "names shown by default");
 
   fireClick(btn(), w);
-  assert(btn().classList.contains("active") && btn().getAttribute("aria-pressed") === "true" && btn2().classList.contains("active"), "pressed in both toolbars");
+  assert(btn().classList.contains("active") && btn().getAttribute("aria-pressed") === "true", "pressed");
   assert(vsRowThreads(d).every(t => /^srv-[0-9a-f]{8}$/.test(t)), "pressed: rows show the original IDs");
   assert(w.localStorage.getItem("philogg-show-original-values") === "1", "persisted");
   const ctlId = Object.keys(names).find(k => names[k] === "control");

@@ -16,7 +16,6 @@
 group("settings-grid");
 
 const SEG_SELECTS = {
-  settingsFhLayout: ["tabs", "stacked"],
   settingsFilterActivationView: ["rememberLast", "alwaysFiltered"],
   settingsOpenScrollPosition: ["start", "end"],
   settingsSidebarToolbarLabels: ["off", "hover", "inline"],
@@ -25,7 +24,6 @@ const SEG_SELECTS = {
   settingsViewToolbarLabels: ["off", "hover", "inline"],
   settingsHoverDescriptions: ["0", "1"],
   settingsToolbarCaptions: ["0", "1"],
-  settingsContextInitialExpansion: ["aroundJump", "collapsed", "expanded"],
   settingsContextExpandStepUnit: ["entries", "time"],
   settingsMinimapBinningMode: ["time", "entries"],
   settingsTempAnchorMode: ["off", "persistent", "fade"],
@@ -96,20 +94,19 @@ await withApp(async (w, d, T) => {
   assert(w.localStorage.getItem("philogg-clipboard-decimal") === "," || d.getElementById("settingsClipboardDecimalSelect").value === ",", "decimal separator applied");
   // Clicking the active button again is a no-op (no change event).
   let changes = 0;
-  d.getElementById("settingsFhLayout").addEventListener("change", () => changes++);
-  fireClick(segBtn("settingsFhLayout", "tabs"), w);
+  d.getElementById("settingsOpenScrollPosition").addEventListener("change", () => changes++);
+  fireClick(segBtn("settingsOpenScrollPosition", d.getElementById("settingsOpenScrollPosition").value), w);
   assert(changes === 0, "clicking the already active segment fires nothing");
-  fireClick(segBtn("settingsFhLayout", "stacked"), w);
-  assert(changes === 1 && T.fhLayout === "stacked", "a real switch fires change once and applies the layout");
-  fireClick(segBtn("settingsFhLayout", "tabs"), w);
+  fireClick(segBtn("settingsOpenScrollPosition", d.getElementById("settingsOpenScrollPosition").value === "end" ? "start" : "end"), w);
+  assert(changes === 1, "a real switch fires change once");
 
   section("settings-grid d. Setting select.value programmatically re-syncs the active button");
-  const sel = d.getElementById("settingsContextInitialExpansion");
-  sel.value = "expanded";
-  assert(segBtn("settingsContextInitialExpansion", "expanded").classList.contains("active") && !segBtn("settingsContextInitialExpansion", "aroundJump").classList.contains("active"),
-    "select.value = 'expanded' moves the active class");
-  sel.value = "collapsed";
-  assert(segBtn("settingsContextInitialExpansion", "collapsed").classList.contains("active") && sel.value === "collapsed", "and again; the getter still works");
+  const sel = d.getElementById("settingsFilterActivationView");
+  sel.value = "alwaysFiltered";
+  assert(segBtn("settingsFilterActivationView", "alwaysFiltered").classList.contains("active") && !segBtn("settingsFilterActivationView", "rememberLast").classList.contains("active"),
+    "select.value = 'alwaysFiltered' moves the active class");
+  sel.value = "rememberLast";
+  assert(segBtn("settingsFilterActivationView", "rememberLast").classList.contains("active") && sel.value === "rememberLast", "and again; the getter still works");
   // Re-opening the dialog and the init functions (which assign .value) keep it in sync too.
   w.localStorage.setItem("philogg-view-toolbar-labels", "inline");
   w.eval("initToolbarLabelsSettings()");

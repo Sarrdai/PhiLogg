@@ -22,26 +22,24 @@
    ============================================================ */
 group(106);
 await withApp(async (w, d, T) => {
-  section("106a. New bookmark-icon column (left gutter, full height, accent-colored, both row renderers)");
+  section("106a. New bookmark-icon column (left gutter, full height, accent-colored,  the row renderer)");
   const f = await w.addFile("a.log", makeLog(0, 5), () => {});
   T.state.activeId = f.id;
   w.render();
 
   const e0 = f.entries[0], e1 = f.entries[1];
   const iconInFiltered = () => d.querySelector('#tableRows [data-entry-id="' + e0.id + '"] .col-bookmark-icon');
-  const iconInFull = () => d.querySelector('#highlightRows [data-entry-id="' + e0.id + '"] .col-bookmark-icon');
 
-  assert(!iconInFiltered() && !iconInFull(), "no bookmark icon rendered for a non-bookmarked entry, in either view");
+  assert(!iconInFiltered(), "no bookmark icon rendered for a non-bookmarked entry");
 
   w.toggleBookmark(e0.id);
-  assert(!!iconInFiltered(), "bookmark icon appears in the Filtered/Full-shared row renderer (renderVisibleRows) exactly when state.bookmarks.has(id)");
-  assert(!!iconInFull(), "...and in the Full view's own renderer (renderHighlightVisibleRows) too");
+  assert(!!iconInFiltered(), "bookmark icon appears in the row renderer (renderVisibleRows) exactly when state.bookmarks.has(id)");
   assert(iconInFiltered().querySelector("svg"), "the icon column actually renders an icon glyph, not just an empty marker span");
   assert(!d.querySelector('#tableRows [data-entry-id="' + e1.id + '"] .col-bookmark-icon'),
     "an entry that isn't bookmarked still gets no icon, even with a bookmark elsewhere in the file");
 
   w.toggleBookmark(e0.id); // revert
-  assert(!iconInFiltered() && !iconInFull(), "unbookmarking removes the icon from both views immediately");
+  assert(!iconInFiltered(), "unbookmarking removes the icon immediately");
 
   // Uses the theme's accent/highlight token, not a hardcoded color — verified
   // against the stylesheet text itself (jsdom has no real CSS cascade/paint

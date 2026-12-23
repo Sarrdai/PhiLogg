@@ -7,15 +7,14 @@
    resize handle to auto-fit width to content (this session).
    Middle-click a hideable header title (Δt/Thread/Location/Method) sets
    state.columnVisible[key] = false, the same effect as unchecking it in
-   #columnsPanel — wired on both #tableHeader and #highlightHeader since
-   they share --row-grid. Double-click a .col-resize-handle auto-fits that
+   #columnsPanel. Double-click a .col-resize-handle auto-fits that
    column's width to the WIDEST value across the whole active file's
    entries (state.nodes[fileId].entries), not just the currently filtered
    view.
    ============================================================ */
 group(154);
 await withApp(async (w, d, T) => {
-  section("154a. Middle-click a header title hides that column (Filter view)");
+  section("154a. Middle-click a header title hides that column (Filtered view)");
 
   const f = await w.addFile("a.log", makeLog(0, 5), () => {});
   T.state.activeId = f.id;
@@ -45,21 +44,6 @@ await withApp(async (w, d, T) => {
   assert(!timeTh.dataset.col, "Time header has no data-col (never hideable)");
   timeTh.dispatchEvent(new w.MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
   assert(d.documentElement.style.getPropertyValue("--row-grid").includes("178px"), "Time's track is untouched by a middle-click on it");
-});
-
-await withApp(async (w, d, T) => {
-  section("154b. Middle-click on the Highlight (Full) view header hides the same shared column");
-
-  const f = await w.addFile("a.log", makeLog(0, 5), () => {});
-  T.state.activeId = f.id;
-  w.render();
-
-  const methodTh = d.querySelector('#highlightHeader .th[data-col="method"]');
-  assert(methodTh, "Method header in #highlightHeader carries data-col=\"method\"");
-  methodTh.dispatchEvent(new w.MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
-  assert(T.state.columnVisible.method === false, "middle-click on the Highlight header's Method title hides it too (shared state.columnVisible)");
-  assert(d.querySelector('#tableHeader .col-resize-handle[data-col="method"]').style.display === "none",
-    "the Filter view's own resize handle for Method reacts to the same change");
 });
 
 await withApp(async (w, d, T) => {

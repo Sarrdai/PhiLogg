@@ -16,7 +16,7 @@
    still resolve — this group only asserts the new grouping itself.
 
    Updated this session (FEATURE_BACKLOG.md #8): a new "Timeline minimap"
-   subsection (1 row, #settingsHideMinimapFullRangeInFullView) was inserted
+   subsection (1 row, for the minimap) was inserted
    between "Hover-to-expand panels" and "Filter tree" — same markup pattern,
    pushing every subsequent subsection/card index down by one.
 
@@ -43,11 +43,11 @@ await withApp(async (w, d, T) => {
 
   const cardOf = id => d.getElementById(id).closest(".settings-card");
   const groupOf = {
-    0: ["settingsFhLayout", "settingsFilterActivationView", "settingsOpenScrollPosition"],
+    0: ["settingsFilterActivationView", "settingsOpenScrollPosition"],
     1: ["settingsSidebarToolbarLabels", "settingsLevelLabels", "settingsFilterToolbarLabels", "settingsViewToolbarLabels"],
     2: ["settingsHoverExpandSidebar", "settingsHoverExpandDetail"],
-    3: ["settingsContextInitialExpansion", "settingsContextExpandStepUnit", "settingsContextExpandStep", "settingsContextExpandStepMs"],
-    4: ["settingsHideMinimapFullRangeInFullView", "settingsMinimapBinningMode"],
+    3: ["settingsContextExpandStepUnit", "settingsContextExpandStep", "settingsContextExpandStepMs"],
+    4: ["settingsMinimapBinningMode"],
     5: ["settingsTempAnchorMode", "settingsTempAnchorAcrossFiles", "tempAnchorFadeValue", "settingsShowSources", "settingsTreeIndicatorMode"],
     6: ["settingsTextMatchHighlightScope", "settingsTextMatchHighlightRows", "settingsTextMatchHighlightDetail"],
     7: ["settingsClipboardDecimalSelect"],

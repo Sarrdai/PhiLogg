@@ -84,7 +84,7 @@ if (groupSelected()) {
   await load("filters", "plot", async (w, d, T, file, active) => {
     assert(active.name === "Thread axis-2" && tab(d) === "filter", "Plot on a node without an extraction is ignored, tab: " + tab(d));
   });
-  await load("filters", "context", async (w, d, T, file, active) => {
-    assert(tab(d) === "highlight", "view=context shows the Context tab, tab: " + tab(d));
+  await load("filters", "text", async (w, d, T, file, active) => {
+    assert(tab(d) === "filter", "view=text on a log file lands on Filtered, tab: " + tab(d));
   });
 }

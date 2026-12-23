@@ -119,24 +119,6 @@ await withApp(async (w, d, T) => {
   w.render();
   assert(F().hits.length === 9, "back on the file node: 9 hits again");
 
-  // The Context view is searched when it's the view on screen.
-  w.applyFhView("highlight");
-  assert(F().kind === "highlight" && F().entries === T.currentHighlightViewEntries, "on the Context tab the find bar searches the Context view's list (for a file node the very same array — only the view a step selects in changes)");
-  w.selectHighlightEntry(f.entries[20].id);
-  fireKeydown(d, w, "F3");
-  assert(T.state.selectedId === f.entries[21].id && T.state.entriesView === "highlight",
-    "F3 there selects the next hit in the Context view");
-  // On a filter node the Context view is its own list (matches + revealed
-  // context rows, collapsed gaps excluded) — that's what gets searched.
-  T.state.activeId = sub.id;
-  w.render();
-  w.applyFhView("highlight");
-  const ctxList = T.currentHighlightViewEntries;
-  const ctxExpected = ctxList.filter(e => /needle/i.test(e.raw)).length;
-  assert(F().kind === "highlight" && F().entries === ctxList && ctxList !== T.currentViewEntries && F().hits.length === ctxExpected,
-    "on a filter node's Context view the hits come from that view's own list (" + ctxExpected + " expected), got " + F().hits.length);
-  T.state.activeId = f.id;
-  w.render();
   w.applyFhView("filter");
 
   // Esc closes: marks gone, focus released, still no node created.

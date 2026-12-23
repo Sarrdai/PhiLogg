@@ -31,7 +31,7 @@ await withApp(async (w, d, T) => {
   const CAPTIONS = [
     ["#vbView", "View"], ["#vbLevel", "Level"], ["#vbAddFilter", "Add filter"], ["#vbPresets", "Presets"], ["#vbCreate", "Create"],
     ["#sidebarToolbar .stb-group[data-stb-group=edit]", "Edit"], ["#sidebarToolbar .stb-group[data-stb-group=effect]", "Effect"], ["#sidebarToolbar .stb-group[data-stb-group=library]", "Library"],
-    ["#contextToolbar [data-toolbar-group=controls]", "Matches"], ["#contextToolbar [data-toolbar-group=settings]", "Display"], ["#contextToolbar [data-toolbar-group=actions]", "Selection"],
+    ["#contextToolbar [data-toolbar-group=textlayout]", "Layout"], ["#contextToolbar [data-toolbar-group=settings]", "Display"],
     ["#filteredToolbar [data-toolbar-group=settings]", "Display"], ["#filteredToolbar [data-toolbar-group=actions]", "Selection"],
     ["#tableToolbar [data-toolbar-group=actions]", "Actions"], ["#plotToolbar [data-toolbar-group=controls]", "View"], ["#plotToolbar [data-toolbar-group=actions]", "Actions"],
   ];

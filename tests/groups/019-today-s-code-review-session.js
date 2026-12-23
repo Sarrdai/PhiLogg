@@ -18,42 +18,36 @@ await withApp(async (w, d, T) => {
   const fb = await w.addFile("b.log", makeLog(120, 40, { msgPrefix: "other" }), () => {});
   w.render();
 
-  // Full -> Filtered reveal on every creation path (tabs layout only; Stacked untouched)
-  T.state.activeId = fa.id; w.render();
+  // Text -> Filtered reveal on the creation paths (only a plain-text file has
+  // the Text tab).
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const txt = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => txt() && txt().entries.length);
+  T.state.activeId = txt().id; w.render();
   w.applyFhView("highlight");
+  assert(T.fhActiveTab === "highlight", "sanity: on the Text tab");
   w.openFilterPopup();
-  d.querySelector("#filterInput").value = "message 1";
+  d.querySelector("#filterInput").value = "a";
   fireSubmit(d.querySelector("#filterForm"), w);
-  assert(T.fhActiveTab === "filter", "creating a filter via the popup jumps Full -> Filtered");
+  assert(T.fhActiveTab === "filter", "creating a filter via the popup jumps Text -> Filtered");
 
-  w.applyFhView("stacked");
-  w.openFilterPopup();
-  d.querySelector("#filterInput").value = "message 2";
-  fireSubmit(d.querySelector("#filterForm"), w);
-  assert(T.fhLayout === "stacked", "creating a filter in Stacked layout leaves it untouched (both panels already visible)");
-
+  T.state.activeId = txt().id; w.render();
   w.applyFhView("highlight");
-  const someEntry = fa.entries[10];
-  w.openContextMenu({ clientX: 10, clientY: 10 }, someEntry);
-  fireClick(d.querySelector("#ctxAfter"), w);
-  assert(T.fhActiveTab === "filter", "right-click 'after this' jumps Full -> Filtered");
-
-  w.applyFhView("highlight");
-  w.jumpToEntry(someEntry.id);
+  w.jumpToEntry(txt().entries[10].id);
   assert(T.fhActiveTab === "filter", "bookmark jump (jumpToEntry) reveals the Filtered view — was a real bug before (invisible scroll target)");
 
-  // Bookmark toggle repaints BOTH views immediately (row bookmark icon was
+  // Bookmark toggle repaints the view immediately (row bookmark icon was
   // removed — coloring the auto "Bookmarks" filter node is the only visual
   // marker now, see GROUP 15 — so this just checks the row itself repaints)
-  w.applyFhView("stacked");
   T.state.activeId = fa.id; w.render();
+  w.applyFhView("filter");
   const firstEntry = fa.entries[0];
   w.selectEntry(firstEntry.id);
   const rowSel = '[data-entry-id="' + firstEntry.id + '"]';
   w.toggleBookmark(firstEntry.id);
   assert(!!d.querySelector("#tableRows " + rowSel), "row still present in Filter view immediately after bookmarking");
-  assert(!!d.querySelector("#highlightRows " + rowSel), "row still present in Full view immediately after bookmarking");
-  assert(!d.querySelector("#tableRows " + rowSel + " .row-bookmark-dot") && !d.querySelector("#highlightRows " + rowSel + " .row-bookmark-dot"),
+  assert(!d.querySelector("#tableRows " + rowSel + " .row-bookmark-dot"),
     "no per-row bookmark icon is rendered anywhere (removed — the colorable 'Bookmarks' filter node is the marker now)");
   w.toggleBookmark(firstEntry.id);
 

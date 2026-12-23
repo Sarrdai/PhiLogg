@@ -53,9 +53,6 @@ await withApp(async (w, d, T) => {
   T.state.levelFilter.clear();
 
   // --- Row rendering: pinned-but-non-matching gets .pinned-row, a real match doesn't ---
-  // Scoped to #tableRows (Filtered view) — the same entry is also present,
-  // unfiltered, in #highlightRows (Full view), which has no pinned-row
-  // concept at all, so an unscoped query would ambiguously match either.
   w.render();
   const outsideRow = d.querySelector('#tableRows [data-entry-id="' + outsideEntry.id + '"]');
   assert(outsideRow && outsideRow.classList.contains("pinned-row"), "row for the pinned-but-non-matching entry gets .pinned-row");

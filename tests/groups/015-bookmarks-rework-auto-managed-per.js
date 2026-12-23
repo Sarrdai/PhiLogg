@@ -114,19 +114,12 @@ await withApp(async (w, d, T) => {
   assert(w.getEntries(node2.id).length === 1, "bookmark node's match count updates live when a bookmark is removed while the node still exists");
 
   // Bugfix: removing the last bookmark while its filter node is the active,
-  // showing Filtered view falls back to the Full log instead of leaving the
+  // showing Filtered view falls back to the file instead of leaving the
   // Filtered tab pointing at a node that's about to be deleted.
   T.state.activeId = node2.id;
   w.applyFhView("filter");
   w.toggleBookmark(fa.entries[2].id); // removes the LAST bookmark on fa -> node deleted
   assert(!bookmarksNode(), "sanity: node was actually removed");
-  assert(T.fhActiveTab === "highlight", "removing the last bookmark while its node was the active, showing Filtered view switches back to Full");
-
-  // Same removal while Stacked layout is active must NOT touch fhLayout —
-  // both panels are already visible, nothing needs to change.
-  w.toggleBookmark(fa.entries[2].id); // re-add
-  T.state.activeId = bookmarksNode().id;
-  w.applyFhView("stacked");
-  w.toggleBookmark(fa.entries[2].id); // remove the last one again
-  assert(T.fhLayout === "stacked", "removing the last bookmark while Stacked layout is active leaves the layout untouched");
+  assert(T.fhActiveTab === "filter" && T.state.activeId === fa.id && T.currentViewEntries.length === fa.entries.length,
+    "removing the last bookmark while its node was active shows the whole file in Filtered");
 });

@@ -3,7 +3,7 @@
 // helper (withApp, waitFor, assert, section, fs, path, ...) is in scope.
 
 /* ============================================================
-   GROUP 349 — Editor as the Context view of a plain-text root
+   GROUP 349 — Editor as the Text tab of a plain-text root
    (docs/ui-and-views.md "Text files"; virtualized,
    so the DOM holds only the rows near the viewport — the assertions walk the
    line model (T.editorView) and scroll the window where they need more)
@@ -31,11 +31,11 @@ if (groupSelected()) {
   };
 
   await withApp(async (w, d, T) => {
-    section("349a. A .txt/.json/.xml root renders the editor as its Context view: the file's lines (windowed), folds and syntax colours for JSON/XML");
+    section("349a. A .txt/.json/.xml root renders the editor as its Text tab: the file's lines (windowed), folds and syntax colours for JSON/XML");
     await addText(w, "notes.txt", txt349.text);
     const txt = byName(T, "notes.txt");
     T.state.activeId = txt.id; w.render();
-    assert(T.fhActiveTab === "highlight", "a plain-text file node with no remembered view lands on Context, got " + T.fhActiveTab);
+    assert(T.fhActiveTab === "highlight", "a plain-text file node with no remembered view lands on Text, got " + T.fhActiveTab);
     const wrap = d.querySelector("#highlightWrap");
     assert(wrap.classList.contains("text-mode"), "#highlightWrap carries text-mode");
     const ev = T.editorView;
@@ -47,7 +47,7 @@ if (groupSelected()) {
         "every rendered row shows its line: number (data-n = entry ts) and the text verbatim");
     });
     assert(ev.folds.length === 0 && !d.querySelector("#textEditor .itv-fold-toggle"), "a .txt has no folds");
-    assert(!d.querySelector("#highlightBody .log-row"), "no log rows in the Context body of a text root");
+    assert(!d.querySelector("#highlightBody .log-row"), "no log rows in the Text body of a text root");
     const bar = d.querySelector("#highlightHeader .text-header-bar");
     assert(bar && bar.querySelector(".text-hb-name").textContent === "notes.txt", "the shared header bar names the file under the toolbar");
     assert(/\.itv-line\{[^}]*padding-left:var\(--text-gutter-w\)[^}]*height:var\(--text-row-h\)/.test(html) && /\.itv-line::before\{[^}]*width:var\(--text-num-w\)/.test(html) &&
@@ -80,7 +80,7 @@ if (groupSelected()) {
     await addText(w, "app.log", log349.text);
     const log = byName(T, "app.log");
     T.state.activeId = log.id; w.render();
-    assert(!d.querySelector("#highlightWrap").classList.contains("text-mode") && T.editorView.key === null && !d.querySelector("#textEditor .itv-line"), "a log root: no editor, Context stays the log view");
+    assert(!d.querySelector("#highlightWrap").classList.contains("text-mode") && T.editorView.key === null && !d.querySelector("#textEditor .itv-line"), "a log root: no editor, the pane stays the log view");
   });
 
   await withApp(async (w, d, T) => {
@@ -155,12 +155,12 @@ if (groupSelected()) {
   });
 
   await withApp(async (w, d, T) => {
-    section("349d. Start tab: file node -> Context; filter nodes -> Filtered; remembered view and 'always Filtered' keep working; logs unchanged");
+    section("349d. Start tab: file node -> Text; filter nodes -> Filtered; remembered view and 'always Filtered' keep working; logs unchanged");
     await addText(w, "notes.txt", txt349.text);
     await addText(w, "app.log", log349.text);
     const txt = byName(T, "notes.txt"), log = byName(T, "app.log");
     T.state.activeId = txt.id; w.render();
-    assert(T.fhActiveTab === "highlight", "text file node: Context");
+    assert(T.fhActiveTab === "highlight", "text file node: Text");
     const f = filterOn(w, T, txt.id, "e");
     assert(T.fhActiveTab === "filter", "its filter node: Filtered");
     T.state.activeId = txt.id; w.render();
@@ -171,7 +171,7 @@ if (groupSelected()) {
     w.applyFhView("highlight");
     T.state.activeId = log.id; w.render();
     T.state.activeId = txt.id; w.render();
-    assert(T.fhActiveTab === "highlight", "…and a remembered Context view too");
+    assert(T.fhActiveTab === "highlight", "…and a remembered Text view too");
     await addText(w, "b.txt", txt349.text);
     const b = byName(T, "b.txt");
     T.filterActivationView = "alwaysFiltered";
@@ -188,7 +188,7 @@ if (groupSelected()) {
   });
 
   await withApp(async (w, d, T) => {
-    section("349e. Reveal from Filtered: centred, flashed, unfolds only the folds that hide the line; Stacked scrolls the editor");
+    section("349e. Reveal from Filtered: centred, flashed, unfolds only the folds that hide the line");
     await addText(w, "orders.json", json349.text);
     const js = byName(T, "orders.json");
     T.state.activeId = js.id; w.render();
@@ -205,7 +205,7 @@ if (groupSelected()) {
     assert(chain.length >= 2 && chain.every(g => ev.folds[g].collapsed), "the target line sits inside nested collapsed folds (" + chain.length + ")");
     const others = ev.folds.filter((x, i) => !chain.includes(i) && x.collapsed);
     w.revealInHighlightView(target, null, null);
-    assert(T.fhActiveTab === "highlight", "reveal switches to Context");
+    assert(T.fhActiveTab === "highlight", "reveal switches to Text");
     assert(chain.every(g => !ev.folds[g].collapsed), "every fold above the line is open");
     assert(others.length > 2 && others.every(x => x.collapsed), "unrelated folds stay collapsed (" + others.length + ")");
     const body = d.querySelector("#highlightBody");
@@ -218,12 +218,6 @@ if (groupSelected()) {
     const opening = ev.folds.find(x => x.collapsed);
     assert(!!opening && !!rowOf(d, js.entries[opening.start].ts) === (ev.vis.includes(opening.start)), "folds that do not hide the line are still collapsed");
 
-    w.applyFhView("stacked");
-    scrollTo(w, d, 0);
-    const other = results[results.length - 1], oi = js.entries.findIndex(e => e.id === other.id);
-    w.revealInHighlightView(other, null, null);
-    assert(T.fhLayout === "stacked" && body.scrollTop > 0 && !!rowOf(d, other.ts) && ev.vis.includes(oi), "Stacked: the editor scrolled to the revealed line (" + body.scrollTop + ")");
-    assert(T.state.selectedId === other.id, "Stacked: the line is selected");
   });
 
   await withApp(async (w, d, T) => {
@@ -234,11 +228,11 @@ if (groupSelected()) {
     const body = d.querySelector("#highlightBody"), tbody = d.querySelector("#tableBody");
     scrollTo(w, d, 40 * LH + 5);
     w.applyFhView("filter");
-    assert(tbody.scrollTop === 40 * LH + 5, "Context -> Filtered on the file node: the same top line at the same offset, got " + tbody.scrollTop);
+    assert(tbody.scrollTop === 40 * LH + 5, "Text -> Filtered on the file node: the same top line at the same offset, got " + tbody.scrollTop);
     tbody.scrollTop = 70 * LH + 3;
     w.renderVisibleRows();
     w.applyFhView("highlight");
-    assert(body.scrollTop === 70 * LH + 3, "Filtered -> Context: back at that line, got " + body.scrollTop);
+    assert(body.scrollTop === 70 * LH + 3, "Filtered -> Text: back at that line, got " + body.scrollTop);
     const f = filterOn(w, T, txt.id, "Heartbeat");
     const res = w.getEntries(f.id);
     w.applyFhView("highlight");
@@ -257,11 +251,11 @@ if (groupSelected()) {
     assert(tbody.scrollTop === (k + 3) * LH + 2, "the selected line (row " + (k + 3) + ") is the anchor when the top line is no hit, got " + tbody.scrollTop);
     tbody.scrollTop = 4 * LH + 2; w.renderVisibleRows();
     w.applyFhView("highlight");
-    assert(body.scrollTop === (res[4].ts - 1) * LH + 2, "Filtered -> Context: the top hit row's line (" + res[4].ts + ") at the same offset, got " + body.scrollTop);
+    assert(body.scrollTop === (res[4].ts - 1) * LH + 2, "Filtered -> Text: the top hit row's line (" + res[4].ts + ") at the same offset, got " + body.scrollTop);
   });
 
   await withApp(async (w, d, T) => {
-    section("349g. Pretty/Raw toggle in the Context toolbar (JSON only)");
+    section("349g. Pretty/Raw toggle in the Text toolbar (JSON only)");
     await addText(w, "orders.json", json349.text);
     await addText(w, "notes.txt", txt349.text);
     const js = byName(T, "orders.json"), txt = byName(T, "notes.txt");
@@ -269,7 +263,7 @@ if (groupSelected()) {
     const group = d.querySelector("#ctxTextLayout").parentElement;
     const pretty = d.querySelector("#ctxLayoutPretty"), raw = d.querySelector("#ctxLayoutRaw");
     assert(group.style.display !== "none" && pretty.classList.contains("active") && !raw.classList.contains("active"), "a JSON root shows Pretty active");
-    assert(!d.querySelector("#contextToolbar").classList.contains("hidden"), "the Context toolbar is shown on a file node of a text root");
+    assert(isVisible(d.querySelector("#contextToolbar"), w), "the Text toolbar is shown on a file node of a text root");
     scrollTo(w, d, 30 * LH);
     raw.click();
     await waitFor(() => js.textLayout === "raw" && T.editorView.n === 1);
@@ -281,11 +275,10 @@ if (groupSelected()) {
     assert(pretty.classList.contains("active") && T.editorView.n === js.entries.length, "Pretty click: back to the pretty lines");
     T.state.activeId = txt.id; w.render();
     assert(group.style.display === "none", "a .txt root hides the layout toggle");
-    assert(d.querySelectorAll("#contextToolbar [data-log-only]").length >= 9 && /\[data-log-only\]\{[^}]*display:none/.test(html), "log-only Context controls (gap/expand/navigation) are hidden for text roots");
   });
 
   await withApp(async (w, d, T) => {
-    section("349h. The Wrap toggle (state.wrapTextView) applies to the Context editor AND Filtered text rows, not to log wrapping");
+    section("349h. The Wrap toggle (state.wrapTextView) applies to the Text editor AND Filtered text rows, not to log wrapping");
     await addText(w, "notes.txt", txt349.text);
     const txt = byName(T, "notes.txt");
     T.state.activeId = txt.id; w.render();

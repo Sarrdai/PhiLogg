@@ -172,7 +172,7 @@ if (groupSelected()) {
     section("neighbors-tab e. link node: Reference pairs | without end, defaults, row click");
     const f = await simFile(w, ["motion", "bursts", "basic"], 6000, 7);
     const link = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
-    T.state.activeId = link.id; T.state.entriesView = "filter"; w.render();
+    T.state.activeId = link.id; w.render();
     w.setLowerTab("neighbors");
     const un = link._linkUnmatched, pairs = w.getEntries(link.id);
     assert(un.length > 5 && pairs.length > 50, "pairs and unpaired: " + pairs.length + "/" + un.length);

@@ -58,6 +58,6 @@ await withApp(async (w, d, T) => {
     assert(symHtml(n).includes("<text") && symHtml(n).includes(t) && symHtml(n).includes('fill="var(--bg-panel)"'), "badge symbol i-" + n + " keeps its circled letter"));
   assert(symHtml("bookmark-filled").includes('fill="currentColor"'), "bookmark-filled is a filled glyph");
   // Distinct glyphs stay distinct symbols (caret vs panel chevron, load vs save, before/after arrows).
-  assert(use("ICON_CARET_LEFT") !== use("ICON_CHEVRON_LEFT") && use("ICON_SAVE") !== use("ICON_LOAD") && use("ICON_TIME_BEFORE") !== use("ICON_TIME_AFTER"), "distinct glyphs keep distinct symbols");
+  assert(use("ICON_CARET_UP") !== use("ICON_CHEVRON_LEFT") && use("ICON_SAVE") !== use("ICON_LOAD") && use("ICON_TIME_BEFORE") !== use("ICON_TIME_AFTER"), "distinct glyphs keep distinct symbols");
   assert(use("ICON_FILE_PATH_LINKS") === "link", "ICON_FILE_PATH_LINKS reuses the link symbol (identical glyph)");
 });

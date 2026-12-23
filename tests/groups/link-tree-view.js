@@ -46,7 +46,6 @@ if (groupSelected()) {
     const end = w.createFilterNode(f.id, "text", "Flow [*] ended");
     const link = w.createLinkNode(start.id, end.id, "after", 1, { pairing: "nested", key: { wildcards: [[0, 0]] } });
     T.state.activeId = link.id;
-    T.state.entriesView = "filter";
     T.state.focusRegion = "entries";
     w.render();
     return { f, start, end, link };
@@ -278,7 +277,7 @@ if (groupSelected()) {
   await withApp(async (w, d, T) => {
     section("link-tree-view g. Start/End cells, double-click End -> end entry, double-click row -> start entry, right-click");
     const { f, link } = await flowsLink(w, d, T);
-    const back = () => { T.state.activeId = link.id; T.state.entriesView = "filter"; T.state.focusRegion = "entries"; w.render(); };
+    const back = () => { T.state.activeId = link.id; T.state.focusRegion = "entries"; w.render(); };
     const row = rowOfRun(d, T, "R-00005");
     const it = T.linkPairsData[+row.dataset.pairIndex];
     const tod = e => w.formatTime(e.ts).replace(/^\d{4}-\d\d-\d\d /, "");
@@ -305,7 +304,7 @@ if (groupSelected()) {
     const selBefore = T.state.selectedId;
     const row4 = rowOfRun(d, T, "R-00004");
     fireDblClick(chevronOf(row4), w);
-    assert(T.state.entriesView === "filter" && T.state.selectedId === selBefore, "double-click on a chevron does not reveal");
+    assert(T.state.selectedId === selBefore, "double-click on a chevron does not reveal");
     // right-click: the combined pair entry
     fireContextMenu(rowOfRun(d, T, "R-00005").querySelector(".tr-msg"), w);
     const menu = d.querySelector("#contextMenu");

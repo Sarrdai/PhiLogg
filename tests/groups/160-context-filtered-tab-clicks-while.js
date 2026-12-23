@@ -3,12 +3,12 @@
 // helper (withApp, waitFor, assert, section, fs, path, ...) is in scope.
 
 /* ============================================================
-   GROUP 160 — Context/Filtered tab clicks while stuck on Table/Plot
+   GROUP 160 — Text/Filtered tab clicks while stuck on Table/Plot
    ============================================================
    Origin: this session, person-reported regression in the filterType-merge
    work above. A new wildcard filter defaults to the Table tab
    (extractCapable auto-jump, renderMainView's own existing behavior) — from
-   there, clicking "Context" or "Filtered" updated the tab pill correctly
+   there, clicking "Text" or "Filtered" updated the tab pill correctly
    but left the extraction table on screen: applyFhView()'s final "else"
    branch (view === "highlight"/"filter") only ever called showFhTab(),
    which just toggles panel visibility WITHIN #fhSplit and never switches
@@ -23,13 +23,14 @@
    ============================================================ */
 group(160);
 await withApp(async (w, d, T) => {
-  section("160a. Clicking Context while on Table switches the content component, not just the tab pill");
+  section("160a. Clicking Text while on Table switches the content component, not just the tab pill");
 
-  const log = [0, 1, 2]
-    .map(i => `2024-01-15 10:00:0${i},000\tINFO\t"main"\tC:\\src\\Foo.cs\tline ${i}\t[DoWork]\t"id=${i}"`)
-    .join("\n") + "\n";
-  const f = await w.addFile("a.log", log, () => {});
-  const node = w.createFilterNode(f.id, "text", "id=[*:int]");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 30, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const fNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => fNode() && fNode().entries.length);
+  const f = fNode();
+  const node = w.createFilterNode(f.id, "text", "[*:int]");
   T.state.activeId = node.id;
   w.render();
   w.applyFhView("table");
@@ -38,10 +39,10 @@ await withApp(async (w, d, T) => {
 
   fireClick(d.querySelector('#fhTabs .view-tab[data-fh-tab="highlight"]'), w);
 
-  assert(T.fhActiveTab === "highlight", "fhActiveTab switches to Context");
-  assert(d.querySelector('#fhTabs .view-tab.active').dataset.fhTab === "highlight", "the Context tab pill is the one marked active");
+  assert(T.fhActiveTab === "highlight", "fhActiveTab switches to Text");
+  assert(d.querySelector('#fhTabs .view-tab.active').dataset.fhTab === "highlight", "the Text tab pill is the one marked active");
   assert(d.querySelector("#extractWrap").style.display === "none", "the extraction table is no longer the visible content component");
-  assert(d.querySelector("#fhSplit").style.display === "flex", "the Context/Filtered pane (#fhSplit) is now the visible content component");
+  assert(d.querySelector("#fhSplit").style.display === "flex", "the Text/Filtered pane (#fhSplit) is now the visible content component");
 });
 
 await withApp(async (w, d, T) => {
@@ -63,5 +64,5 @@ await withApp(async (w, d, T) => {
   assert(T.fhActiveTab === "filter", "fhActiveTab switches to Filtered");
   assert(d.querySelector('#fhTabs .view-tab.active').dataset.fhTab === "filter", "the Filtered tab pill is the one marked active");
   assert(d.querySelector("#extractWrap").style.display === "none", "the plot is no longer the visible content component");
-  assert(d.querySelector("#fhSplit").style.display === "flex", "the Context/Filtered pane (#fhSplit) is now the visible content component");
+  assert(d.querySelector("#fhSplit").style.display === "flex", "the Text/Filtered pane (#fhSplit) is now the visible content component");
 });

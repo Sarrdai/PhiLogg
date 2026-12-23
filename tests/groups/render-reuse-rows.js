@@ -4,13 +4,13 @@
 
 /* ============================================================
    GROUP render-reuse-rows — syncChildren + log-row reuse
-   (Filtered view and Context view)
+   (Filtered view)
    Covers: the shared syncChildren/domSame helper (keep identical, replace
    changed, keyed reorder, removal, token mismatch, form-control state,
    canvas, _syncDeep, zero mutations on a no-change sync) and its use for the
    log rows: a render that changed nothing keeps every row element and writes
-   nothing to #tableRows / #highlightRows, a bookmark change replaces only the
-   affected row, the Context view's scroll render keeps overlapping rows, and
+   nothing to #tableRows, a bookmark change replaces only the
+   affected row, a scroll render keeps overlapping rows, and
    no stale row survives a filter change.
    Origin: 2026-11-12 (person-requested: no rebuilding of unchanged elements).
    ============================================================ */
@@ -187,101 +187,50 @@ await withApp(async (w, d, T) => {
   assert(rowEls().every(r => view2[Number(r.dataset.viewIdx)].id === r.dataset.entryId), "...and again after going back to the unfiltered node");
 });
 
-// --- Context view ------------------------------------------------------------
+// --- Unfolded surroundings ----------------------------------------------------
 await withApp(async (w, d, T) => {
-  section("render-reuse-rows d. Context view: identity, scroll render, filter change");
+  section("render-reuse-rows d. Filtered view with unfolded surroundings: identity, bookmark, scroll render");
   const [file] = LOGSIM.generateToStrings({ format: "default", entries: 600, seed: 7 });
   const f = await w.addFile(file.name, file.text, () => {});
-  // A text filter that matches a handful of entries spread over the file: the
-  // Context view then shows matches with gap fillers and (once revealed) runs.
   const word = f.entries[40].message.split(/\s+/).find(t => /^[A-Za-z]{5,}$/.test(t));
   const node = w.createFilterNode(f.id, "text", word);
   T.state.activeId = node.id;
   w.render();
-  w.applyFhView("highlight");
-  const hRows = d.querySelector("#highlightRows");
-  const logRows = () => [...hRows.querySelectorAll(":scope > .log-row")];
-  assert(logRows().length > 3, "sanity: the Context view renders rows, got " + logRows().length);
-  // Reveal the first gap so the view holds a run (row handles) and fillers.
-  const filler = hRows.querySelector(".ctx-gap-placeholder:not(.ctx-show-more)");
-  if (filler) fireClick(filler, w);
+  const tableRows = d.querySelector("#tableRows");
+  const logRows = () => [...tableRows.querySelectorAll(":scope > .log-row")];
+  w.toggleSurroundings(T.currentViewEntries[1].id);
+  w.renderVisibleRows();
+  assert(tableRows.querySelector(".ctx-gap-placeholder") && tableRows.querySelector(".unfold-band"), "sanity: fillers and unfolded rows are rendered");
 
-  const before = [...hRows.children];
-  const mon = watchMutations(w, hRows);
-  w.renderHighlightVisibleRows();
-  assert(mon.take() === 0, "renderHighlightVisibleRows() with no state change writes nothing to #highlightRows");
-  assert(before.length === hRows.children.length && [...hRows.children].every((r, i) => r === before[i]), "...and keeps every row, note and filler element");
-  const hw = T.highlightRowsWindow;
-  assert(hw.lead.concat(hw.units.flat()).every((el, i) => el === before[i]), "highlightRowsWindow holds the elements that are really in the DOM");
+  const before = [...tableRows.children];
+  const mon = watchMutations(w, tableRows);
+  w.renderVisibleRows();
+  assert(mon.take() === 0, "renderVisibleRows() with no state change writes nothing to #tableRows");
+  assert(before.length === tableRows.children.length && [...tableRows.children].every((r, i) => r === before[i]), "...and keeps every row and filler element");
+  mon.stop();
 
-  // A bookmark change replaces only the affected row.
   const snap = new Map(logRows().map(r => [r.dataset.entryId, r]));
   const bm = [...snap.keys()][1];
   T.state.bookmarks.set(bm, { bookmarkedAt: 1 });
-  w.renderHighlightVisibleRows();
+  w.renderVisibleRows();
   const changed = logRows().filter(r => snap.get(r.dataset.entryId) !== r).map(r => r.dataset.entryId);
-  assert(changed.length === 1 && changed[0] === bm, "a bookmark change replaces only that row in the Context view, changed: " + changed.length);
+  assert(changed.length === 1 && changed[0] === bm, "a bookmark change replaces only that row, changed: " + changed.length);
   T.state.bookmarks.delete(bm);
-  w.renderHighlightVisibleRows();
+  w.renderVisibleRows();
 
-  // Clicking a kept row acts on its own entry.
   const keep = logRows()[2];
   fireClick(keep, w);
-  assert(T.state.selectedId === keep.dataset.entryId, "a click on a kept Context row selects its entry");
+  assert(T.state.selectedId === keep.dataset.entryId, "a click on a kept row selects its entry");
 
-  // Scroll render: overlapping rows are kept, the window follows the scroll.
-  const checkWindow = label => {
-    const rows = logRows();
-    const idx = rows.map(r => Number(r.dataset.viewIdx));
-    const ok = rows.every(r => T.currentHighlightViewEntries[Number(r.dataset.viewIdx)].id === r.dataset.entryId);
-    assert(rows.length > 0 && ok, label + ": every row shows currentHighlightViewEntries[its view index]");
-    assert(idx.every((v, i) => i === 0 || v === idx[i - 1] + 1), label + ": the rendered rows are contiguous");
-    const u = T.highlightRowsWindow;
-    assert(u.lead.concat(u.units.flat()).length === hRows.children.length && u.lead.concat(u.units.flat()).every((el, i) => el === hRows.children[i]),
-      label + ": the window record equals #highlightRows' children");
-    return idx;
-  };
-  checkWindow("initial");
-  const total = T.currentHighlightViewEntries.length;
-  const startScroll = hRows.parentNode.scrollTop || 0;
   const rowsBefore = new Map(logRows().map(r => [r.dataset.entryId, r]));
-  // Scroll a few rows down: overlap with the previous window.
-  w.setHighlightScroll(startScroll + 4 * T.ROW_HEIGHT);
-  w.renderHighlightVisibleRows(true);
-  checkWindow("after a small scroll");
-  const kept = logRows().filter(r => rowsBefore.get(r.dataset.entryId) === r);
-  const overlap = logRows().filter(r => rowsBefore.has(r.dataset.entryId));
-  assert(overlap.length > 0 && kept.length === overlap.length, "a scroll render keeps every row that stays in the window (" + kept.length + " of " + overlap.length + ")");
-  // Far down and back up (jump with no overlap, then reuse again).
-  const bodyH = hRows.parentNode;
-  w.setHighlightScroll(Math.max(0, (T.highlightRowOffsets[total] || 0) - 10 * T.ROW_HEIGHT));
-  w.renderHighlightVisibleRows(true);
-  checkWindow("jumped to the end");
-  w.setHighlightScroll(0);
-  w.renderHighlightVisibleRows(true);
-  const idxTop = checkWindow("back at the top");
-  assert(idxTop[0] === 0, "scrolled back to the top the window starts at entry 0, got " + idxTop[0]);
-  for (let s = 0; s < 6; s++) {
-    w.setHighlightScroll(bodyH.scrollTop + 3 * T.ROW_HEIGHT);
-    w.renderHighlightVisibleRows(true);
-  }
-  checkWindow("after stepping down");
-  for (let s = 0; s < 6; s++) {
-    w.setHighlightScroll(Math.max(0, bodyH.scrollTop - 3 * T.ROW_HEIGHT));
-    w.renderHighlightVisibleRows(true);
-  }
-  checkWindow("after stepping back up");
-
-  // Filter change: no stale row.
-  const word2 = f.entries[90].message.split(/\s+/).find(t => /^[A-Za-z]{5,}$/.test(t) && t !== word);
-  const node2 = w.createFilterNode(f.id, "text", word2 || word);
-  T.state.activeId = node2.id;
-  w.render();
-  checkWindow("after a filter change");
-  mon.stop();
+  w.setTableScroll(4 * T.ROW_HEIGHT);
+  w.renderVisibleRows(true);
+  const rows = logRows();
+  assert(rows.length > 0 && rows.every(r => T.currentViewEntries[Number(r.dataset.viewIdx)].id === r.dataset.entryId), "after a small scroll every row shows its view index's entry");
+  const overlap = rows.filter(r => rowsBefore.has(r.dataset.entryId));
+  assert(overlap.length > 0 && overlap.every(r => rowsBefore.get(r.dataset.entryId) === r), "a scroll render keeps every row that stays in the window (" + overlap.length + ")");
 });
 
-// --- Remaining virtualized lists (step 3) ------------------------------------
 await withApp(async (w, d, T) => {
   section("render-reuse-rows e. Table (extraction) view: identity, selection, scroll, filter change");
   const [file] = LOGSIM.generateToStrings({ format: "default", scenarios: ["position"], entries: 300, seed: 7 });

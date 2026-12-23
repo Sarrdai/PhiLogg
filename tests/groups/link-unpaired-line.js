@@ -24,7 +24,6 @@ if (groupSelected()) {
       ? w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Position reached"), w.bakedTextCondition("Move requested"), "before", 1, { key: { pattern: "job=[*:word]" } })
       : w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
     T.state.activeId = link.id;
-    T.state.entriesView = "filter";
     w.render();
     return { f, link };
   }

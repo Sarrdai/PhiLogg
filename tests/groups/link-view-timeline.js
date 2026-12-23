@@ -25,7 +25,6 @@ if (groupSelected()) {
     const f = await w.addFile("app.log", tourLog, () => {});
     const link = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
     T.state.activeId = link.id;
-    T.state.entriesView = "filter";
     w.render();
     const blocks = blocksDom(d);
     assert(blocks.length > 0, "blocks rendered");
@@ -80,7 +79,6 @@ if (groupSelected()) {
     const created = w.createLinkNodeFromBaked(f.id, chain.bakedA, chain.bakedB, chain.linkDirection, chain.linkN, {});
     assert(created && w.getEntries(created.id).length > 0, "sanity: the 3-hop chain has tuples");
     T.state.activeId = created.id;
-    T.state.entriesView = "filter";
     w.render();
     const blocks = blocksDom(d);
     const three = blocks.filter(b => b.querySelectorAll(".pair-dot").length === 3);
@@ -96,7 +94,6 @@ if (groupSelected()) {
     const f = await w.addFile("app.log", tourLog, () => {});
     const link = w.createLinkNodeFromBaked(f.id, w.bakedTextCondition("Move requested"), w.bakedTextCondition("Position reached"), "after", 1, { key: { pattern: "job=[*:word]" } });
     T.state.activeId = link.id;
-    T.state.entriesView = "filter";
     w.render();
     const chip = d.querySelector("#linkUnChip");
     fireClick(chip, w);

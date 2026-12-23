@@ -32,14 +32,9 @@ await withApp(async (w, d, T) => {
 
   const tableBody = d.getElementById("tableBody");
   const tableHeader = d.getElementById("tableHeader");
-  const highlightBody = d.getElementById("highlightBody");
-  const highlightHeader = d.getElementById("highlightHeader");
 
   assert(w.getComputedStyle(tableBody).overflowX === "auto", "Filter view's #tableBody scrolls horizontally");
   assert(w.getComputedStyle(tableHeader).overflowX === "hidden", "the header's own (synced, non-user-facing) scrollbar stays hidden");
-  assert(w.getComputedStyle(highlightBody).overflowX === "auto",
-    "the Context view scrolls horizontally too (person-requested — it used to clip long messages instead)");
-  assert(w.getComputedStyle(highlightHeader).overflowX === "hidden", "…with its own header scrollbar hidden the same way");
 
   await w.addFile("a.log", makeLog(0, 5), () => {});
   w.render();
@@ -53,16 +48,6 @@ await withApp(async (w, d, T) => {
   tableBody.scrollLeft = 42;
   tableBody.dispatchEvent(new w.Event("scroll", { bubbles: true }));
   assert(tableHeader.scrollLeft === 42, "scrolling the Filter view's body drives the header's scrollLeft to match");
-
-  // The Context view's own copy of both halves.
-  const highlightRows = d.getElementById("highlightRows");
-  Object.defineProperty(highlightRows, "scrollWidth", { value: 987, configurable: true });
-  w.renderHighlightVisibleRows();
-  assert(highlightHeader.querySelector(".row-grid").style.width === "987px",
-    "the Context header's row-grid width tracks its own widest rendered row, got " + highlightHeader.querySelector(".row-grid").style.width);
-  highlightBody.scrollLeft = 17;
-  highlightBody.dispatchEvent(new w.Event("scroll", { bubbles: true }));
-  assert(highlightHeader.scrollLeft === 17, "scrolling the Context view's body drives its own header's scrollLeft to match");
 });
 
 /* ============================================================
@@ -159,13 +144,12 @@ await withApp(async (w, d, T) => {
   // stretch-fill relies on JS clearing its inline width at the right moment
   // (above) — should that ever go stale (a width computed once, before the
   // panel reached its final size, never revisited), a plain CSS min-width:
-  // 100% on #tableRows/#highlightRows independently guarantees rows (and so
+  // 100% on #tableRows independently guarantees rows (and so
   // their .selected box-shadow outline) can never render narrower than the
   // view, no JS timing involved. min-width always wins over a smaller
   // explicit width per the CSS box model, so this is provably a no-op for
   // the long-message case above (explicit width there is already > 100%).
   assert(w.getComputedStyle(tableRows).minWidth === "100%", "#tableRows has a CSS min-width:100% floor, independent of the JS width sync");
-  assert(w.getComputedStyle(d.getElementById("highlightRows")).minWidth === "100%", "#highlightRows has the same floor");
 });
 
 /* ============================================================
