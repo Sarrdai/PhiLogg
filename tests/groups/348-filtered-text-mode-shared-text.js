@@ -93,7 +93,7 @@ if (groupSelected()) {
     await addText(w, "app.log", log348.text);
     await addText(w, "notes.txt", txt348.text);
     const log = byName(T, "app.log"), txt = byName(T, "notes.txt");
-    assert(T.state.rootIds.length === 2 && !w.allRootsPlainText(), "mixed session: not all roots are plain text");
+    assert(T.state.rootIds.length === 2 && !w.allRootsRowNumbered(), "mixed session: not all roots are plain text");
     const f1 = filterOn(w, T, log.id, "INFO");
     const wrap = d.querySelector("#tableWrap");
     assert(!wrap.classList.contains("text-mode") && T.filteredTextMode === false, "log root: no text mode in a mixed session");

@@ -665,6 +665,27 @@
 
   const LOGFMT_COLUMNS = ["thread", "logger", "req_id", "user", "tenant", "status", "duration_ms", "failed"];
 
+  // Tables: `head(g)` is the header record written at the top of every file.
+  // One column per thing the scenarios report; a cell is quoted only when it has to be.
+  const TABLE_COLUMNS = [
+    ["time", (e, g) => formatTsOffset(e.ts, "yyyy-MM-ddTHH:mm:ss.SSS", g) || formatTs(e.ts, "yyyy-MM-ddTHH:mm:ss.SSS")],
+    ["level", e => e.level], ["thread", e => e.thread], ["logger", e => e.logger],
+    ["user", e => e.ctx.user], ["duration_ms", e => e.json.durationMs],
+    ["sensor", e => (e.json.sensor || {}).id], ["temperature", e => (e.json.sensor || {}).temperature],
+    ["pressure", e => (e.json.sensor || {}).pressure], ["voltage", e => (e.json.sensor || {}).voltage],
+    ["x", e => (e.json.pos || {}).x], ["y", e => (e.json.pos || {}).y], ["z", e => (e.json.pos || {}).z],
+    ["message", e => [e.msg].concat(e.cont || []).join("\n")],
+  ];
+  function tableFormat(label, ext, delim, hint) {
+    const cell = v => { const s = v == null ? "" : String(v); return s.includes(delim) || /["\r\n]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return {
+      label, ext, hint,
+      head: () => TABLE_COLUMNS.map(c => c[0]).join(delim),
+      render: (e, g) => [TABLE_COLUMNS.map(c => cell(c[1](e, g))).join(delim)],
+      exportFormat: () => null,
+    };
+  }
+
   const FORMATS = {
     default: {
       label: "Default (log4net-style, builtin)",
@@ -758,6 +779,25 @@
         columnDefs: LOGFMT_COLUMNS.map(key => ({ key: key === "thread" ? "thread_" : key, kind: "custom", label: key, path: key })), // "thread" is a reserved column key (jsonColumnKey)
         messageVisible: true,
       }, prefix, ext),
+    },
+    csv: tableFormat("CSV table (comma)", ".csv", ",",
+      "Header row, ISO time, level, sensor/position columns filled where the scenario has them, quoted multi-line messages. Opens as a table: Table, Plot, types per column, 'Filter for' a cell value, CSV options."),
+    tsv: tableFormat("TSV table (tab)", ".tsv", "\t",
+      "The csv table, tab-separated. Opens as a table."),
+    measurement: {
+      label: "Measurement table (semicolon, decimal comma)",
+      ext: ".csv",
+      hint: "What a lab recorder exports: 'Device;…' lines above the header, ';' between cells, decimal commas, seconds since the start instead of a clock time, a channel column, some empty cells. Ignores the scenarios. Row-numbered table, X axis = the seconds column, Split series by.",
+      head: g => ["Device;" + g.svc, "Serial;" + (1000 + strHash(g.svc) % 9000), "elapsed_s;channel;temperature;pressure;voltage"].join("\n"),
+      render(e, g) {
+        const n = g.state.tick++, id = n % 3, s = g.state.sensors[id];
+        const de = (v, k) => v.toFixed(k).replace(".", ",");
+        s.t += (45 + 12 * Math.sin(n / 90 + id) - s.t) * 0.05 + (g.rnd() - 0.5) * 0.8;
+        s.p += (1.013 - s.p) * 0.05 + (g.rnd() - 0.5) * 0.01;
+        s.v += (230 - s.v) * 0.1 + (g.rnd() - 0.5) * 1.5;
+        return [[de(n / 10, 1), "T" + (id + 1), de(s.t, 2), n % 40 === 7 ? "" : de(s.p, 4), de(s.v, 1)].join(";")];
+      },
+      exportFormat: () => null,
     },
     syslog: {
       label: "RFC 5424 syslog (numeric levels)",
@@ -928,6 +968,7 @@
       format: fmt,
       generator: g,
       next,
+      head: () => (fmt.head ? fmt.head(g).split("\n").join(o.eol) + o.eol : ""), // a table's header record
       render: e => fmt.document ? fmt.render(e, g).join("") : fmt.render(e, g).join(o.eol) + o.eol,
       get lastTs() { return lastTs; },
     };
@@ -960,7 +1001,7 @@
       } else gen = shared = shared || createGenerator(o);
       yield { type: "file", name, index: i };
       const doc = fmt.document;
-      let buf = doc ? doc.head(gen.generator) : "", bytes = utf8Length(buf), n = 0;
+      let buf = doc ? doc.head(gen.generator) : gen.head(), bytes = utf8Length(buf), n = 0;
       while (n < maxEntries && bytes < maxBytes) {
         const text = (doc && n ? doc.sep : "") + gen.render(gen.next());
         buf += text;

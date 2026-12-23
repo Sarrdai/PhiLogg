@@ -316,7 +316,8 @@ appended to its file: main-thread loop, worker adoption, `appendTailText`).
 That single choice keeps every order- and ts-based mechanism working
 unchanged (sorting, OR re-sort, link, context windows, minimap, time-range
 filters — all in lines); only the display side needs to know
-(`entryTimeText`, `formatTsFor`, `allRootsPlainText`). It is reached **by extension**: `formatIdForLoad`
+(`entryTimeText`, `formatTsFor`, `allRootsRowNumbered` — shared with CSV files that have no time
+column, `isRowNumberedFormat`). It is reached **by extension**: `formatIdForLoad`
 pins `.txt`/`.json`/`.xml` (`TEXT_FILE_EXTENSIONS`) to it and records
 `node.textSyntax` (`"json"` | `"xml"` | `null`); never from the content-based
 format resolution, no native parse (`nativeFormatSpec` -> null), no merging.
@@ -326,6 +327,55 @@ Pretty/Raw toggle re-parses in place). The file is **one node** with two
 views: Text is a virtualized editor (folding, free selection, find),
 Filtered a line-numbered text-mode table — see `docs/ui-and-views.md` →
 "Text files". Its rows keep indentation and JSON/XML highlighting.
+
+**CSV / TSV tables: `fmt-csv:<spec>`.** A `.csv`/`.tsv`/`.tab` file
+(`TABLE_FILE_EXTENSIONS`, `.gz` included) that no filename rule claims opens as
+a table: every record is one entry, every column a custom column
+(`entry.fields`), and the file node itself owns the Table and Plot views
+(`docs/extraction-and-plotting.md` → "CSV files").
+
+- *The format id is the whole definition.* `resolveFormatIdForFilename` returns
+  the bare `fmt-csv` ("not sniffed yet"); the parse replaces it with
+  `fmt-csv:` + a JSON spec: delimiter, raw header line, decimal comma, time
+  column(s) and format, level column, text above the header, row-name column.
+  `findLogFormat` turns such an id into a cached runtime record
+  (`csvFormatRecord`, `mode: "csv"`), so nothing is stored in
+  `state.logFormats`, and cache, undo and session files carry the dialect by
+  carrying the id.
+- *Detection* (`sniffCsvSpec`, on the head of the text): the delimiter that
+  splits the most records into the same number of cells (tab, `;`, `|`, `,`; an
+  Excel `sep=` line wins); lines of another shape above the header are
+  skipped; a header is a first row whose text sits above values; a decimal
+  comma counts when the comma is not the delimiter and no cell has a decimal
+  point; the time column is the first one whose values all read as
+  timestamps (also separate Date + Time columns); a level column needs a level-like
+  name and only level values.
+- *Records* (`readCsvRecord`): a quoted cell may hold delimiters, doubled
+  quotes and line breaks; a quote without a partner within 1 MB is an ordinary
+  character. The header sets the number of columns (unless most rows are
+  wider); missing cells are empty, surplus cells join the last column.
+- *Time.* With a time column rows are ordinary timed entries, sorted by time
+  when the file is not (`sortCsvRowsByTime`; `entry.csvRow` keeps the file's
+  order for `rebuildCsvText`); a row without a readable time takes the previous
+  row's. Without one, `ts` is the row number, exactly like a plain-text line
+  number; `isRowNumberedFormat`/`isLevelessFormat` are the questions the
+  display side asks (no Δt, bursts, compare, clock adjustment or merge).
+- *Column types* (`csvColumnTypes`) come from all values, incrementally as
+  rows arrive; numbers show normalized (decimal point, no thousands
+  separators) in the table, the original text stays in the entry.
+- *Tailing* (`appendCsvTailText`): only finished records become rows; a file
+  whose last line had no line break gets that row completed in place; a
+  rotated file with another header is sniffed again.
+- *CSV options* (`#csvOptionsDialog`): delimiter, header, decimal separator and
+  time column, prefilled with the detected values, re-parses in place. Also the
+  way a `.txt` file or one its format does not match becomes a table;
+  "Open as plain text" goes back.
+- Not parsed by the worker or natively, never window-loaded or time-probed in
+  a folder (`isWholeTextFileName`): quotes make a byte window ambiguous. Several
+  CSV files open side by side without the merge prompt; timed ones can be
+  merged by hand.
+
+Simulator: `-f csv`, `-f tsv`, `-f measurement`. Tested: GROUP csv-tables.
 
 **Native parsing under the desktop wrapper (`parseLocalFileNatively`).**
 When `window.philogg.parseLogFile` exists, a file opened from disk (dialog,

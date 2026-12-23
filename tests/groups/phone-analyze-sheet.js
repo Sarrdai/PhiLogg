@@ -154,7 +154,7 @@ await withApp(async (w, d, T) => {
   T.state.activeId = ex.id; w.render();
   assert(w.nodeIsExtractionView(T.state.nodes[ex.id]), "sanity: extraction node");
   assert(shown(), "phone + extraction node: hint shown");
-  assert(hint.textContent.trim() === "Table and Plot for this filter need a wider screen (tablet or desktop).", "exact text, got '" + hint.textContent.trim() + "'");
+  assert(hint.textContent.trim() === "Table and Plot need a wider screen (tablet or desktop).", "exact text, got '" + hint.textContent.trim() + "'");
   assert(hint.querySelector(".peh-icon svg"), "with the table icon");
   assert(hint.nextElementSibling === d.getElementById("tableHeader") && !d.getElementById("tableBody").contains(hint), "sits before the header, outside the virtualized body");
   assert(d.querySelectorAll("#tableRows .log-row").length > 0, "cards still render beneath it");

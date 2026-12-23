@@ -290,6 +290,14 @@ deployments possible:
   entry, or the desktop build's "Open in PhiLogg". It's decompressed on the
   fly by the browser's own `DecompressionStream`, with no extra library. A
   compressed file is a fixed snapshot, never live-tailed.
+- **CSV and TSV files open as tables, ready to plot** — drop a
+  `.csv`/`.tsv` file and it opens straight in the Table view, columns typed
+  and sortable; one click on Plot draws it. Delimiter (comma, semicolon, tab,
+  pipe), header row, decimal comma, time column and level column are detected,
+  as are text lines above the header; "CSV options…" corrects a wrong guess.
+  With a time column the rows get everything a log has (minimap, time
+  filters, merging with logs); without one they are numbered. Right-click a cell
+  to filter for its value; growing files are tailed.
 - **Text, JSON and XML files as editable-looking, filterable files** —
   `.txt`/`.json`/`.xml` open as one file, however they're opened (a ZIP
   entry, a watched folder, or a direct open/drag-drop). The Text tab is

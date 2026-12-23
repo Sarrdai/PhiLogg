@@ -1,0 +1,5 @@
+- **feat: CSV and TSV files open as tables (2026-12-23, person-requested)**
+  - `.csv`/`.tsv`/`.tab` files open straight in the Table view, and Plot works on their columns without a pattern. Delimiter, header, decimal comma, time and level column are detected; "CSV options…" changes them. Filters below the file narrow the table and plot.
+  - Without a time column rows are numbered like plain-text lines. A `.txt` file can be opened as a table and a CSV file as plain text.
+  - The log simulator writes `csv`, `tsv` and `measurement` (semicolon, decimal comma) files.
+  - **Tests**: GROUP csv-tables. Docs: docs/log-formats.md, docs/extraction-and-plotting.md, README.
