@@ -38,9 +38,9 @@ await withApp(async (w, d, T) => {
 
   T.state.activeId = w.createFilterNode(txt.id, "text", "[*:int]").id;
   w.render();
-  assert(tabs().join() === "patterns,highlight,filter,table,plot", "text root: the Text tab sits before Filtered, got " + tabs());
+  assert(tabs().join() === "patterns,text,filter,table,plot", "text root: the Text tab sits before Filtered, got " + tabs());
   assert(labels()[1] === "Text", "it is labelled Text, got " + labels()[1]);
-  ["patterns", "highlight", "filter", "table", "plot"].forEach((tab, i) => {
+  ["patterns", "text", "filter", "table", "plot"].forEach((tab, i) => {
     ctrl(i + 1);
     assert(T.fhActiveTab === tab, "text root: Ctrl+" + (i + 1) + " opens " + tab + ", got " + T.fhActiveTab);
   });
@@ -50,8 +50,8 @@ await withApp(async (w, d, T) => {
   section("view-tabs b. Asking for the Text tab on a log file lands on Filtered");
   await waitForFormatConfig(T);
   const { log, txt } = await viewTabsFiles(w, T);
-  const onFiltered = () => T.fhActiveTab === "filter" && isVisible(d.querySelector("#filterSlot"), w) && !isVisible(d.querySelector("#highlightWrap"), w);
-  const goText = () => { T.state.activeId = txt.id; w.render(); w.applyFhView("highlight"); assert(T.fhActiveTab === "highlight", "sanity: on the Text tab"); };
+  const onFiltered = () => T.fhActiveTab === "filter" && isVisible(d.querySelector("#filterSlot"), w) && !isVisible(d.querySelector("#editorWrap"), w);
+  const goText = () => { T.state.activeId = txt.id; w.render(); w.applyFhView("text"); assert(T.fhActiveTab === "text", "sanity: on the Text tab"); };
 
   goText();
   T.state.activeId = log.id;
@@ -59,12 +59,12 @@ await withApp(async (w, d, T) => {
   assert(onFiltered(), "switching to a log file from the Text tab shows Filtered, got " + T.fhActiveTab);
 
   goText();
-  T.nodeLastView.set(log.id, "highlight");
+  T.nodeLastView.set(log.id, "text");
   T.state.activeId = log.id;
   w.render();
   assert(onFiltered(), "a log node remembered on the Text tab shows Filtered, got " + T.fhActiveTab);
 
-  w.applyFhView("highlight");
+  w.applyFhView("text");
   assert(onFiltered(), "selecting the Text view on a log file shows Filtered");
 
   w.applyViewParam("text");
@@ -85,7 +85,7 @@ await withApp(async (w, d, T) => {
   assert(r.error && /plain-text/.test(r.error), "\"text\" on a log file is refused, got " + JSON.stringify(r.result || r.error));
 
   r = llmRun(w, "show_view", { nodeId: txtFilter.id, view: "text" });
-  assert(!r.error && T.state.activeId === txtFilter.id && T.fhActiveTab === "highlight", "\"text\" shows the Text tab, got " + JSON.stringify(r.result || r.error));
+  assert(!r.error && T.state.activeId === txtFilter.id && T.fhActiveTab === "text", "\"text\" shows the Text tab, got " + JSON.stringify(r.result || r.error));
 });
 
 await withApp(async (w, d, T) => {
@@ -113,14 +113,14 @@ await withApp(async (w, d, T) => {
   section("view-tabs e. The Text tab's hit ids are memoized per node and result; a link node marks the entries under its pairs");
   const f = await w.addFile("a.log", makeLog(0, 100), () => {});
   const err = w.createFilterNode(f.id, "level", ["ERROR"]);
-  const first = w.contextMatchesAndGaps(err);
+  const first = w.textTabMatches(err);
   assert(first.matchIds.size === 20, "the ids of the 20 ERROR entries, got " + first.matchIds.size);
-  assert(w.contextMatchesAndGaps(err) === first, "a repeat call returns the same object");
+  assert(w.textTabMatches(err) === first, "a repeat call returns the same object");
   f.tail = { pending: "" };
   w.appendTailText(f, makeLog(200, 10));
   delete f.tail;
   w.invalidateCachesForRoots([f.id]);
-  const after = w.contextMatchesAndGaps(err);
+  const after = w.textTabMatches(err);
   assert(after !== first && after.matchIds.size === 22, "a changed result rebuilds it, got " + after.matchIds.size);
 
   const a = w.createFilterNode(f.id, "text", "message 1");
@@ -128,7 +128,7 @@ await withApp(async (w, d, T) => {
   const link = w.createLinkNode(a.id, b.id, "after", 1);
   const pairs = w.getEntries(link.id);
   assert(pairs.length > 0, "sanity: the link has pairs");
-  const ids = w.contextMatchesAndGaps(link).matchIds;
+  const ids = w.textTabMatches(link).matchIds;
   assert(pairs.every(p => !ids.has(p.id)) && [...ids].every(id => f.entries.some(e => e.id === id)) && ids.size > pairs.length,
     "a link node's ids are the file entries behind the pairs, not the synthetic pair ids (" + ids.size + " for " + pairs.length + " pairs)");
 });

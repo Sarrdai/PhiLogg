@@ -10,7 +10,7 @@
    (extractCapable auto-jump, renderMainView's own existing behavior) — from
    there, clicking "Text" or "Filtered" updated the tab pill correctly
    but left the extraction table on screen: applyFhView()'s final "else"
-   branch (view === "highlight"/"filter") only ever called showFhTab(),
+   branch (view === "text"/"filter") only ever called showFhTab(),
    which just toggles panel visibility WITHIN #fhSplit and never switches
    the content COMPONENT (#extractWrap vs #fhSplit) — nothing reached that
    branch FROM Table/Plot before Table/Plot existed as tabs, so it was never
@@ -37,10 +37,10 @@ await withApp(async (w, d, T) => {
   assert(T.fhActiveTab === "table", "sanity: the Table tab is showing (explicit switch)");
   assert(d.querySelector("#extractWrap").style.display === "flex", "sanity: the extraction table is the visible content component");
 
-  fireClick(d.querySelector('#fhTabs .view-tab[data-fh-tab="highlight"]'), w);
+  fireClick(d.querySelector('#fhTabs .view-tab[data-fh-tab="text"]'), w);
 
-  assert(T.fhActiveTab === "highlight", "fhActiveTab switches to Text");
-  assert(d.querySelector('#fhTabs .view-tab.active').dataset.fhTab === "highlight", "the Text tab pill is the one marked active");
+  assert(T.fhActiveTab === "text", "fhActiveTab switches to Text");
+  assert(d.querySelector('#fhTabs .view-tab.active').dataset.fhTab === "text", "the Text tab pill is the one marked active");
   assert(d.querySelector("#extractWrap").style.display === "none", "the extraction table is no longer the visible content component");
   assert(d.querySelector("#fhSplit").style.display === "flex", "the Text/Filtered pane (#fhSplit) is now the visible content component");
 });

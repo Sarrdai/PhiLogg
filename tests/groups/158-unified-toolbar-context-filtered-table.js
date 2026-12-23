@@ -6,7 +6,7 @@
    GROUP 158 — Unified toolbar: the views as one tab group
    (docs/archive/ui-implementation-plan.md). Table/Plot stay in the DOM and
    visible but carry `disabled` whenever the active node has no extractable
-   wildcards (nodeHasExtractableWildcards). #contextToolbar (the Text tab's
+   wildcards (nodeHasExtractableWildcards). #textToolbar (the Text tab's
    own toolbar) shows only on the Text tab.
    ============================================================ */
 group(158);
@@ -66,11 +66,11 @@ await withApp(async (w, d, T) => {
   w.render();
 
   assert(T.fhActiveTab === "filter", "sanity: starts on Filtered");
-  const pane = d.querySelector("#highlightWrap"); // holds #contextToolbar
-  assert(pane.contains(d.querySelector("#contextToolbar")) && !isVisible(pane, w), "no Text toolbar while on the Filtered tab");
+  const pane = d.querySelector("#editorWrap"); // holds #textToolbar
+  assert(pane.contains(d.querySelector("#textToolbar")) && !isVisible(pane, w), "no Text toolbar while on the Filtered tab");
 
-  w.applyFhView("highlight");
-  assert(isVisible(pane, w) && isVisible(d.querySelector("#contextToolbar"), w), "the Text toolbar shows on the Text tab");
+  w.applyFhView("text");
+  assert(isVisible(pane, w) && isVisible(d.querySelector("#textToolbar"), w), "the Text toolbar shows on the Text tab");
 });
 
 await withApp(async (w, d, T) => {

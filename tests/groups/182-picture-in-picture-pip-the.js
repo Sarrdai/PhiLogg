@@ -47,7 +47,7 @@ await withApp(async (w, d, T) => {
   // #sidebarToolbar) — no replacement entry needed, #sidebarToolbar is a
   // descendant of #sidebar, already covered by that entry.
   for (const id of ["#toolbar", "#sidebar", "#extractToolbar", "#tableToolbar",
-    "#plotToolbar", "#plotControls", "#contextToolbar", "#filteredToolbar", "#linkToolbar",
+    "#plotToolbar", "#plotControls", "#textToolbar", "#filteredToolbar", "#linkToolbar",
     "#detailPanel", "#detailResizer", "#timelineMinimap"]) {
     assert(css.includes("html.pip-mode " + id), "html.pip-mode hides " + id);
   }

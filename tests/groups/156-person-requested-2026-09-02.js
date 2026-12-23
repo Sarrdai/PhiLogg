@@ -6,7 +6,7 @@
    GROUP 156 — Person-requested (2026-09-02): the Plot view's zoom/filter
    controls moved out of the shared extraction toolbar into a dedicated
    #plotToolbar row inside #plotWrap itself (same "real row, not an
-   overlay" pattern as #contextToolbar in the Context view), plus a new
+   overlay" pattern as #textToolbar in the Context view), plus a new
    Fullscreen button (plot only, exit via X or Esc) and a Save button
    (exports the plot exactly as currently zoomed/panned). Updated same
    session, same-day follow-up: the fullscreen close button didn't work for

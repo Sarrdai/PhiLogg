@@ -11,7 +11,7 @@
    act on the whole block like clicking the brace does, and Alt+Enter to
    match right-click brace -> 'Filter for this message'"). Double-click on a
    row is UNCHANGED (still jumps to that single line via
-   revealInHighlightView, buildPairRow's own dblclick).
+   revealInTextTab, buildPairRow's own dblclick).
    ============================================================ */
 group(168);
 await withApp(async (w, d, T) => {

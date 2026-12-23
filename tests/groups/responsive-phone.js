@@ -99,7 +99,7 @@ await withApp(async (w, d, T) => {
   w.applyFhView("table");
   w.render();
   assert(T.fhActiveTab === "filter", "a render that lands on Table falls back to Filtered, got " + T.fhActiveTab);
-  w.applyFhView("highlight");
+  w.applyFhView("text");
   w.render();
   assert(T.fhActiveTab === "filter", "...and Text too");
   phoneWidth(w, 820);

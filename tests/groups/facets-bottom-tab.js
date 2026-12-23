@@ -89,7 +89,7 @@ await withApp(async (w, d, T) => {
   w.applyFhView("patterns");
   assert(T.fhActiveTab === "patterns" && panel.style.display === "flex", "the panel stays on Patterns");
   assert(panel.classList.contains("detail-strip-only"), "Entry detail selected: header-only strip");
-  assert(tabD.disabled && /Context, Filtered, Table and Plot/.test(tabD.title), "Entry detail tab disabled with an explaining title");
+  assert(tabD.disabled && /every view except Patterns/.test(tabD.title), "Entry detail tab disabled with an explaining title");
   assert(!isVisible(d.querySelector("#detailBody"), w) && !isVisible(d.querySelector("#detailMeta"), w) && !isVisible(d.querySelector("#detailViewTabs"), w) && !isVisible(body, w), "strip: only the header");
   assert(d.querySelector("#detailResizer").style.display === "none", "no resizer for the strip");
   assert(!panel.classList.contains("collapsed") && w.localStorage.getItem("philogg-detail-collapsed") !== "1", "persisted collapsed state untouched");

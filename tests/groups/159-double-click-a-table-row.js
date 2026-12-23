@@ -18,7 +18,7 @@
    revealInFilteredView(entry, sourceEl, sourceScrollEl) — same node stays
    active, fhActiveTab switches to "filter", and the row is
    selected/scrolled/flashed there, modeled directly on
-   revealInHighlightView's own Context-view counterpart. The Plot mark's
+   revealInTextTab's own Context-view counterpart. The Plot mark's
    click instead calls revealInTableView(entry) — same node, fhActiveTab
    switches to "table" and the matching row is selected/scrolled there; from
    there that row's own double-click already goes on into Filtered, so one

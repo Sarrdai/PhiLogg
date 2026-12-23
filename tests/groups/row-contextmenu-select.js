@@ -6,7 +6,7 @@
    Origin: 2026-10-04 desktop usability test. Right-click on row B opened the
    menu while selection and detail panel stayed on row A. Now (Explorer
    convention) a right-click on a row outside state.logMultiSelect makes it
-   the single selection first (selectEntry / selectHighlightEntry — no list
+   the single selection first (selectEntry / selectTextEntry — no list
    expansion under the menu); inside the multi-selection nothing changes.
    ============================================================ */
 group("row-contextmenu-select");

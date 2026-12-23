@@ -40,7 +40,7 @@ await withApp(async (w, d, T) => {
   w.render();
 
   // Simulate a stale single-entry selection left over from an earlier row
-  // dblclick elsewhere (revealInHighlightView sets state.selectedId).
+  // dblclick elsewhere (revealInTextTab sets state.selectedId).
   T.state.selectedId = f.entries[0].id; // "Value A: 10" — the REF side only
   w.updateRowActionButtons();
 

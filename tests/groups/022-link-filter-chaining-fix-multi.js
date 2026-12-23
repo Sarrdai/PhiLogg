@@ -133,7 +133,7 @@ group(22);
     assert(ids.every(id => !!T.entryIndex[id]), "Bug3 fix: every flattened id resolves through entryIndex");
 
     // And at the UI layer: the Link view now renders one row per real
-    // entry (2 Δt values for a 3-way tuple), each wired to revealInHighlightView
+    // entry (2 Δt values for a 3-way tuple), each wired to revealInTextTab
     // with a REAL entry id, not a synthetic intermediate pair id.
     T.state.activeId = link2.id;
     w.render();

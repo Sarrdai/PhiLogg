@@ -219,14 +219,14 @@ await withApp(async (w, d, T) => {
   w.applyFhView("filter");
   const before = T.navHistory.length;
 
-  w.revealInHighlightView(f.entries[30]);
-  assert(T.fhActiveTab === "highlight", "sanity: the reveal switched to the Text tab");
+  w.revealInTextTab(f.entries[30]);
+  assert(T.fhActiveTab === "text", "sanity: the reveal switched to the Text tab");
   assert(T.navHistory.length === before + 1, "the reveal appended one waypoint, got " + (T.navHistory.length - before));
 
   fireClick(d.querySelector("#btnNavBack"), w);
   assert(T.fhActiveTab === "filter", "back returns to the Filtered pane the jump started from");
   fireClick(d.querySelector("#btnNavForward"), w);
-  assert(T.fhActiveTab === "highlight", "forward returns to the Text tab");
+  assert(T.fhActiveTab === "text", "forward returns to the Text tab");
   assert(T.state.selectedId === f.entries[30].id, "forward restores the entry the reveal had selected");
 });
 

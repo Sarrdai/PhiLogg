@@ -66,7 +66,7 @@ await withApp(async (w, d, T) => {
   const txtFilter = w.createFilterNode(file().id, "text", "a");
   T.state.activeId = txtFilter.id;
   w.render();
-  w.applyFhView("highlight");
+  w.applyFhView("text");
   T.state.focusRegion = "tree";
   fireKeydown(d, w, "Enter");
   assert(T.fhActiveTab === "filter", "Enter on an active filter node (tree focus) reveals the Filtered view");
@@ -75,10 +75,10 @@ await withApp(async (w, d, T) => {
   // Enter on a FILE node (not a filter) is a no-op for the view switch.
   T.state.activeId = file().id;
   w.render();
-  w.applyFhView("highlight");
+  w.applyFhView("text");
   T.state.focusRegion = "tree";
   fireKeydown(d, w, "Enter");
-  assert(T.fhActiveTab === "highlight", "Enter on a file node (not a filter) leaves the Text tab showing");
+  assert(T.fhActiveTab === "text", "Enter on a file node (not a filter) leaves the Text tab showing");
   assert(T.state.focusRegion === "tree", "...and focus stays on the tree");
 });
 

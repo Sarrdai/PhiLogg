@@ -135,7 +135,7 @@ await withApp(async (w, d, T) => {
    the toggle button's click handler right before render()). It's now
    captureViewAnchor()/restoreViewAnchor() (see their own comment above
    renderVisibleRows() in philogg.html), called automatically INSIDE
-   renderTable()/renderHighlightView() on every render that rebuilds either
+   renderTable()/renderTextTab() on every render that rebuilds either
    view's entry list — level-filter toggle, node/filter switch, sort, pin-
    bookmarks toggle, not just this one toggle — and prioritizing the
    active/selected row over the topmost-visible one when there is a

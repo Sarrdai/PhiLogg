@@ -25,15 +25,15 @@ await withApp(async (w, d, T) => {
   const txt = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
   await waitFor(() => txt() && txt().entries.length);
   T.state.activeId = txt().id; w.render();
-  w.applyFhView("highlight");
-  assert(T.fhActiveTab === "highlight", "sanity: on the Text tab");
+  w.applyFhView("text");
+  assert(T.fhActiveTab === "text", "sanity: on the Text tab");
   w.openFilterPopup();
   d.querySelector("#filterInput").value = "a";
   fireSubmit(d.querySelector("#filterForm"), w);
   assert(T.fhActiveTab === "filter", "creating a filter via the popup jumps Text -> Filtered");
 
   T.state.activeId = txt().id; w.render();
-  w.applyFhView("highlight");
+  w.applyFhView("text");
   w.jumpToEntry(txt().entries[10].id);
   assert(T.fhActiveTab === "filter", "bookmark jump (jumpToEntry) reveals the Filtered view — was a real bug before (invisible scroll target)");
 

@@ -5,7 +5,7 @@
    GROUP phone-filtered-only — the phone shows only Filtered
    Origin: 2026-10-04 (phone usability test). phoneEnforceTab ran only at the
    end of render(), but a card dblclick / Enter on a plain-text file reach
-   revealInHighlightView -> showFhTab directly. revealInHighlightView returns
+   revealInTextTab -> showFhTab directly. revealInTextTab returns
    on phone and applyFhView coerces every view to "filter" there.
    ============================================================ */
 group("phone-filtered-only");
@@ -19,14 +19,14 @@ await withApp(async (w, d, T) => {
   T.state.activeId = f.id;
   w.render();
   const card = id => d.querySelector('#tableRows .log-row[data-entry-id="' + id + '"]');
-  const onFiltered = () => T.fhActiveTab === "filter" && !d.getElementById("highlightWrap").classList.contains("fh-active");
+  const onFiltered = () => T.fhActiveTab === "filter" && !d.getElementById("editorWrap").classList.contains("fh-active");
 
   section("phone-filtered-only a. Desktop: a double-click opens the Text tab");
   w.innerWidth = 1440; w.dispatchEvent(new w.Event("resize"));
   w.applyFhView("filter");
   w.render();
   fireDblClick(card(T.currentViewEntries[3].id), w);
-  assert(T.fhActiveTab === "highlight", "desktop dblclick on a text file's line opens Text, got " + T.fhActiveTab);
+  assert(T.fhActiveTab === "text", "desktop dblclick on a text file's line opens Text, got " + T.fhActiveTab);
   w.applyFhView("filter");
   w.render();
 
@@ -46,7 +46,7 @@ await withApp(async (w, d, T) => {
   assert(T.state.selectedId === e1.id, "selection untouched");
 
   section("phone-filtered-only d. Phone: applyFhView coerces every view to Filtered");
-  for (const v of ["highlight", "table", "plot", "patterns"]) {
+  for (const v of ["text", "table", "plot", "patterns"]) {
     w.applyFhView(v);
     assert(onFiltered(), "applyFhView(\"" + v + "\") ends on Filtered, got tab " + T.fhActiveTab);
   }

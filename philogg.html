@@ -501,7 +501,7 @@
   input[type="checkbox"]:focus-visible{outline:2px solid var(--accent-strong); outline-offset:2px;}
   input[type="checkbox"]:disabled{opacity:.45; cursor:default;}
   ::selection{background:var(--selection-bg); color:var(--text-primary);}
-  /* Filter/Context rows run their own text selection (tableTextSel): the cells
+  /* Filtered rows run their own text selection (tableTextSel): the cells
      are not natively selectable and the model is painted via the Custom
      Highlight API. Phone cards keep native behaviour. */
   body:not(.layout-phone) .log-row [data-sel-col]{user-select:none; -webkit-user-select:none;}
@@ -543,7 +543,7 @@
   /* Shared main-window control system (this session): .toolbar-icon-btn is
      the one shared "icon button" shape (28x28, border-radius:7px,
      flex-centered) — reused as-is by the log-display toggles
-     (.toggle-pin/.toggle-notes/etc., now inside #contextToolbar/
+     (.toggle-pin/.toggle-notes/etc., now inside #textToolbar/
      #filteredToolbar rather than the view bar), and by .crumb's own 28px
      pill shape further down (.level-btn shares the same 28px height as a
      circle instead, see its own CSS comment) — one height, one centering mechanism,
@@ -1016,7 +1016,7 @@
   }
   .icon-btn{gap:var(--icon-btn-gap);}
   .icon-btn .icon, .toolbar-icon-btn .icon, .stepper-btn .icon, .row-action-hit .icon, .tb-hit .icon{display:block;}
-  .tree-icon, .ctx-item, .ctx-gap-icon{--icon-md:var(--icon-sm);}
+  .tree-icon, .ctx-item, .unfold-gap-icon{--icon-md:var(--icon-sm);}
   .tree-row.filter-and:not(.active):not(.multi-selected) .tree-icon{color:var(--level-info);}
   .tree-row.filter-or:not(.active):not(.multi-selected) .tree-icon{color:var(--level-warn);}
   /* Settings -> Behavior "Tree row type indicator" = "Type abbreviation":
@@ -1244,7 +1244,7 @@
      removed — the active path is now drawn as highlighted connector lines
      in the tree, see decorateTreeGuides) and the six log-display toggles
      that used to also live here moved out — the toggles into each log view's own
-     toolbar (#contextToolbar/#filteredToolbar) since they're view-specific,
+     toolbar (#textToolbar/#filteredToolbar) since they're view-specific,
      not universal. #viewBar uses display:flow-root so its own height always
      reaches the floats' bottom edge (plain floats don't contribute to a
      parent's auto height on their own). #fhTabs is hidden by renderMainView()
@@ -1331,7 +1331,7 @@
      "Filter-Toolbar" placement, right of the level filter) is #viewBar's
      fourth floated element, same mechanism as the three above. Its buttons
      stay the row's own 28x28 `.toolbar-icon-btn` size (no 22px scoped-down
-     override here, unlike #contextToolbar/#filteredToolbar/#tableToolbar/
+     override here, unlike #textToolbar/#filteredToolbar/#tableToolbar/
      #plotToolbar) since #viewBar's other controls (view-tabs, level pills)
      are 28px too — a single #viewBar-only group at a different size would
      look like a misalignment, not a second row. */
@@ -1372,7 +1372,7 @@
   body.toolbar-captions #vbPresets:has(#libraryPresetBar:not([hidden])) > .group-caption,
   body.toolbar-captions #vbCreate > .group-caption,
   body.toolbar-captions #sidebarToolbar .stb-group > .group-caption,
-  body.toolbar-captions :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) .toolbar-group > .group-caption{display:block;}
+  body.toolbar-captions :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) .toolbar-group > .group-caption{display:block;}
   body.layout-phone .group-caption{display:none !important;}
   /* With a caption row the bar's items sit on the buttons' baseline (the
      separators carry no caption). */
@@ -1640,23 +1640,23 @@
      only exists (display) with Group captions on; otherwise the group is
      just its row, so nothing moves. */
   .tg-row{display:flex; align-items:center; gap:4px;}
-  :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .toolbar-group:has(> .group-caption){flex-direction:column; align-items:flex-start; gap:0;}
+  :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .toolbar-group:has(> .group-caption){flex-direction:column; align-items:flex-start; gap:0;}
   /* Captions on: the row grows by the caption's height (the buttons keep their
      28px), items sit on the buttons' baseline, separators span the button row. */
-  body.toolbar-captions :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar){
+  body.toolbar-captions :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar){
     height:auto; min-height:36px; align-items:flex-end; padding-top:3px; padding-bottom:4px;
     padding-left:16px; /* person-reported, 2026-10-08: same left edge as #viewBar's 16px, so the View and Display captions line up */
   }
-  body.toolbar-captions :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .ctx-toolbar-sep{align-self:flex-end; height:28px; margin:0;}
+  body.toolbar-captions :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .toolbar-sep{align-self:flex-end; height:28px; margin:0;}
   /* Inline names make a view toolbar wider than the pane: its groups wrap onto further
      lines (never an inner scrollbar, that would clip the floating description cards);
      "|" separators left at a line start/end are hidden by updateBarSeparators. */
-  body.view-toolbar-labels-inline :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar){
+  body.view-toolbar-labels-inline :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar){
     height:auto; min-height:36px; flex-wrap:wrap; row-gap:4px; padding-top:3px; padding-bottom:3px;
   }
-  :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .ctx-toolbar-sep.sep-hidden{display:none;}
-  body.view-toolbar-labels-inline :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .toolbar-group{max-width:100%;}
-  body.view-toolbar-labels-inline :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) .tg-row, body.view-toolbar-labels-inline :is(#contextToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .toolbar-group:not(:has(.tg-row)){flex-wrap:wrap; row-gap:4px;}
+  :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .toolbar-sep.sep-hidden{display:none;}
+  body.view-toolbar-labels-inline :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .toolbar-group{max-width:100%;}
+  body.view-toolbar-labels-inline :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) .tg-row, body.view-toolbar-labels-inline :is(#textToolbar, #filteredToolbar, #tableToolbar, #plotToolbar) > .toolbar-group:not(:has(.tg-row)){flex-wrap:wrap; row-gap:4px;}
   /* Files & Filters toolbar groups (Edit / Effect / Library): one row of icons
      per group; the bar wraps only between groups. */
   .stb-group{display:flex; flex-direction:column; align-items:flex-start; flex:0 0 auto;}
@@ -1826,7 +1826,7 @@
   #fhSplit{flex:1 1 auto; display:flex; flex-direction:column; min-height:0; position:relative;}
   /* Find bar (FEATURE_BACKLOG.md #3) — floats over #fhSplit's top-right
      corner, out of flex flow, so opening/closing it never moves a log row
-     (same "the lines must not shift" rule #contextToolbar's show/hide
+     (same "the lines must not shift" rule #textToolbar's show/hide
      compensation exists for). */
   #findBar{
     position:absolute; top:4px; right:14px; z-index:30;
@@ -1865,14 +1865,14 @@
   #fhSplit .fh-panel{flex:1 1 auto; display:none; flex-direction:column; min-height:0; min-width:0;}
   #fhSplit .fh-panel.fh-active{display:flex;}
   #filterSlot{position:relative;} /* #tableWrap/#linkWrap toggle display:flex/none inside here */
-  #highlightWrap{position:relative;}
+  #editorWrap{position:relative;}
   #tableWrap{flex:1 1 auto; display:flex; flex-direction:column; min-height:0; position:relative;}
 
   /* Floating "jump to newest & follow" button, shown bottom-right over the log
      table whenever a tailed (live-updating) file is viewed but auto-follow has
      been disengaged by scrolling up or clicking a row. #tailJumpBtn lives over
-     the Filtered view (#tableWrap), #tailJumpBtnHighlight is its twin over the
-     Text tab (#highlightWrap). Both share this look via `.tail-jump-btn`. */
+     the Filtered view (#tableWrap), #tailJumpBtnText is its twin over the
+     Text tab (#editorWrap). Both share this look via `.tail-jump-btn`. */
   .tail-jump-btn{
     position:absolute; right:22px; bottom:16px; z-index:20;
     display:flex; align-items:center; gap:6px;
@@ -1883,7 +1883,7 @@
   }
   .tail-jump-btn:hover{filter:brightness(1.1);}
   #tailJumpBtn.hidden{display:none;}
-  #tailJumpBtnHighlight.hidden{display:none;}
+  #tailJumpBtnText.hidden{display:none;}
 
   /* Pulsing file icon for a file actively being tailed (replaces a separate
      live dot, which used to throw off row indentation whenever it was
@@ -1897,7 +1897,7 @@
 
   .row-grid{display:grid; grid-template-columns:var(--row-grid); column-gap:12px; align-items:center;}
 
-  #tableHeader, #highlightHeader{
+  #tableHeader, #editorHeader{
     flex:0 0 auto; background:var(--bg-panel); border-bottom:1px solid var(--hairline);
     /* Left padding mirrors #tableRows' own --rows-pad-left formula exactly
        (see that rule's comment) instead of a fixed value — a header that's a
@@ -1918,7 +1918,7 @@
      #tableBody (they're flex siblings inside #tableWrap), so it gets its own
      hidden-scrollbar overflow and has its scrollLeft driven by #tableBody's
      scroll event instead. */
-  #tableHeader, #highlightHeader{overflow-x:hidden;}
+  #tableHeader, #editorHeader{overflow-x:hidden;}
   .th{
     color:var(--text-tertiary); font-size:10.3px; font-weight:650;
     text-transform:uppercase; letter-spacing:.5px; align-self:center;
@@ -2183,13 +2183,13 @@
   /* Virtualized body: #tableBody scrolls, #tableSpacer gives it the correct
      scrollHeight for the full (unrendered) row count, #tableRows holds only
      the currently visible rows and is positioned via inline top offset.
-     #highlightBody is the Text tab's scroll container (see
+     #editorBody is the Text tab's scroll container (see
      renderTextEditorView), its position independent of the Filtered view's. */
-  #tableBody, #highlightBody{flex:1 1 auto; overflow-y:auto; position:relative;}
+  #tableBody, #editorBody{flex:1 1 auto; overflow-y:auto; position:relative;}
   /* Both views scroll horizontally. Each drives its own header's scrollLeft
      from its scroll event, since neither header is a descendant of the
      scrolling body — see syncTableHeaderWidth / syncEditorHeaderWidth. */
-  #tableBody, #highlightBody{overflow-x:auto;}
+  #tableBody, #editorBody{overflow-x:auto;}
   #tableSpacer{position:relative; width:100%;}
   /* Left padding is a fixed 14px base gutter (bookmark icon lane + at least
      one color mark) plus however much extra room --color-mark-w needs beyond
@@ -2378,31 +2378,31 @@
      keeps that from also selecting the row underneath. The band lives in the
      gutter lane left of the row content, so opening a run never shifts log
      text sideways. */
-  .ctx-run-line{
-    --ctx-band-fill:color-mix(in srgb, var(--text-tertiary) 16%, transparent);
-    --ctx-band-edge:color-mix(in srgb, var(--text-tertiary) 30%, transparent);
+  .unfold-run{
+    --unfold-band-fill:color-mix(in srgb, var(--text-tertiary) 16%, transparent);
+    --unfold-band-edge:color-mix(in srgb, var(--text-tertiary) 30%, transparent);
     position:absolute; top:0; bottom:-1px; z-index:1;
     box-sizing:border-box; cursor:pointer; border-radius:0;
-    background:var(--ctx-band-fill); border:none; border-left:1px solid var(--ctx-band-edge); border-right:1px solid var(--ctx-band-edge);
+    background:var(--unfold-band-fill); border:none; border-left:1px solid var(--unfold-band-edge); border-right:1px solid var(--unfold-band-edge);
   }
-  .ctx-run-line.ctx-run-top{ top:3px; border-top:1px solid var(--ctx-band-edge); }
-  .ctx-run-line.ctx-run-bottom{ bottom:3px; border-bottom:1px solid var(--ctx-band-edge); }
-  .ctx-run-line:focus-visible{ outline:none; }
+  .unfold-run.unfold-run-top{ top:3px; border-top:1px solid var(--unfold-band-edge); }
+  .unfold-run.unfold-run-bottom{ bottom:3px; border-bottom:1px solid var(--unfold-band-edge); }
+  .unfold-run:focus-visible{ outline:none; }
 
   /* Filtered view while surroundings are unfolded: the dot on matches and the
      band on revealed rows sit in the gutter right of the .hl-markers lane, so
      no padding changes and no text moves. The button is 10px wide to click,
-     its left 4px transparent. .ctx-run-hover (JS-toggled across every slice
+     its left 4px transparent. .unfold-run-hover (JS-toggled across every slice
      sharing a data-run-id, see wireUnfoldBand) highlights the whole run, which
      plain :hover can't since each slice is a separate button. */
   #tableRows .unfold-band{
-    --ctx-band-fill:color-mix(in srgb, var(--accent) 45%, transparent); --ctx-band-edge:color-mix(in srgb, var(--accent) 45%, transparent);
+    --unfold-band-fill:color-mix(in srgb, var(--accent) 45%, transparent); --unfold-band-edge:color-mix(in srgb, var(--accent) 45%, transparent);
     left:-10px; width:10px; padding:0; border-left:4px solid transparent; background-clip:padding-box;
   }
-  #tableRows .unfold-band.ctx-run-top, #tableRows .unfold-band.ctx-run-bottom{border-radius:0;}
-  #tableRows .unfold-band.ctx-run-top{border-top-width:1px; border-radius:7px 4px 0 0;}
-  #tableRows .unfold-band.ctx-run-bottom{border-bottom-width:1px; border-radius:0 0 4px 7px;}
-  #tableRows .unfold-band:is(:hover, .ctx-run-hover, :focus-visible){--ctx-band-fill:var(--accent); --ctx-band-edge:var(--accent);}
+  #tableRows .unfold-band.unfold-run-top, #tableRows .unfold-band.unfold-run-bottom{border-radius:0;}
+  #tableRows .unfold-band.unfold-run-top{border-top-width:1px; border-radius:7px 4px 0 0;}
+  #tableRows .unfold-band.unfold-run-bottom{border-bottom-width:1px; border-radius:0 0 4px 7px;}
+  #tableRows .unfold-band:is(:hover, .unfold-run-hover, :focus-visible){--unfold-band-fill:var(--accent); --unfold-band-edge:var(--accent);}
   #tableRows .unfold-dot{left:-6px; z-index:1;}
   /* Unfolded rows step back by text colour only: level tint and badge stay readable. */
   #tableRows .unfold-row:not(.selected) .col-msg{color:var(--text-secondary);}
@@ -2414,25 +2414,24 @@
      rows (see appendUnfoldFillers): the "... N lines" stand-in for everything
      still hidden, and the "Show more (+n)" step that reveals the next n lines
      of it from whichever side already has rows revealed. Both are slightly
-     dimmed, which here means the OPPOSITE of what dimming used to mean on a
-     real context row: "this isn't a log line, click it to change what is
-     shown". Same height for both (CONTEXT_STRIP_HEIGHT) so the
+     dimmed: "this isn't a log line, click it to change what is
+     shown". Same height for both (UNFOLD_FILLER_HEIGHT) so the
      virtualization math stays one number. The whole row is the click target,
      same as any other row-shaped control in this file (.tree-row). */
-  .ctx-gap-placeholder{
+  .unfold-gap{
     box-sizing:border-box; height:22px; cursor:pointer;
     font-family:var(--font-mono); font-size:10px; color:var(--text-tertiary);
     opacity:.6; transition:opacity .12s, background .12s;
   }
-  .ctx-gap-placeholder:hover{ opacity:1; background:var(--bg-elevated); }
-  .ctx-gap-placeholder.ctx-show-more{ color:var(--accent); opacity:.8; }
+  .unfold-gap:hover{ opacity:1; background:var(--bg-elevated); }
+  .unfold-gap.unfold-more{ color:var(--accent); opacity:.8; }
   /* Prune placeholder (root.pruned cut): same height, not clickable. */
-  .ctx-gap-placeholder.ctx-pruned{
+  .unfold-gap.unfold-pruned{
     cursor:default; opacity:1; color:var(--warn);
     border-top:1px dashed var(--warn); border-bottom:1px dashed var(--warn);
     background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 9%, transparent) 0 6px, transparent 6px 12px);
   }
-  .ctx-gap-placeholder.ctx-pruned:hover{ background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 9%, transparent) 0 6px, transparent 6px 12px); }
+  .unfold-gap.unfold-pruned:hover{ background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 9%, transparent) 0 6px, transparent 6px 12px); }
   /* Filtered view of a pruned file node: the cut is drawn on a row edge, no extra rows. */
   .log-row.pruned-before::before, .log-row.pruned-after::after{
     content:""; position:absolute; left:0; right:0; height:0; z-index:2; pointer-events:none;
@@ -2449,7 +2448,7 @@
   .pruned-mark.pruned-mark-top{ top:-5px; }
   .pruned-mark.pruned-mark-top.pruned-mark-first{ top:1px; }
   .pruned-mark.pruned-mark-bottom{ bottom:-6px; }
-  .ctx-gap-icon{ display:flex; align-items:center; flex:0 0 auto; }
+  .unfold-gap-icon{ display:flex; align-items:center; flex:0 0 auto; }
   /* The label is centred in the VISIBLE area, not in the row
      (person-requested) — the row can be much wider than the viewport, since
      the view scrolls horizontally. position:sticky against #tableBody keeps
@@ -2458,7 +2457,7 @@
      left edge, and renderVisibleRows gives it the viewport's own width — so
      justify-content:center lands on the middle of what the person is actually
      looking at, at any scroll offset. */
-  .ctx-filler-inner{
+  .unfold-filler-inner{
     position:sticky; left:0; height:100%;
     display:flex; align-items:center; justify-content:center; gap:6px;
     margin-left: calc(-1 * var(--rows-pad-left));
@@ -2468,13 +2467,13 @@
      the column header (person-requested): it takes its height out of the
      scroll body's viewport rather than covering log lines. Buttons reuse
      .toolbar-icon-btn, the app's one icon-button shape, at full size. */
-  #contextToolbar, #filteredToolbar{
+  #textToolbar, #filteredToolbar{
     flex:0 0 auto; box-sizing:border-box; height:36px;
     display:flex; align-items:center; gap:10px;
     padding:0 10px; background:var(--bg-panel); border-bottom:1px solid var(--hairline);
   }
-  #contextToolbar .toolbar-group, #filteredToolbar .toolbar-group{ gap:4px; }
-  .ctx-toolbar-sep{ width:1px; align-self:stretch; margin:7px 0; background:var(--hairline); flex:0 0 auto; }
+  #textToolbar .toolbar-group, #filteredToolbar .toolbar-group{ gap:4px; }
+  .toolbar-sep{ width:1px; align-self:stretch; margin:7px 0; background:var(--hairline); flex:0 0 auto; }
   .col-bar{width:3px; justify-self:start; align-self:stretch; padding:0 !important; margin:0; border-radius:0;}
   /* overflow:hidden on col-time/col-delta (bugfix, person-reported): without
      it, a grid track collapsed to 0px (hidden column, or just dragged very
@@ -2597,7 +2596,7 @@
     align-items:center; border-bottom:none;
   }
   /* Row separator as an inset shadow, not a border: a border would eat 1px
-     of the fixed TEXT_ROW_HEIGHT and shift the text off the Context editor's
+     of the fixed TEXT_ROW_HEIGHT and shift the text off the Text tab editor's
      line grid (the editor itself has no separators). :where() keeps it at
      zero specificity so .selected/.row-multi-selected/.pinned-row shadows
      still win. */
@@ -2625,8 +2624,8 @@
   #tableWrap.text-mode #tableHeader .row-grid{display:none;}
   #tableWrap.text-mode #tableHeader .text-header-bar{display:grid;}
   /* The same bar in the Text tab; the header's left padding matches the
-     editor's (and the Filtered rows') through the #highlightHeader rule. */
-  #highlightHeader .text-header-bar{display:grid;}
+     editor's (and the Filtered rows') through the #editorHeader rule. */
+  #editorHeader .text-header-bar{display:grid;}
   .seg-toggle{display:inline-flex; gap:0; border:1px solid var(--border); border-radius:6px; overflow:hidden;}
   .seg-toggle button{
     font:inherit; font-size:11.5px; font-weight:600; border:0; background:transparent; color:var(--text-secondary);
@@ -2745,7 +2744,7 @@
      (.text-row): number column --text-num-w, fold column --text-fold-w, line
      height --text-row-h, the same left padding as #tableRows — so a line in
      both views sits at the same x and height. #textEditor lives inside
-     #highlightBody (the scroll container), shown by the wrap's text-mode
+     #editorBody (the scroll container), shown by the wrap's text-mode
      class. Word-wrap
      (state.wrapTextView / body.textview-wrap): pre-wrap, the line grows in
      whole --text-row-h steps, the number stays on the first line; the row
@@ -2758,7 +2757,7 @@
     color:var(--text-primary); cursor:text;
   }
   .textview-wrap #textEditor{width:auto;}
-  #highlightWrap.text-mode #textEditor{display:block;}
+  #editorWrap.text-mode #textEditor{display:block;}
   #teTop, #teBottom, #teRows{display:block;}
   .itv-line{
     display:block; position:relative; box-sizing:border-box; padding-left:var(--text-gutter-w);
@@ -2791,7 +2790,7 @@
   .itv-fold-ellipsis{display:none; color:var(--text-tertiary); user-select:none; padding-left:.6em;}
   .itv-line.collapsed .itv-fold-ellipsis{display:inline;}
   /* Reuses the same JSON/XML token classes highlightLogMessage's own markup
-     already defines colors for elsewhere in the app (see renderHighlightView/
+     already defines colors for elsewhere in the app (see renderTextTab/
      the message-highlighting section) is a log-line concept, not a generic
      text-syntax one — there was nothing to literally reuse for JSON/XML, so
      these are new, minimal, regex-based tokenizers (jsonTokenRanges/
@@ -2814,7 +2813,7 @@
   /* Unified viewer toolbar (person-requested): replaces the image viewer's
      own floating overlay pill (#imgViewerToolbar, removed) with a real
      toolbar row above the content — same Controls | Settings grouping and
-     button styling #contextToolbar/#plotToolbar already establish, reused
+     button styling #textToolbar/#plotToolbar already establish, reused
      here rather than inventing a third visual language for "a small
      toolbar with grouped buttons". Image zoom controls only — see
      updateInlineViewerToolbar. */
@@ -2844,7 +2843,7 @@
      views (same "special content area" as #inlineViewerWrap just above)
      when a folder's own title is clicked. See renderFolderMinimap. */
   #folderMinimapWrap{display:none; flex-direction:column; height:100%; min-height:0;}
-  /* Same container recipe #contextToolbar/#tableToolbar use (see CLAUDE.md's
+  /* Same container recipe #textToolbar/#tableToolbar use (see CLAUDE.md's
      styling note) — 36px row, 10px side padding, 10px gap between the
      name/info text and the actions group. */
   #folderMinimapHeader{
@@ -2894,7 +2893,7 @@
   }
   #folderMinimapDragLabel.hidden{display:none;}
 
-  /* Format-mismatch empty state: overlays the (empty) Filtered/Context rows of
+  /* Format-mismatch empty state: overlays the (empty) Filtered rows of
      a file none of whose lines matched its log format — see
      renderFormatMismatchPanels. Same look as #emptyState. */
   .fmt-mismatch-panel{
@@ -4437,13 +4436,13 @@
   #settingsAccentRow.hidden{display:none;}
   /* Surroundings settings (Settings -> Behavior): the entries-step row and
      the time-step row are mutually exclusive — only one matches
-     contextExpandStepUnit at a time, see initContextExpandStepUnitSetting's
+     unfoldStepUnit at a time, see initUnfoldStepUnitSetting's
      own "change" listener. Same no-bare-.hidden scoping every other
      .hidden usage in this stylesheet needs (there is no generic
      .hidden{display:none} rule — see the #viewBar .row-actions.hidden
      comment); missing this would leave BOTH rows visible regardless of the
      unit picked, same bug class as the #assertRangeFields one above. */
-  #settingsContextExpandStepRow.hidden, #settingsContextExpandStepMsRow.hidden{display:none;}
+  #settingsUnfoldStepRow.hidden, #settingsUnfoldStepMsRow.hidden{display:none;}
   /* Accent color (Settings): one trigger button in the control column
      (swatch + name/hex + chevron) opening a popover with the swatches. */
   .accent-picker{position:relative;}
@@ -4527,18 +4526,16 @@
      no gap between the value and its flanking buttons (person-requested —
      harmonize the native number-spinner inputs in the Value assertion
      dialog / Plot settings / Settings dialog, Plot view's own zoom
-     control, the inline image viewer's zoom control, and the Context
-     view's match navigator into one shared look, on one shared bit of
+     control and the inline image viewer's zoom control into one shared look, on one shared bit of
      CSS+JS, instead of each growing its own one-off styling). The value
      area is either non-interactive — a plain step-through readout (UI
-     scale, Log text size, Anchor fade duration, image-viewer zoom level,
-     Context match position) — or a real editable <input> the person can
+     scale, Log text size, Anchor fade duration, image-viewer zoom level) — or a real editable <input> the person can
      type straight into (Plot zoom level, Value assertion's four fields,
      Plot axis range, "Lines revealed per step"): same box, `.stepper-value`
      on a <span> vs an <input>. See initNumberStepper() further down for the click-to-nudge wiring every
      editable instance shares. `.stepper-compact` is the same pill sized
      to sit inside a 36px toolbar row next to the app's other 28px
-     .toolbar-icon-btn controls (Plot/Image zoom, Context match nav)
+     .toolbar-icon-btn controls (Plot/Image zoom)
      instead of a 30px settings/dialog row. */
   .stepper{
     display:flex; align-items:center; height:30px; flex:0 0 auto;
@@ -5067,7 +5064,7 @@
   .plot-sel-ring .plot-sel-ring-line{fill:none; stroke:var(--text-primary); stroke-width:3.5; stroke-opacity:.9;}
 
   /* ---------- Plot view's own toolbar (zoom/pan/filter/fullscreen/save) ----------
-     Same "real row in normal flow, not an overlay" pattern as #contextToolbar
+     Same "real row in normal flow, not an overlay" pattern as #textToolbar
      (see that div's own comment for the rationale) — Plot has always had a
      zoom bar, but it used to live in the shared extract toolbar (row2,
      visible on both Table and Plot tabs, just hidden while on Table); this
@@ -5077,7 +5074,7 @@
     display:flex; align-items:center; gap:10px;
     padding:0 10px; background:var(--bg-panel); border-bottom:1px solid var(--hairline);
   }
-  /* Table view's own toolbar row — same pattern as #plotToolbar/#contextToolbar,
+  /* Table view's own toolbar row — same pattern as #plotToolbar/#textToolbar,
      sitting directly above #extractScroll instead of #plotBody. Always shown. */
   #tableToolbar{
     flex:0 0 auto; box-sizing:border-box; height:36px;
@@ -5097,7 +5094,7 @@
   #plot2dToolsGroup{display:flex; align-items:center; gap:10px;}
   #plot2dToolsGroup.hidden{display:none;}
   #plotToolbar .toolbar-group{gap:4px;}
-  /* Buttons in these two toolbars (and #contextToolbar/#filteredToolbar
+  /* Buttons in these two toolbars (and #textToolbar/#filteredToolbar
      above) used to be scoped down to 22x22 — person-requested, this
      session: they now stay the app's full 28x28 `.toolbar-icon-btn` size,
      matching #viewBar's row-actions (the Filter-Toolbar) instead of
@@ -5972,7 +5969,7 @@
   }
   body.layout-phone #levelBar .level-btn:hover:not(:disabled) .row-action-label{transform:none;}
 
-  body.layout-phone #contextToolbar, body.layout-phone #filteredToolbar{display:none !important;}
+  body.layout-phone #textToolbar, body.layout-phone #filteredToolbar{display:none !important;}
   body.layout-phone .col-resize-handle{display:none !important;}
   body.layout-phone #openMenu .ctx-item[data-action="folder"], body.layout-phone #openMenu .ctx-item[data-action="zip"]{display:none;}
 
@@ -6304,7 +6301,7 @@
     body.layout-compact #viewBar.level-own-row::before{content:""; flex-basis:100%; order:1; height:0; margin-bottom:-6px;}
     body.layout-compact #viewBar.level-own-row > #vbLevel{order:2; flex:1 1 auto; min-width:0; margin-top:0;}
     body.layout-compact #viewBar.level-own-row #levelBar{flex-wrap:wrap; justify-content:flex-start;}
-    body.layout-compact #contextToolbar, body.layout-compact #filteredToolbar, body.layout-compact #tableToolbar, body.layout-compact #extractToolbar, body.layout-compact #plotToolbar, body.layout-compact #detailPanelHeader{height:auto; min-height:52px;}
+    body.layout-compact #textToolbar, body.layout-compact #filteredToolbar, body.layout-compact #tableToolbar, body.layout-compact #extractToolbar, body.layout-compact #plotToolbar, body.layout-compact #detailPanelHeader{height:auto; min-height:52px;}
     body.layout-phone #btnDrawer, body.layout-compact #btnDrawer, body.layout-phone #btnAnalyzePhone, body.layout-phone #btnFindPhone, body.layout-compact #btnFindPhone, body.layout-phone #btnSettings, body.layout-compact #btnSettings, body.layout-phone #btnOpen, body.layout-compact #btnOpen, body.layout-phone #btnSave, body.layout-compact #btnSave{width:44px; height:44px;}
     body.layout-phone #sidebarHeader, body.layout-compact #sidebarHeader{height:auto; min-height:52px;}
     body.layout-phone #sidebarToolbar .stb-btn, body.layout-compact #sidebarToolbar .stb-btn{height:44px; min-width:44px;}
@@ -6394,7 +6391,7 @@
      Toggled by philoggSetPip (driven from the wrapper's enter_pip/exit_pip):
      hides every piece of chrome and leaves only the active content view. The
      content itself — the real renderTable/renderExtractTable/renderPlotChart/
-     renderHighlightView output, virtualization, tailFollow, the stats panel —
+     renderTextTab output, virtualization, tailFollow, the stats panel —
      already manages its own visibility and runs unchanged, exactly as it
      does in the full window. Kept content-only on purpose: the floating
      .tail-jump-btn stays visible, since it annotates
@@ -6410,7 +6407,7 @@
   html.pip-mode #tableToolbar,
   html.pip-mode #plotToolbar,
   html.pip-mode #plotControls,
-  html.pip-mode #contextToolbar,
+  html.pip-mode #textToolbar,
   html.pip-mode #filteredToolbar,
   html.pip-mode #linkToolbar,
   html.pip-mode #detailPanel,
@@ -6807,7 +6804,7 @@
            The six log-DISPLAY toggles (Notes/Multiline/Columns/TextMatch/
            HighlightMatch/Pin) stay out of here regardless of tab — they
            don't create filters, they control how the log views render, so
-           they live in each view's own toolbar (#contextToolbar/
+           they live in each view's own toolbar (#textToolbar/
            #filteredToolbar) instead. #levelBar stays visible on every tab
            including Table/Plot (it already applied there via
            applyLevelFilter(), just without a visible pill row before this
@@ -6897,7 +6894,7 @@
       <div id="viewArea">
       <div id="fhSplit">
         <!-- Find bar (FEATURE_BACKLOG.md #3): incremental, non-destructive
-             search inside whichever log view is current (Context or
+             search inside whichever log view is current (Text or
              Filtered) — Ctrl+F opens it, F3/Shift+F3 (or Ctrl+G/Ctrl+Shift+G, Enter/Shift+Enter
              in the input) walk the hits, "Add as filter" promotes the search
              into a real "text" filter node only when that's actually wanted.
@@ -6917,20 +6914,20 @@
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
           </button>
         </div>
-        <div id="highlightWrap" class="fh-panel">
+        <div id="editorWrap" class="fh-panel">
           <!-- Text tab (plain-text root): Pretty/Raw (JSON only), then Display
                with Wrap + Show matches. -->
-          <div id="contextToolbar">
+          <div id="textToolbar">
             <div class="toolbar-group" data-toolbar-group="textlayout">
               <span class="group-caption" aria-hidden="true">Layout</span>
               <div class="tg-row">
-              <div class="seg-toggle" id="ctxTextLayout" role="group" aria-label="JSON layout">
-                <button type="button" id="ctxLayoutPretty" data-layout="pretty" title="Pretty-printed: one line per JSON token line">Pretty</button>
-                <button type="button" id="ctxLayoutRaw" data-layout="raw" title="Raw: the file's own text">Raw</button>
+              <div class="seg-toggle" id="textLayoutGroup" role="group" aria-label="JSON layout">
+                <button type="button" id="textLayoutPretty" data-layout="pretty" title="Pretty-printed: one line per JSON token line">Pretty</button>
+                <button type="button" id="textLayoutRaw" data-layout="raw" title="Raw: the file's own text">Raw</button>
               </div>
               </div>
             </div>
-            <span class="ctx-toolbar-sep" id="ctxTextLayoutSep"></span>
+            <span class="toolbar-sep" id="textLayoutSep"></span>
             <div class="toolbar-group" data-toolbar-group="settings">
               <span class="group-caption" aria-hidden="true">Display</span>
               <div class="tg-row">
@@ -6939,15 +6936,15 @@
               </div>
             </div>
           </div>
-          <div id="highlightHeader">
+          <div id="editorHeader">
             <!-- See renderTextHeaderBar. -->
             <div class="text-header-bar"></div>
           </div>
-          <div id="highlightBody">
+          <div id="editorBody">
             <!-- See #textEditor's CSS and renderTextEditorView. -->
             <div id="textEditor"><div id="teTop"></div><div id="teRows"></div><div id="teBottom"></div></div>
           </div>
-          <button type="button" id="tailJumpBtnHighlight" class="tail-jump-btn hidden" title="Jump to latest">
+          <button type="button" id="tailJumpBtnText" class="tail-jump-btn hidden" title="Jump to latest">
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v10M3.5 8L8 12.5 12.5 8"/></svg>
             Newest
           </button>
@@ -6970,7 +6967,7 @@
                 <button type="button" id="unfoldCollapse" class="toolbar-icon-btn" title="Collapse all"></button>
                 </div>
               </div>
-              <span class="ctx-toolbar-sep"></span>
+              <span class="toolbar-sep"></span>
               <div class="toolbar-group" data-toolbar-group="settings">
                 <span class="group-caption" aria-hidden="true">Display</span>
                 <div class="tg-row">
@@ -6990,7 +6987,7 @@
                 <button type="button" class="toolbar-icon-btn icon-toggle toggle-filepaths" title="Clickable file paths"></button>
                 </div>
               </div>
-              <span class="ctx-toolbar-sep"></span>
+              <span class="toolbar-sep"></span>
               <div class="toolbar-group" data-toolbar-group="actions">
                 <span class="group-caption" aria-hidden="true">Selection</span>
                 <div class="tg-row" data-row-actions="toolbar-actions"></div>
@@ -7123,7 +7120,7 @@
           <span id="folderMinimapName"></span>
           <span id="folderMinimapSelectionInfo"></span>
           <!-- Same Controls/Settings/Actions toolbar language as
-               #contextToolbar/#tableToolbar (see CLAUDE.md's styling note) —
+               #textToolbar/#tableToolbar (see CLAUDE.md's styling note) —
                one-off icon buttons, no shared data-row-actions template
                (these three are unique to this view). Wired/enabled by
                updateFolderMinimapToolbar; each action reads its target file
@@ -7154,7 +7151,7 @@
              the filter bar, ABOVE #extractToolbar's pattern-view row now
              (person-requested — it used to sit between the pattern view and
              the extraction table, same "toolbar directly under the filter
-             bar" fix applied to #contextToolbar/#filteredToolbar). Actions-
+             bar" fix applied to #textToolbar/#filteredToolbar). Actions-
              only: "Export as CSV…" (also reachable via #extractContextMenu),
              "Value assertion…", and "Select". -->
         <div id="tableToolbar">
@@ -7222,7 +7219,7 @@
               <button type="button" id="plotFullscreenBtn" class="toolbar-icon-btn" title="Fullscreen"></button>
               </div>
             </div>
-            <span class="ctx-toolbar-sep"></span>
+            <span class="toolbar-sep"></span>
             <div class="toolbar-group" data-toolbar-group="actions">
               <span class="group-caption" aria-hidden="true">Actions</span>
               <div class="tg-row">
@@ -8371,38 +8368,38 @@
                 <div class="settings-row-hint">Unit of one expansion step.</div>
               </div>
               <div class="settings-row-control">
-                <select id="settingsContextExpandStepUnit" data-seg>
+                <select id="settingsUnfoldStepUnit" data-seg>
                   <option value="entries">Entries</option>
                   <option value="time">Time</option>
                 </select>
               </div>
             </div>
-            <div class="settings-row" id="settingsContextExpandStepRow">
+            <div class="settings-row" id="settingsUnfoldStepRow">
               <div class="settings-row-text">
-                <label class="settings-row-label" for="settingsContextExpandStep">Lines per step</label>
+                <label class="settings-row-label" for="settingsUnfoldStep">Lines per step</label>
                 <div class="settings-row-hint">Revealed above and below per step.</div>
               </div>
               <div class="settings-row-control">
                 <div class="stepper">
-                  <button type="button" class="stepper-btn" id="settingsContextExpandStepDec" title="Decrease"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
-                  <input type="text" inputmode="numeric" class="stepper-value" id="settingsContextExpandStep" value="10">
-                  <button type="button" class="stepper-btn" id="settingsContextExpandStepInc" title="Increase"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                  <button type="button" class="stepper-btn" id="settingsUnfoldStepDec" title="Decrease"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                  <input type="text" inputmode="numeric" class="stepper-value" id="settingsUnfoldStep" value="10">
+                  <button type="button" class="stepper-btn" id="settingsUnfoldStepInc" title="Increase"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </div>
-                <button type="button" class="settings-reset-btn" id="settingsContextExpandStepReset" title="Reset to default" aria-label="Reset to default"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3 2.4v2.7h2.7"/></svg></button>
+                <button type="button" class="settings-reset-btn" id="settingsUnfoldStepReset" title="Reset to default" aria-label="Reset to default"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3 2.4v2.7h2.7"/></svg></button>
               </div>
             </div>
-            <div class="settings-row" id="settingsContextExpandStepMsRow">
+            <div class="settings-row" id="settingsUnfoldStepMsRow">
               <div class="settings-row-text">
-                <label class="settings-row-label" for="settingsContextExpandStepMs">Time per step</label>
+                <label class="settings-row-label" for="settingsUnfoldStepMs">Time per step</label>
                 <div class="settings-row-hint">Revealed above and below per step.</div>
               </div>
               <div class="settings-row-control">
                 <div class="stepper">
-                  <button type="button" class="stepper-btn" id="settingsContextExpandStepMsDec" title="Decrease"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
-                  <input type="text" inputmode="numeric" class="stepper-value" id="settingsContextExpandStepMs" value="500">
-                  <button type="button" class="stepper-btn" id="settingsContextExpandStepMsInc" title="Increase"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                  <button type="button" class="stepper-btn" id="settingsUnfoldStepMsDec" title="Decrease"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                  <input type="text" inputmode="numeric" class="stepper-value" id="settingsUnfoldStepMs" value="500">
+                  <button type="button" class="stepper-btn" id="settingsUnfoldStepMsInc" title="Increase"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </div>
-                <button type="button" class="settings-reset-btn" id="settingsContextExpandStepMsReset" title="Reset to default" aria-label="Reset to default"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3 2.4v2.7h2.7"/></svg></button>
+                <button type="button" class="settings-reset-btn" id="settingsUnfoldStepMsReset" title="Reset to default" aria-label="Reset to default"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3 2.4v2.7h2.7"/></svg></button>
               </div>
             </div>
           </div>
@@ -10856,7 +10853,7 @@ function applyLogTextScale(scale) {
   // followed — person-reported: a larger Log text size grew the text right
   // out of its still-base-size row, clipping/overflowing every cell.
   // Rescaled in lockstep here, then a real render() re-runs whichever
-  // view is actually on screen (renderTable/renderHighlightView/
+  // view is actually on screen (renderTable/renderTextTab/
   // renderExtractTable/renderLinkView, all dispatched from
   // renderMainView — see its own comment) so every row (and, via
   // renderTable's unconditional computeMaxMessageWidth call, the message
@@ -10934,13 +10931,13 @@ document.querySelectorAll("#settingsDialog select[data-seg]").forEach(segmentFro
 
 /* Surroundings step steppers: ↺ restores the default (same constants the
    clamp functions fall back to). */
-document.getElementById("settingsContextExpandStepReset").addEventListener("click", () => {
-  const input = document.getElementById("settingsContextExpandStep");
+document.getElementById("settingsUnfoldStepReset").addEventListener("click", () => {
+  const input = document.getElementById("settingsUnfoldStep");
   input.value = "10";
   input.dispatchEvent(new Event("change", { bubbles: true }));
 });
-document.getElementById("settingsContextExpandStepMsReset").addEventListener("click", () => {
-  const input = document.getElementById("settingsContextExpandStepMs");
+document.getElementById("settingsUnfoldStepMsReset").addEventListener("click", () => {
+  const input = document.getElementById("settingsUnfoldStepMs");
   input.value = "500";
   input.dispatchEvent(new Event("change", { bubbles: true }));
 });
@@ -11072,49 +11069,49 @@ const SHOW_SOURCES_KEY = "philogg-show-sources";
 let showSourcesSetting = true;
 
 /* How many hidden lines one expansion step reveals per direction (see
-   contextExpandStep). Plain localStorage preference, same tier as the
+   unfoldStep). Plain localStorage preference, same tier as the
    level-bar mode — a display habit, not session or filter data. */
-function initContextExpandStepSetting() {
-  const stored = parseInt(localStorage.getItem(CONTEXT_EXPAND_STEP_KEY), 10);
-  contextExpandStep = clampContextExpandStep(stored);
-  const input = document.getElementById("settingsContextExpandStep");
-  if (input) input.value = String(contextExpandStep);
+function initUnfoldStepSetting() {
+  const stored = parseInt(localStorage.getItem(UNFOLD_STEP_KEY), 10);
+  unfoldStep = clampUnfoldStep(stored);
+  const input = document.getElementById("settingsUnfoldStep");
+  if (input) input.value = String(unfoldStep);
 }
 
-// Shows exactly the one step-width row that matches contextExpandStepUnit,
+// Shows exactly the one step-width row that matches unfoldStepUnit,
 // hiding the other — the one place that decides it, called from both the
 // unit setting's init and its "change" listener so a fresh load and a live
 // toggle agree. Both ids carry their OWN scoped ".hidden{display:none}" CSS
 // rule (see the stylesheet near #settingsAccentRow.hidden) — this codebase
 // has no generic .hidden rule, so a row missing its own would silently stay
 // visible under the "wrong" unit, the same bug class #assertRangeFields hit.
-function updateContextExpandStepRowVisibility() {
-  const entriesRow = document.getElementById("settingsContextExpandStepRow");
-  const timeRow = document.getElementById("settingsContextExpandStepMsRow");
-  if (entriesRow) entriesRow.classList.toggle("hidden", contextExpandStepUnit === "time");
-  if (timeRow) timeRow.classList.toggle("hidden", contextExpandStepUnit !== "time");
+function updateUnfoldStepRowVisibility() {
+  const entriesRow = document.getElementById("settingsUnfoldStepRow");
+  const timeRow = document.getElementById("settingsUnfoldStepMsRow");
+  if (entriesRow) entriesRow.classList.toggle("hidden", unfoldStepUnit === "time");
+  if (timeRow) timeRow.classList.toggle("hidden", unfoldStepUnit !== "time");
 }
 
-/* Which unit contextExpandStep/contextExpandStepMs is measured in (see
-   contextExpandStepUnit's own module comment). Same plain-localStorage tier
+/* Which unit unfoldStep/unfoldStepMs is measured in (see
+   unfoldStepUnit's own module comment). Same plain-localStorage tier
    as the settings above; default "entries" preserves today's behavior for
    anyone who never touches this new setting. */
-function initContextExpandStepUnitSetting() {
-  const stored = localStorage.getItem(CONTEXT_EXPAND_STEP_UNIT_KEY);
-  contextExpandStepUnit = stored === "time" ? "time" : "entries";
-  const select = document.getElementById("settingsContextExpandStepUnit");
-  if (select) select.value = contextExpandStepUnit;
-  updateContextExpandStepRowVisibility();
+function initUnfoldStepUnitSetting() {
+  const stored = localStorage.getItem(UNFOLD_STEP_UNIT_KEY);
+  unfoldStepUnit = stored === "time" ? "time" : "entries";
+  const select = document.getElementById("settingsUnfoldStepUnit");
+  if (select) select.value = unfoldStepUnit;
+  updateUnfoldStepRowVisibility();
 }
 
-/* The step width when contextExpandStepUnit is "time" (see
-   contextExpandStepMs's own module comment). Same plain-localStorage tier as
-   contextExpandStep itself. */
-function initContextExpandStepMsSetting() {
-  const stored = parseInt(localStorage.getItem(CONTEXT_EXPAND_STEP_MS_KEY), 10);
-  contextExpandStepMs = clampContextExpandStepMs(stored);
-  const input = document.getElementById("settingsContextExpandStepMs");
-  if (input) input.value = String(contextExpandStepMs);
+/* The step width when unfoldStepUnit is "time" (see
+   unfoldStepMs's own module comment). Same plain-localStorage tier as
+   unfoldStep itself. */
+function initUnfoldStepMsSetting() {
+  const stored = parseInt(localStorage.getItem(UNFOLD_STEP_MS_KEY), 10);
+  unfoldStepMs = clampUnfoldStepMs(stored);
+  const input = document.getElementById("settingsUnfoldStepMs");
+  if (input) input.value = String(unfoldStepMs);
 }
 
 function initMinimapBurstsSetting() {
@@ -11143,35 +11140,35 @@ function initMinimapBinningModeSetting() {
   if (select) select.value = minimapBinningMode;
 }
 
-document.getElementById("settingsContextExpandStep").addEventListener("change", ev => {
-  contextExpandStep = clampContextExpandStep(parseInt(ev.target.value, 10));
-  ev.target.value = String(contextExpandStep); // reflect the clamp back
-  localStorage.setItem(CONTEXT_EXPAND_STEP_KEY, String(contextExpandStep));
+document.getElementById("settingsUnfoldStep").addEventListener("change", ev => {
+  unfoldStep = clampUnfoldStep(parseInt(ev.target.value, 10));
+  ev.target.value = String(unfoldStep); // reflect the clamp back
+  localStorage.setItem(UNFOLD_STEP_KEY, String(unfoldStep));
   // The step decides how many "Show more (+n)" rows exist, so what's on
   // screen right now is already stale.
   render();
 });
-initNumberStepper("settingsContextExpandStep", { step: 1, min: 1, max: 1000 });
+initNumberStepper("settingsUnfoldStep", { step: 1, min: 1, max: 1000 });
 
-document.getElementById("settingsContextExpandStepUnit").addEventListener("change", ev => {
-  contextExpandStepUnit = ev.target.value === "time" ? "time" : "entries";
-  localStorage.setItem(CONTEXT_EXPAND_STEP_UNIT_KEY, contextExpandStepUnit);
-  updateContextExpandStepRowVisibility();
+document.getElementById("settingsUnfoldStepUnit").addEventListener("change", ev => {
+  unfoldStepUnit = ev.target.value === "time" ? "time" : "entries";
+  localStorage.setItem(UNFOLD_STEP_UNIT_KEY, unfoldStepUnit);
+  updateUnfoldStepRowVisibility();
   // Deliberately no forced render() here, unlike the step-value fields below:
   // the unit alone doesn't change anything already revealed, only what the
   // NEXT expansion action (a "Show more" click, or a toggle) does with it.
 });
 
-document.getElementById("settingsContextExpandStepMs").addEventListener("change", ev => {
-  contextExpandStepMs = clampContextExpandStepMs(parseInt(ev.target.value, 10));
-  ev.target.value = String(contextExpandStepMs); // reflect the clamp back
-  localStorage.setItem(CONTEXT_EXPAND_STEP_MS_KEY, String(contextExpandStepMs));
-  // Mirrors #settingsContextExpandStep's own listener above: the timespan
+document.getElementById("settingsUnfoldStepMs").addEventListener("change", ev => {
+  unfoldStepMs = clampUnfoldStepMs(parseInt(ev.target.value, 10));
+  ev.target.value = String(unfoldStepMs); // reflect the clamp back
+  localStorage.setItem(UNFOLD_STEP_MS_KEY, String(unfoldStepMs));
+  // Mirrors #settingsUnfoldStep's own listener above: the timespan
   // decides how many "Show more (+n)" rows exist, so what's on screen right
   // now is already stale.
   render();
 });
-initNumberStepper("settingsContextExpandStepMs", { step: 100, min: 1 });
+initNumberStepper("settingsUnfoldStepMs", { step: 100, min: 1 });
 
 document.getElementById("settingsMinimapBursts").addEventListener("change", ev => setMinimapBursts(pillGet(ev.target)));
 
@@ -11531,7 +11528,7 @@ document.getElementById("tempAnchorFadeReset").addEventListener("click", () => a
    The click-to-nudge half of the .stepper control (see its own CSS comment)
    for every EDITABLE instance in the app — Value assertion's four fields,
    Plot axis range and "Lines revealed per step". Read-only instances (UI
-   scale, Log text size, Anchor fade duration, viewer zoom levels, Context match nav) keep their own bespoke
+   scale, Log text size, Anchor fade duration, viewer zoom levels) keep their own bespoke
    click handlers above/elsewhere, since each nudges different domain state
    (percent scale, seconds, a zoom transform, a selection) — only the
    free-typed number <input> case is generic enough to share one function.
@@ -11605,13 +11602,13 @@ const state = {
                           // Alt+Arrow never changes it — see moveTreeSelection
                           // through while focusRegion is "entries" (Ctrl+1/2/3 below,
                           // or a plain click/dblclick on a row in either view — see
-                          // selectEntry/selectHighlightEntry)
+                          // selectEntry/selectTextEntry)
 
   clipboard: null, // { id, mode: 'copy' | 'cut' }, set via Ctrl+C / Ctrl+X
   levelFilter: new Set(),  // active level toggles (empty = show all)
   scrollTargetId: null,    // entry id to scroll to & flash on next table render
   scrollTargetOffset: null, // pixel offset (from viewport top) to land scrollTargetId at, captured from the source view; null = center (nothing to preserve)
-  highlightScrollTargetId: null, // twin of scrollTargetId, but for the Text tab (see revealInHighlightView)
+  textScrollTargetId: null, // twin of scrollTargetId, but for the Text tab (see revealInTextTab)
   pipActive: false,        // picture-in-picture mode (desktop build): the wrapper enters it
                            // via a diagonal <-> window-control button and sets this through
                            // philoggSetPip, which also toggles the html.pip-mode class that
@@ -13072,7 +13069,7 @@ function detailZeroSuffixHtml(entry) {
 function displayTimeText(e, zc) {
   return zc && !isPlainTextFormat(e.formatId) ? formatRelTime(e.ts - zc.ts) : entryTimeText(e);
 }
-// The Time column's text without a leading date (Context run handle tooltips, Link tree Start/End cells).
+// The Time column's text without a leading date (unfolded run tooltips, Link tree Start/End cells).
 function timeOfDayText(e, zc) {
   return displayTimeText(e, zc).replace(/^\d{4}-\d\d-\d\d[ T]/, "");
 }
@@ -16754,7 +16751,7 @@ function invalidateOrderIndexMap(fileId) {
   const file = fileId && state.nodes[fileId];
   if (file) {
     file._orderIndexMap = null;
-    file._orderVersion = (file._orderVersion || 0) + 1; // keys contextMatchesAndGaps' memo
+    file._orderVersion = (file._orderVersion || 0) + 1; // keys textTabMatches' memo
     invalidateFileAggregate(file); // the aggregate's entry indices moved too
   }
 }
@@ -20455,7 +20452,7 @@ function neighborsActive() { return currentLayoutTier !== "phone" && lowerTab ==
 
 function lowerTabDetailTitle(patterns) {
   return patterns
-    ? "Entry detail is shown in Context, Filtered, Table and Plot"
+    ? "Entry detail is shown in every view except Patterns"
     : "Entry detail — full message of the selected entry (" + shortcutLabel("toggleDetail") + " collapses the panel)";
 }
 // Applies the bottom-panel tab state to #detailPanel: tab buttons, the
@@ -21476,7 +21473,7 @@ patternMenu.addEventListener("click", ev => {
 });
 
 // These six log-display toggles now exist TWICE in the DOM (once in
-// #contextToolbar, once in #filteredToolbar — see "Unified toolbar" HTML
+// #textToolbar, once in #filteredToolbar — see "Unified toolbar" HTML
 // comments), sharing one class instead of an id, so every reference is an
 // array of both copies rather than a single element; state/click-handling
 // below applies identically to each.
@@ -21532,7 +21529,7 @@ const linkScroll = el("#linkScroll");
 const linkSpacer = el("#linkSpacer");
 const linkBody = el("#linkBody");
 const tableHeaderEl = el("#tableHeader");
-const highlightHeaderEl = el("#highlightHeader");
+const editorHeaderEl = el("#editorHeader");
 const btnColumns = elAll(".toggle-columns");
 const btnSubstitutions = elAll(".toggle-substitutions");
 const btnRepeat = elAll(".toggle-repeat");
@@ -21554,7 +21551,7 @@ let columnToggleInputs = {};
 renderColumnHeader();
 let columnResizeHandleEls = collectColumnResizeHandles();
 const tailJumpBtn = el("#tailJumpBtn");
-const tailJumpBtnHighlight = el("#tailJumpBtnHighlight");
+const tailJumpBtnText = el("#tailJumpBtnText");
 const timelineMinimapEl = el("#timelineMinimap");
 const timelineMinimapMetaEl = el("#timelineMinimapMeta");
 const minimapBurstsEl = el("#minimapBursts");
@@ -21577,12 +21574,12 @@ function setFhTabsVisible(on) {
 const fhSplit = el("#fhSplit");
 const viewBarEl = el("#viewBar");
 const filterSlot = el("#filterSlot");
-const highlightWrap = el("#highlightWrap");
-const highlightBody = el("#highlightBody");
+const editorWrap = el("#editorWrap");
+const editorBody = el("#editorBody");
 
 /* ===================== View tabs: Patterns/Text/Filtered/Table/Plot =====
-   fhActiveTab names the content component on screen: "highlight" (the Text
-   tab: the plain-text editor in #highlightWrap, plain-text roots only) |
+   fhActiveTab names the content component on screen: "text" (the Text
+   tab: the plain-text editor in #editorWrap, plain-text roots only) |
    "filter" | "table" | "plot" | "patterns". Not part of `state`: a display
    choice, not filter/session data. The tab buttons are rendered by
    renderViewTabs() into #fhTabs, with Table/Plot carrying `disabled` (not
@@ -21601,7 +21598,7 @@ let fhActiveTab = "filter";
 // the same way e.g. scroll position does.
 const FILTER_ACTIVATION_VIEW_KEY = "philogg-filter-activation-view";
 let filterActivationView = "rememberLast";
-const nodeLastView = new Map(); // nodeId -> "highlight" | "filter" | "table" | "plot" | "patterns"
+const nodeLastView = new Map(); // nodeId -> "text" | "filter" | "table" | "plot" | "patterns"
 
 // Builds the #fhTabs button group — Table/Plot carry `disabled` when the
 // active node has nothing to tabulate/plot, so they stay visibly in place.
@@ -21616,7 +21613,7 @@ function currentViewTabsList(extractCapable) {
   // Patterns (message-pattern clustering) applies to every node and sits
   // first (person-requested), so it is always Ctrl+1.
   const tabs = [{ tab: "patterns", label: "Patterns", title: "Group this node's messages by shape — numbers, GUIDs, IPs, paths become placeholders" }];
-  if (activeRootIsText()) tabs.push({ tab: "highlight", label: "Text", title: "The whole file as text, the active filter's matches marked" });
+  if (activeRootIsText()) tabs.push({ tab: "text", label: "Text", title: "The whole file as text, the active filter's matches marked" });
   tabs.push({ tab: "filter", label: "Filtered", title: "Narrowed by the active filter tree node" });
   // Table/Plot are ALWAYS listed (person-requested) — but flagged
   // `disabled` when the active node has no extractable wildcards, so they stay
@@ -21662,7 +21659,7 @@ function jumpToViewTab(n) {
 // node switch brings its own view) and not for a reveal jump (which centres
 // its own target). Captured from the pane being left, applied to the one shown.
 function captureTextTabAnchor(fromTab) {
-  if (fromTab === "highlight") {
+  if (fromTab === "text") {
     if (!textEditorShown()) return null;
     const a = captureEditorAnchor();
     return a ? { line: a.line, offset: a.offset } : null;
@@ -21677,7 +21674,7 @@ function captureTextTabAnchor(fromTab) {
 }
 function restoreTextTabAnchor(a, toTab) {
   if (!a) return;
-  if (toTab === "highlight") {
+  if (toTab === "text") {
     if (textEditorShown()) restoreEditorAnchor({ line: a.line, offset: a.offset });
     return;
   }
@@ -21696,16 +21693,16 @@ function restoreTextTabAnchor(a, toTab) {
 }
 // Which of the two panes inside #fhSplit is on screen.
 function syncFhPanes() {
-  filterSlot.classList.toggle("fh-active", fhActiveTab !== "highlight");
-  highlightWrap.classList.toggle("fh-active", fhActiveTab === "highlight");
+  filterSlot.classList.toggle("fh-active", fhActiveTab !== "text");
+  editorWrap.classList.toggle("fh-active", fhActiveTab === "text");
 }
 // Switches which pane of #fhSplit is visible and re-renders it: its
 // virtualized window depends on clientHeight, which is 0 while display:none,
 // so a pane that was hidden needs one fresh pass to measure itself.
 function showFhTab(tab) {
   const prevTab = fhActiveTab;
-  const tabAnchor = !renderDepth && prevTab !== tab && !state.highlightScrollTargetId &&
-    (tab === "highlight" || tab === "filter") && (prevTab === "highlight" || prevTab === "filter") && nodeIsPlainText(state.activeId)
+  const tabAnchor = !renderDepth && prevTab !== tab && !state.textScrollTargetId &&
+    (tab === "text" || tab === "filter") && (prevTab === "text" || prevTab === "filter") && nodeIsPlainText(state.activeId)
     ? captureTextTabAnchor(prevTab) : null;
   fhActiveTab = tab;
   // renderViewTabs() otherwise only runs in renderMainView(), which a plain
@@ -21715,12 +21712,12 @@ function showFhTab(tab) {
   // A panel hidden (display:none) while tailing grew couldn't actually
   // scroll — its scrollHeight collapses to 0 while hidden — so becoming
   // visible again needs its own resync to the bottom if follow is active.
-  if (tab === "highlight") {
-    if (state.tailFollow && isTailedHighlightViewActive()) setHighlightScroll(highlightBody.scrollHeight);
+  if (tab === "text") {
+    if (state.tailFollow && isTailedTextTabActive()) setEditorScroll(editorBody.scrollHeight);
     // A stale editor is rebuilt here; inside a render() its own
     // renderMainView() builds it next.
-    if (!contextViewStale) editorRender(false);
-    else if (!renderDepth) renderHighlightView();
+    if (!textTabStale) editorRender(false);
+    else if (!renderDepth) renderTextTab();
   } else {
     if (state.tailFollow && isTailedLogViewActive()) setTableScroll(tableBody.scrollHeight);
     renderVisibleRows();
@@ -21732,7 +21729,7 @@ function showFhTab(tab) {
   updateMinimapSelectionMarkers();
 }
 
-// The single entry point for switching views: view is "highlight" (Text),
+// The single entry point for switching views: view is "text" (Text),
 // "filter", "table", "plot" or "patterns". NOTE: also called internally by
 // revealFilteredView() as a side effect of plain tree navigation (a filter
 // becoming active auto-reveals the Filtered pane) — clearing a Ctrl+0/
@@ -21746,7 +21743,7 @@ function showFhTab(tab) {
 // the Table/Plot twice.
 function applyFhView(view, renderFollows) {
   if (phoneViewsOnly()) view = "filter"; // phone shows Filtered only; no caller may land elsewhere
-  if (view === "highlight" && !activeRootIsText()) view = "filter"; // no Text tab on a log file
+  if (view === "text" && !activeRootIsText()) view = "filter"; // no Text tab on a log file
   if (isOffLogTab(view)) {
     fhActiveTab = view;
     if (!renderFollows) renderMainView();
@@ -21782,7 +21779,7 @@ function initFhView() {
 // screen. Also used by the entry jumps (bookmarks / jump-to-full-log), which
 // scroll+flash inside the Filtered view.
 function revealFilteredView() {
-  if (fhActiveTab === "highlight") applyFhView("filter");
+  if (fhActiveTab === "text") applyFhView("filter");
 }
 
 // Tracks state.activeId across render() calls (every state mutation ends in
@@ -21824,7 +21821,7 @@ let notesFilterPrevShowNotes = false;
           undo/redo that lands on another node. Detected in render() via
           the same lastActiveIdForReveal check revealFilteredView() uses,
           which is the one place all ~30 activeId call sites funnel through.
-      A2  revealInHighlightView() — double-click / Enter into the Text tab.
+      A2  revealInTextTab() — double-click / Enter into the Text tab.
       A3  revealInFilteredView() — extraction table row into the SAME node's
           Filtered view; revealInTableView() — plot mark into that same
           node's Table row instead (person-requested, this session:
@@ -21876,7 +21873,7 @@ const NAV_DWELL_MS = 700;       // how long the view has to sit still before a s
 const NAV_MIN_SCROLL_PX = 400;  // fallback travel threshold when clientHeight is unavailable (jsdom, a hidden pane)
 
 // A waypoint: { nodeId, fhActiveTab, selectedId,
-//               filterAnchor, contextAnchor, rawScrollTop, contextScrollTop,
+//               filterAnchor, textAnchor, rawScrollTop, textScrollTop,
 //               filterBaseAnchor }
 let navHistory = [];
 let navHistoryIndex = -1;
@@ -21891,7 +21888,7 @@ const btnNavForward = el("#btnNavForward");
 
 // The scroll container backing the Filtered pane for a given node. Mirrors
 // the isLink/extract-capable branching in renderMainView(). The Text tab's
-// own container (#highlightBody) is tracked separately.
+// own container (#editorBody) is tracked separately.
 function activeNavScroller(nodeId) {
   const node = state.nodes[nodeId === undefined ? state.activeId : nodeId];
   // An extraction-capable node ALSO has an ordinary Filtered pane
@@ -21924,9 +21921,9 @@ function captureNavWaypoint(nodeId) {
     // An unfolded line is gone after a node switch: the match next to it,
     // placed where that line was, is what Back can still restore.
     filterBaseAnchor: scroller === tableBody ? unfoldFallbackAnchor() : null,
-    contextAnchor: !contextViewStale && textEditorShown() ? captureEditorAnchor() : null,
+    textAnchor: !textTabStale && textEditorShown() ? captureEditorAnchor() : null,
     rawScrollTop: scroller.scrollTop,
-    contextScrollTop: highlightBody.scrollTop,
+    textScrollTop: editorBody.scrollTop,
   };
 }
 
@@ -21945,13 +21942,13 @@ function unfoldFallbackAnchor() {
 // The waypoint's own scroll position for a given container, for B1's travel
 // test. rawScrollTop covers whichever container activeNavScroller() picked.
 function navWaypointScrollTop(wp, scrollEl) {
-  return scrollEl === highlightBody ? wp.contextScrollTop : wp.rawScrollTop;
+  return scrollEl === editorBody ? wp.textScrollTop : wp.rawScrollTop;
 }
 
 // The anchor of whichever pane was actually on screen — what identifies the
 // waypoint's "place" for the same-place merge and the button tooltips.
 function navVisibleAnchor(wp) {
-  return wp.fhActiveTab === "highlight" ? wp.contextAnchor : wp.filterAnchor;
+  return wp.fhActiveTab === "text" ? wp.textAnchor : wp.filterAnchor;
 }
 
 // C1 — same-place merge: two waypoints describing the same spot must not
@@ -21993,8 +21990,8 @@ function pushNavWaypoint(opts) {
   if (opts && opts.deferPosition) {
     wp = {
       nodeId: state.activeId, fhActiveTab,
-      selectedId: state.selectedId, filterAnchor: null, contextAnchor: null,
-      rawScrollTop: null, contextScrollTop: null,
+      selectedId: state.selectedId, filterAnchor: null, textAnchor: null,
+      rawScrollTop: null, textScrollTop: null,
     };
     navFillPending = true;
   } else {
@@ -22062,7 +22059,7 @@ function onNavScroll(scrollEl) {
 tableBody.addEventListener("scroll", () => onNavScroll(tableBody));
 extractScroll.addEventListener("scroll", () => onNavScroll(extractScroll));
 linkScroll.addEventListener("scroll", () => onNavScroll(linkScroll));
-highlightBody.addEventListener("scroll", () => onNavScroll(highlightBody));
+editorBody.addEventListener("scroll", () => onNavScroll(editorBody));
 
 // Puts the whole visible state back: node, view mode, selection, and both
 // panes' scroll positions via their anchor rows.
@@ -22095,8 +22092,8 @@ function applyNavWaypoint(wp) {
     lastProgrammaticScrollTs = performance.now();
     scroller.scrollTop = wp.rawScrollTop;
   }
-  if (!(textEditorShown() && restoreEditorAnchor(wp.contextAnchor)) && wp.contextScrollTop != null) {
-    setHighlightScroll(wp.contextScrollTop);
+  if (!(textEditorShown() && restoreEditorAnchor(wp.textAnchor)) && wp.textScrollTop != null) {
+    setEditorScroll(wp.textScrollTop);
   }
   // The scroll writes above don't re-window the virtualized rows by
   // themselves (a programmatic scrollTop assignment fires no synchronous
@@ -22218,7 +22215,7 @@ function applyActivationView(activeNode) {
     // makes for a live edit.
     targetTab = "filter";
   } else {
-    targetTab = remembered; // "highlight" | "filter" | "table" | "plot" | "patterns"
+    targetTab = remembered; // "text" | "filter" | "table" | "plot" | "patterns"
   }
   // renderInner's renderMainView() follows an off-log switch.
   if (fhActiveTab !== targetTab) applyFhView(targetTab, isOffLogTab(targetTab));
@@ -22236,7 +22233,7 @@ function isTextFileNode(node) {
 function applyTextFileActivationView(node) {
   const remembered = nodeLastView.get(node.id);
   let targetTab;
-  if (remembered === undefined) targetTab = "highlight";
+  if (remembered === undefined) targetTab = "text";
   else if (filterActivationView === "alwaysFiltered") targetTab = "filter";
   else targetTab = (remembered === "table" || remembered === "plot") ? "filter" : remembered; // a file has nothing to tabulate/plot
   if (fhActiveTab !== targetTab) applyFhView(targetTab);
@@ -22322,7 +22319,7 @@ function renderInner() {
 // the table from), it just ADDITIONALLY unlocks the Table/Plot tabs. There
 // is no more isExtract special path that hides #fhSplit outright — see
 // docs/archive/ui-implementation-plan.md Schritt 5 (with one accepted scope
-// reduction from the plan's original Schritt 4/5: #contextToolbar/
+// reduction from the plan's original Schritt 4/5: #textToolbar/
 // #extractToolbar/#plotToolbar/the level-filter row stay in their existing
 // DOM locations rather than being reparented into a new shared slot row —
 // see "Entscheidungen bei der Umsetzung" in docs/archive/ui-implementation-plan.md
@@ -22478,7 +22475,7 @@ function renderMainView() {
     tableRows.innerHTML = "";
     tableSpacer.style.height = "0px";
     leaveTextEditor();
-    contextMatchMemo = null; // holds the closed files' entries otherwise
+    textMatchMemo = null; // holds the closed files' entries otherwise
     return;
   }
 
@@ -22492,7 +22489,7 @@ function renderMainView() {
   // so staying "on" them would show stale content behind a disabled tab.
   if ((fhActiveTab === "table" || fhActiveTab === "plot") && !extractCapable) fhActiveTab = "filter";
   // The same for the Text tab on a log file, which has none.
-  if (fhActiveTab === "highlight" && !activeRootIsText()) { fhActiveTab = "filter"; syncFhPanes(); }
+  if (fhActiveTab === "text" && !activeRootIsText()) { fhActiveTab = "filter"; syncFhPanes(); }
   if (!activeRootIsText()) leaveTextEditor();
 
   setFhTabsVisible(true);
@@ -22539,7 +22536,7 @@ function renderMainView() {
   fhSplit.style.display = "flex";
   // Highlight-rule matches colour the Filtered rows and the minimap: computed
   // before renderTable(), so its first paint already has the right colours.
-  // (renderHighlightView is told below not to recompute it a second time.)
+  // (renderTextTab is told below not to recompute it a second time.)
   highlightColorMap = computeHighlightMap(getRootFileId(state.activeId));
   updateColorMarkGutter();
   // Detail panel isn't tied to the Filter view specifically — it already
@@ -22573,8 +22570,8 @@ function renderMainView() {
   // The Text tab is only built while it is on screen: building it means a
   // match set over the whole file on every render. Hidden, it is marked
   // stale and built when it is revealed (showFhTab).
-  if (contextViewVisible()) renderHighlightView(true); // highlightColorMap was computed fresh above
-  else contextViewStale = true;
+  if (textTabVisible()) renderTextTab(true); // highlightColorMap was computed fresh above
+  else textTabStale = true;
   renderFormatMismatchPanels();
   findRefresh(); // see render() — also covers renderMainView's direct callers
 }
@@ -22619,10 +22616,10 @@ function openFormatMismatchSetup(nodeId) {
   fwzAppendText(node.noFormatMatch.text.split(/\r\n|\n/).slice(0, FWZ_MAX_LINES * 2).join("\n"));
 }
 
-// Whether the Text tab (#highlightWrap) is on screen.
-let contextViewStale = false;
-function contextViewVisible() {
-  return fhActiveTab === "highlight";
+// Whether the Text tab (#editorWrap) is on screen.
+let textTabStale = false;
+function textTabVisible() {
+  return fhActiveTab === "text";
 }
 
 function renderStatus() {
@@ -26402,7 +26399,7 @@ function showLinkPairEntry(index, entry, openSheet) {
 }
 
 // Up/Down navigation for the Link view's block selection (mirrors
-// moveSelection/moveHighlightSelection) — moves linkSelectedPairIndex by one
+// moveSelection/moveTextSelection) — moves linkSelectedPairIndex by one
 // block and scrolls it into view using linkBlockOffsets, then re-renders the
 // visible window if the move stepped outside it (virtualized, see
 // "Link view: virtualized block rendering").
@@ -27328,7 +27325,7 @@ function wheelZoomPlotAt(svgPt, factor) {
 // now resolve their input per view too, same as Time range/Select — a
 // single selected/marked/visible entry, or (new) an inclusive earliest/
 // latest bound across a 2+ selection (see afterBeforeActionEntries) — so
-// they stay visible and usable on Table and Plot, not just Filtered/Context.
+// they stay visible and usable on Table and Plot, not just Filtered/Text.
 // "Message"/"Extract" still need exactly ONE reference entry (a message to
 // extract a pattern from) — person-requested, 2026-09-08: even though Table
 // COULD supply that from a single marked row, it doesn't read as a sensible
@@ -30187,7 +30184,7 @@ extractScroll.addEventListener("scroll", () => {
     renderExtractVisibleRows();
     // Same rAF batching as the row repaint above — keeps the minimap's
     // rendered-range rect following the Table view's scroll live (mirrors
-    // the tableBody/highlightBody scroll listeners elsewhere). No-op while
+    // the tableBody/editorBody scroll listeners elsewhere). No-op while
     // Plot is the active tab (extractScroll is hidden then, but this can
     // still fire from residual scroll events) since updateMinimapRenderedRange
     // branches on fhActiveTab, not on which container just scrolled.
@@ -30346,7 +30343,7 @@ const ROW_HEIGHT_BASE = 28;
 // editor. Scaled by logTextScale exactly like ROW_HEIGHT (applyLogTextScale).
 let TEXT_ROW_HEIGHT = 19;
 const TEXT_ROW_HEIGHT_BASE = 19;
-// Text-mode gutter, shared by the Filtered rows/header bar and the Context
+// Text-mode gutter, shared by the Filtered rows/header bar and the Text tab's
 // editor: line-number column, then the fold slot, then the message. Written
 // to --text-num-w/--text-fold-w at startup (initTextGutterVars).
 const TEXT_NUM_W = 56;
@@ -30374,8 +30371,7 @@ function syncTextMode() {
   tableWrap.classList.toggle("text-mode", filteredTextMode);
   renderTextHeaderBar(tableHeaderEl.querySelector(".text-header-bar"), filteredTextMode ? root : null);
 }
-// The reusable header bar of a text-mode view (Filtered now, the Context
-// editor next): "LINE" over the number column, the fold slot, then the file
+// The reusable header bar of a text-mode view (Filtered and the Text tab): "LINE" over the number column, the fold slot, then the file
 // name (the JSON layout shows on the Pretty/Raw toggle). Idempotent: rewrites
 // the element only when its content changed.
 function renderTextHeaderBar(barEl, root) {
@@ -30742,7 +30738,7 @@ function topVisibleEntryId(entries, offsets, scrollTop, rowH) {
 }
 
 /* ---------- General "don't jump" scroll anchoring ----------
-   Shared by renderTable()/renderHighlightView() (and anything else that
+   Shared by renderTable()/renderTextTab() (and anything else that
    rebuilds one of the two Log views' entry list — level-filter toggle,
    node/filter switch, multiline toggle, sort, pin-bookmarks toggle, …):
    captureViewAnchor() is called with the OLD entries/offsets/scroll
@@ -30787,7 +30783,7 @@ function captureViewAnchor(entries, offsets, scrollEl) {
 // own top edge) of a given DOM row, for cross-view jumps (double-click,
 // bookmark jump, Enter, …) that want to land the entry at that SAME screen
 // position in the destination view instead of hard-centering — see
-// scrollToIndex/scrollToHighlightIndex's opts.offset. Uses live layout
+// scrollToIndex/scrollToTextIndex's opts.offset. Uses live layout
 // geometry rather than an offsets array so it works uniformly across every
 // source view (virtualized or not: the Filtered table, the
 // non-virtualized Link view, the Extraction table). Returns null when the
@@ -31434,16 +31430,16 @@ function buildUnfoldFillers(root, baseSorted, revealed, rowIdx) {
   // while more than one step is hidden), "… N lines" always.
   const piece = (from, to, top, bottom) => {
     let topTo, bottomFrom, topStep, bottomStep;
-    if (contextExpandStepUnit === "time") {
-      topTo = top ? Math.min(to, Math.max(from + 1, upperBoundByTs(all, all[from - 1].ts + contextExpandStepMs))) : from;
-      bottomFrom = bottom ? Math.max(from, Math.min(to - 1, lowerBoundByTs(all, all[to].ts - contextExpandStepMs))) : to;
+    if (unfoldStepUnit === "time") {
+      topTo = top ? Math.min(to, Math.max(from + 1, upperBoundByTs(all, all[from - 1].ts + unfoldStepMs))) : from;
+      bottomFrom = bottom ? Math.max(from, Math.min(to - 1, lowerBoundByTs(all, all[to].ts - unfoldStepMs))) : to;
       topStep = top && topTo < to;
       bottomStep = bottom && bottomFrom > from;
     } else {
-      topTo = from + contextExpandStep;
-      bottomFrom = to - contextExpandStep;
-      topStep = top && to - from > contextExpandStep;
-      bottomStep = bottom && to - from > contextExpandStep;
+      topTo = from + unfoldStep;
+      bottomFrom = to - unfoldStep;
+      topStep = top && to - from > unfoldStep;
+      bottomStep = bottom && to - from > unfoldStep;
     }
     if (topStep) add(from, { kind: "more", side: "top", from, to: topTo });
     add(from, { kind: "gap", from, to });
@@ -31477,7 +31473,7 @@ function buildUnfoldFillers(root, baseSorted, revealed, rowIdx) {
 
 function unfoldFillerHeight(entryId) {
   const list = unfoldFillers.get(entryId);
-  return list ? list.length * CONTEXT_STRIP_HEIGHT : 0;
+  return list ? list.length * UNFOLD_FILLER_HEIGHT : 0;
 }
 
 // The one commit path for every hand change to what is unfolded. With `pinIdx`
@@ -31491,7 +31487,7 @@ function commitUnfoldChange(mutate, pinIdx) {
   const selected = state.selectedId;
   const wasRow = !!selected && currentViewEntries.some(e => e.id === selected);
   mutate();
-  unfoldRanges = normalizeContextRanges(unfoldRanges);
+  unfoldRanges = normalizeUnfoldRanges(unfoldRanges);
   applyViewMembers(viewMembers);
   if (wasRow && !currentViewEntries.some(e => e.id === state.selectedId)) unfoldLostSelection = state.selectedId;
   syncTableRowsWidth();
@@ -31515,8 +31511,8 @@ function unfoldToggleWindow(entryId) {
   const run = repeatRunByEntry.get(entryId);
   if (run && run.head.id === entryId && !repeatRunOpen(run)) last = map.get(run.members[run.members.length - 1].id);
   // At least one line per side, so a short time step never does nothing.
-  const lo = Math.max(0, Math.min(first - 1, contextStepEdge(all, first, -1)));
-  const hi = Math.min(all.length, Math.max(last + 2, contextStepEdge(all, last, 1) + 1));
+  const lo = Math.max(0, Math.min(first - 1, unfoldStepEdge(all, first, -1)));
+  const hi = Math.min(all.length, Math.max(last + 2, unfoldStepEdge(all, last, 1) + 1));
   const base = rootIndicesOf(unfoldBase, root).sort((a, b) => a - b);
   let reveal = false;
   for (let i = lo, j = unfoldLowerBound(base, lo); i < hi && !reveal; i++) {
@@ -31578,7 +31574,7 @@ function expandAroundAllViewMatches() {
   const root = unfoldRoot(), all = root.entries;
   commitUnfoldChange(() => {
     unfoldRanges = rootIndicesOf(unfoldBase, root).map(i => ({
-      from: Math.max(0, contextStepEdge(all, i, -1)), to: Math.min(all.length, contextStepEdge(all, i, 1) + 1),
+      from: Math.max(0, unfoldStepEdge(all, i, -1)), to: Math.min(all.length, unfoldStepEdge(all, i, 1) + 1),
     }));
   });
 }
@@ -31618,27 +31614,27 @@ function appendUnfoldFillers(frag, key, viewportW) {
   const out = [];
   const list = unfoldFillers.get(key);
   if (!list) return out;
-  const timeMode = contextExpandStepUnit === "time";
+  const timeMode = unfoldStepUnit === "time";
   list.forEach((f, fi) => {
     const row = document.createElement("div");
-    row.style.height = CONTEXT_STRIP_HEIGHT + "px";
+    row.style.height = UNFOLD_FILLER_HEIGHT + "px";
     let iconHtml, label;
     if (f.kind === "pruned") {
-      row.className = "ctx-gap-placeholder ctx-pruned";
+      row.className = "unfold-gap unfold-pruned";
       iconHtml = ICON_FILE_PRUNED;
       label = row.title = prunedPlaceholderText(f.cut);
     } else {
       const n = (f.to - f.from).toLocaleString("de-DE"), lines = f.to - f.from === 1 ? " line" : " lines";
-      row.className = "ctx-gap-placeholder" + (f.kind === "more" ? " ctx-show-more" : "");
+      row.className = "unfold-gap" + (f.kind === "more" ? " unfold-more" : "");
       row.title = f.kind === "more"
-        ? "Click to reveal " + (timeMode ? formatMs(contextExpandStepMs) + " more" : n + " more" + lines)
+        ? "Click to reveal " + (timeMode ? formatMs(unfoldStepMs) + " more" : n + " more" + lines)
         : "Click to reveal these lines";
       iconHtml = f.kind === "more" ? ICON_PLUS_SMALL : ICON_ELLIPSIS;
-      label = f.kind === "more" ? "Show more (+" + (timeMode ? formatMs(contextExpandStepMs) : n) + ")" : n + lines;
+      label = f.kind === "more" ? "Show more (+" + (timeMode ? formatMs(unfoldStepMs) : n) + ")" : n + lines;
       row.addEventListener("click", () => revealUnfoldLines(f, key));
     }
-    row.innerHTML = '<span class="ctx-filler-inner"' + (viewportW ? ' style="width:' + viewportW + 'px"' : '') + '>' +
-      '<span class="ctx-gap-icon">' + iconHtml + '</span><span>' + escapeHtml(label) + '</span></span>';
+    row.innerHTML = '<span class="unfold-filler-inner"' + (viewportW ? ' style="width:' + viewportW + 'px"' : '') + '>' +
+      '<span class="unfold-gap-icon">' + iconHtml + '</span><span>' + escapeHtml(label) + '</span></span>';
     row._syncKey = "uf:" + key + ":" + fi;
     row._syncToken = f.kind + ":" + f.from + ":" + f.to; // what the click listener captures (besides the key)
     frag.appendChild(row);
@@ -31653,13 +31649,13 @@ function unfoldBandHtml(e, zero) {
   const top = run.first === e, bottom = run.last === e;
   let tip = "Collapse " + run.n + (run.n === 1 ? " line" : " lines");
   if (run.n > 1) tip += " (" + timeOfDayText(run.first, zero) + " \u2013 " + timeOfDayText(run.last, zero) + ")";
-  return '<button type="button" class="ctx-run-line unfold-band' + (top ? " ctx-run-top" : "") + (bottom ? " ctx-run-bottom" : "") +
+  return '<button type="button" class="unfold-run unfold-band' + (top ? " unfold-run-top" : "") + (bottom ? " unfold-run-bottom" : "") +
     '" data-run-id="' + escapeHtml(run.first.id) + '" title="' + escapeHtml(tip) + '"></button>';
 }
 function wireUnfoldBand(row, entryId) {
   const btn = row.querySelector(":scope > .unfold-band");
   const hover = on => tableRows.querySelectorAll('.unfold-band[data-run-id="' + CSS.escape(btn.dataset.runId) + '"]')
-    .forEach(x => x.classList.toggle("ctx-run-hover", on));
+    .forEach(x => x.classList.toggle("unfold-run-hover", on));
   btn.addEventListener("mouseenter", () => hover(true));
   btn.addEventListener("mouseleave", () => hover(false));
   btn.addEventListener("focus", () => hover(true));
@@ -31708,7 +31704,7 @@ function realEntryOf(e) { return e.isPair ? getTupleEntries(e)[0] : entryIndex[e
 // Double-click on a Filtered row: a plain-text root opens the editor at that
 // line, a pair row leads to the full log, anything else unfolds in place.
 function filteredRowDoubleClick(e, row) {
-  if (filteredTextMode) jumpAfterPip(revealInHighlightView, [e]);
+  if (filteredTextMode) jumpAfterPip(revealInTextTab, [e]);
   else if (e.isPair) jumpAfterPip(showInFullLog, [realEntryOf(e), row, tableBody]);
   else toggleSurroundings(e.id);
 }
@@ -31720,12 +31716,12 @@ function filteredRowDoubleClick(e, row) {
 let pendingTableScroll = null;
 // The Text tab's twin of pendingTableScroll above (live-follow applies there
 // too). See renderTextEditorView's consumption of it.
-let pendingHighlightScroll = null;
+let pendingEditorScroll = null;
 
 // Timestamp of the last programmatic scrollTop write. The scroll listener uses
 // it to tell "the code moved the view" (follow-scroll, node switch, jump) apart
 // from "the user scrolled" — only the latter may disengage tail auto-follow.
-// Shared by both setTableScroll and setHighlightScroll below: whichever view
+// Shared by both setTableScroll and setEditorScroll below: whichever view
 // last moved programmatically stamps it, and each view's own scroll listener
 // only cares about its own scrollTop, so sharing the timestamp is harmless.
 let lastProgrammaticScrollTs = 0;
@@ -32145,13 +32141,13 @@ function appendNoteRow(frag, e) {
   return noteRow;
 }
 
-/* ===================== Text tab (#highlightWrap) =====================
+/* ===================== Text tab (#editorWrap) =====================
    The editor over a plain-text root's whole file (renderTextEditorView), plus
    the highlight-rule colour map it shares with the Filtered view. */
 
-let currentHighlightViewEntries = [];
+let currentTextEntries = [];
 let highlightColorMap = new Map(); // entry id -> [colours...], recomputed each render, see computeHighlightMap
-let lastHighlightRootId = null;
+let lastTextRootId = null;
 
 // Sizes the color-mark gutter (Task B) to the highest number of distinct
 // colored-filter matches any single entry in the just-(re)computed
@@ -32164,7 +32160,7 @@ let lastHighlightRootId = null;
 // is recomputed once, right alongside highlightColorMap itself — so the
 // gutter rescales live wherever this is called from:
 // whenever highlightColorMap itself is (re)computed (renderMainView,
-// renderHighlightView) and from toggleBookmark (Task C: a bookmark add/
+// renderTextTab) and from toggleBookmark (Task C: a bookmark add/
 // remove changes the auto-managed Bookmarks node's membership, which is
 // exactly what highlightColorMap/this count depend on).
 function updateColorMarkGutter() {
@@ -32234,41 +32230,41 @@ function computeHighlightMap(fileId) {
 }
 
 /* ---------- Unfolding steps, and the Text tab's hit set and toolbar ---------- */
-const CONTEXT_STRIP_HEIGHT = 22; // must match .ctx-gap-placeholder's own CSS height
+const UNFOLD_FILLER_HEIGHT = 22; // must match .unfold-gap's own CSS height
 
 // Settings -> Behavior: how many hidden lines one expansion step reveals per
 // direction — the width of a toggle around a row (n above AND n below), and
 // what one "Show more (+n)" row adds to the run it sits against.
-const CONTEXT_EXPAND_STEP_KEY = "philogg-context-expand-step";
-let contextExpandStep = 10;
-function clampContextExpandStep(n) {
+const UNFOLD_STEP_KEY = "philogg-unfold-step";
+let unfoldStep = 10;
+function clampUnfoldStep(n) {
   return Number.isFinite(n) ? Math.max(1, Math.min(1000, Math.round(n))) : 10;
 }
 
-// Settings -> Behavior: which UNIT contextExpandStep is measured in
+// Settings -> Behavior: which UNIT unfoldStep is measured in
 // (FEATURE_BACKLOG.md #79, narrowed scope — see changelog.d/). "entries"
 // (default) keeps a step a fixed root-file INDEX count, exactly as above.
-// "time" instead makes a step a fixed TIME SPAN (contextExpandStepMs below):
+// "time" instead makes a step a fixed TIME SPAN (unfoldStepMs below):
 // the entry count one step actually reveals then varies with how dense the log
 // is at that edge, which is the whole point — a fixed line count reveals wildly
 // different amounts of wall-clock time depending on how bursty the file is
 // around the spot you're looking at, while a fixed timespan reveals a
 // consistent "peek this far either way" regardless (person-requested).
-const CONTEXT_EXPAND_STEP_UNIT_KEY = "philogg-context-expand-step-unit";
-let contextExpandStepUnit = "entries";
+const UNFOLD_STEP_UNIT_KEY = "philogg-unfold-step-unit";
+let unfoldStepUnit = "entries";
 
-// The step width when contextExpandStepUnit is "time": milliseconds
-// revealed per direction. Same clamp shape as clampContextExpandStep (min
+// The step width when unfoldStepUnit is "time": milliseconds
+// revealed per direction. Same clamp shape as clampUnfoldStep (min
 // 1, integral) but deliberately with NO upper cap — it is a duration in
 // milliseconds, and nothing here asks for a ceiling.
-const CONTEXT_EXPAND_STEP_MS_KEY = "philogg-context-expand-step-ms";
-let contextExpandStepMs = 500;
-function clampContextExpandStepMs(n) {
+const UNFOLD_STEP_MS_KEY = "philogg-unfold-step-ms";
+let unfoldStepMs = 500;
+function clampUnfoldStepMs(n) {
   return Number.isFinite(n) ? Math.max(1, Math.round(n)) : 500;
 }
 
 // Sorts and merges index ranges [from, to), returning a fresh normalized array.
-function normalizeContextRanges(list) {
+function normalizeUnfoldRanges(list) {
   list.sort((a, b) => a.from - b.from);
   const out = [];
   for (const r of list) {
@@ -32282,22 +32278,22 @@ function normalizeContextRanges(list) {
 // How far one expansion step reaches from root index `idx` in direction `dir`
 // (-1 up, +1 down), as the root index of the last entry it covers — may lie
 // outside the file, callers clip it. "entries" mode is a plain index count;
-// "time" mode is a window of contextExpandStepMs around the entry's own
+// "time" mode is a window of unfoldStepMs around the entry's own
 // timestamp, translated back to indices via the same binary-search helpers
 // used everywhere else for "first index >=/> a ts".
-function contextStepEdge(all, idx, dir) {
-  if (contextExpandStepUnit !== "time") return idx + dir * contextExpandStep;
+function unfoldStepEdge(all, idx, dir) {
+  if (unfoldStepUnit !== "time") return idx + dir * unfoldStep;
   return dir < 0
-    ? lowerBoundByTs(all, all[idx].ts - contextExpandStepMs)
-    : upperBoundByTs(all, all[idx].ts + contextExpandStepMs) - 1;
+    ? lowerBoundByTs(all, all[idx].ts - unfoldStepMs)
+    : upperBoundByTs(all, all[idx].ts + unfoldStepMs) - 1;
 }
 
 // The ids of the entries in a node's result (the Text tab's hit lines), memoized
 // per (node, result) so a render doesn't rebuild a set the size of the file.
-let contextMatchMemo = null;
-function contextMatchesAndGaps(node) {
+let textMatchMemo = null;
+function textTabMatches(node) {
   const result = getEntries(node.id);
-  const m = contextMatchMemo;
+  const m = textMatchMemo;
   if (m && m.nodeId === node.id && m.result === result && m.length === result.length) return m;
   const matchIds = new Set();
   // Synthetic pair entries: mark the real entries underneath, via the same
@@ -32305,15 +32301,15 @@ function contextMatchesAndGaps(node) {
   // link's pair is itself a pair on one or both sides).
   if (isLinkNode(node)) result.forEach(pair => getTupleEntries(pair).forEach(e => matchIds.add(e.id)));
   else for (const e of result) matchIds.add(e.id);
-  contextMatchMemo = { nodeId: node.id, result, length: result.length, matchIds };
-  return contextMatchMemo;
+  textMatchMemo = { nodeId: node.id, result, length: result.length, matchIds };
+  return textMatchMemo;
 }
 
 // The Text tab's toolbar. Icons and listeners are wired once
-// (initContextToolbar); updateTextLayoutButtons() refreshes the state.
-const ctxTextLayout = el("#ctxTextLayout");
-const ctxLayoutPretty = el("#ctxLayoutPretty");
-const ctxLayoutRaw = el("#ctxLayoutRaw");
+// (initTextToolbar); updateTextLayoutButtons() refreshes the state.
+const textLayoutGroup = el("#textLayoutGroup");
+const textLayoutPretty = el("#textLayoutPretty");
+const textLayoutRaw = el("#textLayoutRaw");
 // "Pretty" is only possible for text that parses as JSON (cached per raw text:
 // the parse of a big document is not something to repeat on every render).
 function jsonPrettyPossible(root) {
@@ -32328,25 +32324,25 @@ function jsonPrettyPossible(root) {
 function updateTextLayoutButtons() {
   const root = textRootNode(getRootFileId(state.activeId));
   const isJson = !!root && root.textSyntax === "json";
-  const group = ctxTextLayout.parentElement, sep = el("#ctxTextLayoutSep");
+  const group = textLayoutGroup.parentElement, sep = el("#textLayoutSep");
   group.style.display = sep.style.display = isJson ? "" : "none";
   if (!isJson) return;
-  ctxLayoutPretty.classList.toggle("active", root.textLayout === "pretty");
-  ctxLayoutRaw.classList.toggle("active", root.textLayout === "raw");
-  ctxLayoutPretty.disabled = !jsonPrettyPossible(root);
+  textLayoutPretty.classList.toggle("active", root.textLayout === "pretty");
+  textLayoutRaw.classList.toggle("active", root.textLayout === "raw");
+  textLayoutPretty.disabled = !jsonPrettyPossible(root);
 }
 function switchTextLayoutFromToolbar(layout) {
   const root = textRootNode(getRootFileId(state.activeId));
   if (root) setTextLayout(root.id, layout);
 }
-function initContextToolbar() {
-  ctxLayoutPretty.addEventListener("click", () => switchTextLayoutFromToolbar("pretty"));
-  ctxLayoutRaw.addEventListener("click", () => switchTextLayoutFromToolbar("raw"));
+function initTextToolbar() {
+  textLayoutPretty.addEventListener("click", () => switchTextLayoutFromToolbar("pretty"));
+  textLayoutRaw.addEventListener("click", () => switchTextLayoutFromToolbar("raw"));
 }
 
-function setHighlightScroll(value) {
+function setEditorScroll(value) {
   lastProgrammaticScrollTs = performance.now();
-  highlightBody.scrollTop = Math.max(0, value);
+  editorBody.scrollTop = Math.max(0, value);
 }
 
 /* ===================== Text editor: the Text tab of a plain-text root =====
@@ -32382,7 +32378,7 @@ function setHighlightScroll(value) {
    never unmounted while it scrolls away (it is pinned, absolutely positioned),
    and `copy` is rebuilt from the line model (editorCopyText), so a selection
    spanning more lines than are rendered still copies the file's own text.
-   The scroll container is #highlightBody itself, so the minimap, nav history,
+   The scroll container is #editorBody itself, so the minimap, nav history,
    tail follow and every scroll listener keep working unchanged. Anchors are by
    LINE NUMBER (a plain-text entry's ts) — see captureEditorAnchor. */
 const textEditorEl = el("#textEditor");
@@ -32402,7 +32398,7 @@ const editorView = {
   findOn: false, findKey: null, findCurIdx: -1,
   flashIdx: -1, flashTimer: 0,
 };
-function textEditorShown() { return highlightWrap.classList.contains("text-mode"); }
+function textEditorShown() { return editorWrap.classList.contains("text-mode"); }
 // The plain-text file node behind a root id, or null.
 function textRootNode(rootId) {
   const r = rootId ? state.nodes[rootId] : null;
@@ -32421,10 +32417,10 @@ function resetEditorModel() {
 }
 function leaveTextEditor() {
   if (!textEditorShown() && editorView.key === null) return;
-  highlightWrap.classList.remove("text-mode");
+  editorWrap.classList.remove("text-mode");
   resetEditorModel();
-  currentHighlightViewEntries = [];
-  lastHighlightRootId = null; // the next text root starts at its top
+  currentTextEntries = [];
+  lastTextRootId = null; // the next text root starts at its top
 }
 function editorMarkupKey(root) {
   const es = root.entries;
@@ -32508,7 +32504,7 @@ function editorPosAtY(y) {
 // width or the text scale changes. Returns {changed, anchor}: the anchor (line
 // number + offset) captured with the OLD geometry for the caller to restore.
 function editorSyncGeometry() {
-  const wrap = !!state.wrapTextView, w = highlightBody.clientWidth || 0;
+  const wrap = !!state.wrapTextView, w = editorBody.clientWidth || 0;
   const key = (wrap ? 1 : 0) + "|" + (wrap ? w : 0) + "|" + TEXT_ROW_HEIGHT + "|" + editorView.n;
   if (key === editorView.geoKey) return { changed: false, anchor: null };
   const first = editorView.geoKey === null;
@@ -32668,8 +32664,8 @@ function editorRender(full) {
   const geo = editorSyncGeometry();
   if (geo.changed) full = true;
   const cnt = editorVisibleCount();
-  const vh = highlightBody.clientHeight || 400;
-  const y0 = Math.max(0, highlightBody.scrollTop - EDITOR_PAD_TOP);
+  const vh = editorBody.clientHeight || 400;
+  const y0 = Math.max(0, editorBody.scrollTop - EDITOR_PAD_TOP);
   const sp = editorPosAtY(y0), ep = cnt ? editorPosAtY(y0 + vh) + 1 : 0;
   if (!full && editorView.mounted.length && editorView.winStart <= sp && editorView.winEnd >= Math.min(ep, cnt)) return;
   const start = cnt ? editorPosAtY(Math.max(0, y0 - vh)) : 0;
@@ -32685,7 +32681,7 @@ function editorRender(full) {
 // changed since the last call.
 function applyEditorHits() {
   const node = state.nodes[state.activeId];
-  const matches = node && node.type === "filter" ? contextMatchesAndGaps(node) : null;
+  const matches = node && node.type === "filter" ? textTabMatches(node) : null;
   const mm = buildMatchMarkContext(textMatchHighlightInRows);
   // The find bar's marks are wrapped around the text by applyEditorFindMarks
   // (not part of the line markup built here).
@@ -32725,7 +32721,7 @@ function flashEditorLine(idx) {
    (editorCreateRows), from findState.hits by binary search. */
 function editorFindValid(root) {
   return !!activeFindSpec() && findState.done && !!findState.entries &&
-    (findState.entries === currentHighlightViewEntries || findState.entries === root.entries);
+    (findState.entries === currentTextEntries || findState.entries === root.entries);
 }
 function unwrapEditorFindMarks(el) {
   const marks = el.querySelectorAll("mark.editor-find-mark");
@@ -32775,7 +32771,7 @@ function applyEditorFindMarks() {
   if (!root) return;
   // Only while the Text tab is on screen (the editor stays in the DOM, hidden,
   // behind Filtered).
-  const onScreen = fhSplit.style.display !== "none" && fhActiveTab === "highlight";
+  const onScreen = fhSplit.style.display !== "none" && fhActiveTab === "text";
   const on = onScreen && editorFindValid(root);
   const key = on ? String(findState.gen) : "";
   if (editorView.findKey === key) { updateEditorFindCurrent(); return; }
@@ -32808,7 +32804,7 @@ function updateEditorFindCurrent() {
 // has the same one), so a file node's scrollTop transfers 1:1 between the views.
 function captureEditorAnchor() {
   if (!editorVisibleCount()) return null;
-  const top = highlightBody.scrollTop;
+  const top = editorBody.scrollTop;
   const pos = editorPosAtY(Math.max(0, top - EDITOR_PAD_TOP)), idx = editorLineAt(pos), e = editorView.entries[idx];
   return { idx, line: e ? e.ts : idx + 1, id: e ? e.id : null, offset: editorTopOfPos(pos) - top };
 }
@@ -32824,7 +32820,7 @@ function restoreEditorAnchor(anchor) {
   if (!anchor || !editorView.n) return false;
   const idx = editorIdxFor(anchor);
   if (idx < 0) return false;
-  setHighlightScroll(editorTopOfPos(editorPosOf(idx)) - (anchor.offset || 0));
+  setEditorScroll(editorTopOfPos(editorPosOf(idx)) - (anchor.offset || 0));
   editorRender(false);
   return true;
 }
@@ -32860,11 +32856,11 @@ function revealEditorLine(idx, opts) {
   if (changed) { rebuildEditorVisible(); editorRebuildTops(); }
   editorRender(changed); // spacers first: the scroll below clamps to the new height
   const pos = editorPosOf(idx);
-  const viewportH = highlightBody.clientHeight || 400;
+  const viewportH = editorBody.clientHeight || 400;
   const top = editorRowScrollTop(pos), h = editorHeightOfPos(pos);
-  if (opts.center !== false) setHighlightScroll(top - viewportH / 2 + h / 2);
-  else if (top < highlightBody.scrollTop) setHighlightScroll(top);
-  else if (top + h > highlightBody.scrollTop + viewportH) setHighlightScroll(top + h - viewportH);
+  if (opts.center !== false) setEditorScroll(top - viewportH / 2 + h / 2);
+  else if (top < editorBody.scrollTop) setEditorScroll(top);
+  else if (top + h > editorBody.scrollTop + viewportH) setEditorScroll(top + h - viewportH);
   editorRender(false);
   if (opts.flash) flashEditorLine(idx);
   return true;
@@ -32873,12 +32869,12 @@ function revealEditorLine(idx, opts) {
 function editorVisibleRange() {
   const cnt = editorVisibleCount();
   if (!cnt) return null;
-  const top = highlightBody.scrollTop, bottom = top + (highlightBody.clientHeight || 400);
+  const top = editorBody.scrollTop, bottom = top + (editorBody.clientHeight || 400);
   const a = editorPosAtY(Math.max(0, top - EDITOR_PAD_TOP)), b = Math.max(a, editorPosAtY(Math.max(0, bottom - EDITOR_PAD_TOP)));
   return { first: editorLineAt(a), last: editorLineAt(b) };
 }
 function syncEditorHeaderWidth() {
-  const bar = highlightHeaderEl.querySelector(".text-header-bar");
+  const bar = editorHeaderEl.querySelector(".text-header-bar");
   if (bar) bar.style.width = textEditorEl.scrollWidth + "px";
 }
 
@@ -32909,8 +32905,8 @@ function editorCopyText(a, b) {
 // Ctrl+A in the editor: the whole file is selected through the model —
 // the rendered rows visibly (re-applied as the window moves), the copy handler
 // below copies every line, folded ones included. Any other selection clears it.
-function editorContextOnScreen() {
-  return textEditorShown() && editorView.key !== null && fhSplit.style.display !== "none" && fhActiveTab === "highlight";
+function editorOnScreen() {
+  return textEditorShown() && editorView.key !== null && fhSplit.style.display !== "none" && fhActiveTab === "text";
 }
 function editorSelectAll() {
   const sel = window.getSelection();
@@ -32945,15 +32941,15 @@ document.addEventListener("selectionchange", () => {
   if (editorView.mounted.some(m => m.el.classList.contains("itv-pinned") && !pins.has(m.el))) editorRender(true);
 });
 
-// renderHighlightView's branch for a plain-text root.
+// renderTextTab's branch for a plain-text root.
 function renderTextEditorView(root, colorMapIsFresh) {
   const rootId = root.id;
-  const sameRoot = textEditorShown() && rootId === lastHighlightRootId;
+  const sameRoot = textEditorShown() && rootId === lastTextRootId;
   const anchor = sameRoot && editorView.key !== null ? captureEditorAnchor() : null;
-  highlightWrap.classList.add("text-mode");
-  currentHighlightViewEntries = root.entries;
+  editorWrap.classList.add("text-mode");
+  currentTextEntries = root.entries;
   if (!colorMapIsFresh) { highlightColorMap = computeHighlightMap(rootId); updateColorMarkGutter(); }
-  renderTextHeaderBar(highlightHeaderEl.querySelector(".text-header-bar"), root);
+  renderTextHeaderBar(editorHeaderEl.querySelector(".text-header-bar"), root);
   const rebuilt = ensureEditorMarkup(root);
   applyEditorHits();
   applyEditorFindMarks();
@@ -32961,28 +32957,28 @@ function renderTextEditorView(root, colorMapIsFresh) {
   syncEditorHeaderWidth();
   updateTextLayoutButtons();
 
-  if (state.highlightScrollTargetId) {
-    const targetId = state.highlightScrollTargetId;
-    state.highlightScrollTargetId = null;
+  if (state.textScrollTargetId) {
+    const targetId = state.textScrollTargetId;
+    state.textScrollTargetId = null;
     const idx = buildOrderIndexMap(rootId).get(targetId);
     if (idx !== undefined) {
-      lastHighlightRootId = rootId;
+      lastTextRootId = rootId;
       revealEditorLine(idx, { center: true, flash: true });
       updateMinimapRenderedRange();
       return;
     }
   }
   if (!sameRoot) {
-    lastHighlightRootId = rootId;
-    setHighlightScroll(0);
+    lastTextRootId = rootId;
+    setEditorScroll(0);
     editorRender(false);
     updateMinimapRenderedRange();
     return;
   }
-  if (pendingHighlightScroll) {
-    const mode = pendingHighlightScroll;
-    pendingHighlightScroll = null;
-    if (mode === "bottom") setHighlightScroll(highlightBody.scrollHeight);
+  if (pendingEditorScroll) {
+    const mode = pendingEditorScroll;
+    pendingEditorScroll = null;
+    if (mode === "bottom") setEditorScroll(editorBody.scrollHeight);
     editorRender(false);
     updateMinimapRenderedRange();
     return;
@@ -32991,12 +32987,12 @@ function renderTextEditorView(root, colorMapIsFresh) {
   updateMinimapRenderedRange();
 }
 
-// renderHighlightView's job: the editor for a plain-text root, nothing for a
+// renderTextTab's job: the editor for a plain-text root, nothing for a
 // log file. colorMapIsFresh: renderMainView computes highlightColorMap itself
 // (before either view renders) and passes true — building the same map twice
 // per render was a measurable cost with coloured rules on large files.
-function renderHighlightView(colorMapIsFresh) {
-  contextViewStale = false;
+function renderTextTab(colorMapIsFresh) {
+  textTabStale = false;
   const textRoot = textRootNode(getRootFileId(state.activeId));
   if (textRoot) renderTextEditorView(textRoot, colorMapIsFresh);
   else leaveTextEditor();
@@ -33046,15 +33042,15 @@ function makeScrollRenderer(renderFn) {
   };
 }
 
-const highlightScrollRender = makeScrollRenderer(() => { editorRender(false); updateMinimapRenderedRange(); });
-highlightBody.addEventListener("scroll", () => {
+const editorScrollRender = makeScrollRenderer(() => { editorRender(false); updateMinimapRenderedRange(); });
+editorBody.addEventListener("scroll", () => {
   // Twin of #tableBody's own listener below (FEATURE_BACKLOG #25): manual
   // scrolling away from the bottom of a tailed Text tab disengages
   // auto-follow the same way it does for the Filtered view; scrolling back to
-  // the bottom (or the #tailJumpBtnHighlight button) re-engages it — see
+  // the bottom (or the #tailJumpBtnText button) re-engages it — see
   // maybeReengageTailFollow below.
-  if (performance.now() - lastProgrammaticScrollTs > 150 && isTailedHighlightViewActive()) {
-    const distFromBottom = highlightBody.scrollHeight - highlightBody.clientHeight - highlightBody.scrollTop;
+  if (performance.now() - lastProgrammaticScrollTs > 150 && isTailedTextTabActive()) {
+    const distFromBottom = editorBody.scrollHeight - editorBody.clientHeight - editorBody.scrollTop;
     if (state.tailFollow && distFromBottom > ROW_HEIGHT * 1.5) {
       state.tailFollow = false;
       updateTailJumpBtn();
@@ -33062,7 +33058,7 @@ highlightBody.addEventListener("scroll", () => {
       maybeReengageTailFollow();
     }
   }
-  highlightScrollRender();
+  editorScrollRender();
 });
 window.addEventListener("resize", () => editorRender(false));
 
@@ -33857,7 +33853,7 @@ let minimapBgCache = null; // { rootId, entryCount, tMin, tMax, bucketCount, bin
    filter from two such timestamps) already handles an exact real timestamp
    correctly, so nothing above this conversion layer needed to change.
    Plain localStorage UI preference (see initMinimapBinningModeSetting),
-   same tier as contextExpandStep — NOT a
+   same tier as unfoldStep — NOT a
    filter-node field, so it needs no persistence-carrier threading (no
    cloneSubtree/snapshotSubtree/serializeFilterBranch/session-cache work —
    see CLAUDE.md's "Known gotchas"). */
@@ -34453,8 +34449,8 @@ function renderTimelineMinimap(rootId, viewEntries) {
   // depend on minimapLastViewEntries/the current selection, not on which
   // scrollable container is on screen. The rendered-range sub-rectangle is
   // NOT updated here on purpose — it depends on whichever scrollable
-  // container (tableBody or highlightBody) is actually on screen right now,
-  // which this function has no opinion on; renderTable()/renderHighlightView()
+  // container (tableBody or editorBody) is actually on screen right now,
+  // which this function has no opinion on; renderTable()/renderTextTab()
   // both call updateMinimapRenderedRange() themselves right after whatever
   // triggered this render, and that function's own Link-view guard keeps the
   // rect hidden while the Link view is active (see its own comment).
@@ -34679,7 +34675,7 @@ function updateMinimapFullRange() {
 // can briefly be stale for the list `entries` just became (e.g. switching to
 // a much smaller result while previously scrolled deep into a larger one;
 // the actual scroll-position reset happens later in renderTable()/
-// renderHighlightView(), after this runs). Bugfix: startIdx used to only clamp at 0, so that scenario indexed
+// renderTextTab(), after this runs). Bugfix: startIdx used to only clamp at 0, so that scenario indexed
 // straight past the end of the array.
 function minimapRenderedSpan(entries, scrollEl, rowOffsets) {
   const r = visibleEntryRange(entries, scrollEl, rowOffsets);
@@ -34690,7 +34686,7 @@ function minimapRenderedSpan(entries, scrollEl, rowOffsets) {
 // or null when nothing real is in view. Shared by the minimap's rendered-range
 // box and the toolbar's "Time range" fallback (visible span of the log view).
 function visibleEntryRange(entries, scrollEl, rowOffsets) {
-  if (scrollEl === highlightBody) {
+  if (scrollEl === editorBody) {
     // The editor shows the lines its DOM puts in the viewport (no row window).
     const r = textEditorShown() ? editorVisibleRange() : null;
     if (!r || !entries[r.first] || !entries[r.last]) return null;
@@ -34726,13 +34722,13 @@ function visibleEntryRange(entries, scrollEl, rowOffsets) {
 
 // Repositions the "currently rendered" sub-rectangle to match what actually
 // has DOM rows right now, nested inside the full-range rectangle above —
-// cheap enough to call on every scroll frame (see the tableBody/highlightBody
+// cheap enough to call on every scroll frame (see the tableBody/editorBody
 // scroll listeners below). Both the Filtered table and the Text tab
 // virtualize (only rows near the scrolled viewport exist as DOM nodes at
 // all), so this sub-range is normally a real, narrower subset of the full
 // range; which one this reflects depends on which pane is actually on screen
 // (see the fhActiveTab branch below) — renderTable()/
-// renderHighlightView() each call this themselves right after whichever of
+// renderTextTab() each call this themselves right after whichever of
 // them just ran (see renderTimelineMinimap's own comment for why it isn't
 // called from there directly), and showFhTab/applyFhView call it on every
 // tab switch so flipping panes re-evaluates it immediately too.
@@ -34746,11 +34742,11 @@ function updateMinimapRenderedRange() {
   // so the guard lives here.
   if (linkWrap.style.display !== "none") { rect.classList.add("hidden"); return; }
 
-  if (fhActiveTab === "highlight") {
+  if (fhActiveTab === "text") {
     // Text tab on screen: reflect the editor's own scroll/lines. No column
     // sort exists there, so this isn't gated on minimapInteractive (that flag
     // is specifically about the Filtered table's own column-sort state).
-    const span = minimapRenderedSpan(currentHighlightViewEntries, highlightBody, null);
+    const span = minimapRenderedSpan(currentTextEntries, editorBody, null);
     if (!span) { rect.classList.add("hidden"); return; }
     rect.setAttribute("x", span.left.toFixed(1));
     rect.setAttribute("width", Math.max(2, span.right - span.left).toFixed(1));
@@ -34831,7 +34827,7 @@ function updateMinimapRenderedRange() {
 //     it's actually showing as a selected row in a pane that's actually on
 //     screen right now (same fhActiveTab split
 //     updateMinimapRenderedRange/the click-to-jump listener use elsewhere):
-//     currentHighlightViewEntries while the Text tab is the one visible,
+//     currentTextEntries while the Text tab is the one visible,
 //     currentViewEntries otherwise.
 //     Bugfix (person-reported): this used to resolve via entryIndex first —
 //     fast, but finds ANY real entry ever selected regardless of whether
@@ -34842,7 +34838,7 @@ function updateMinimapRenderedRange() {
 //     state.selectedId/state.tempAnchor still reference internally for
 //     Up/Down continuation, or a stale selection left over after switching
 //     to an unrelated node/root file. currentViewEntries/
-//     currentHighlightViewEntries themselves cover the synthetic-Link-pair-
+//     currentTextEntries themselves cover the synthetic-Link-pair-
 //     entry case entryIndex used to be needed for too (see "Link filter" in
 //     PROJECT.md) — they hold those exactly the same as real parsed entries.
 // Returns [] when nothing should be marked.
@@ -34853,7 +34849,7 @@ function minimapMarkedEntries() {
     return linkPairsData[linkSelectedPairIndex].realEntries;
   }
   if (!state.selectedId) return [];
-  const list = fhActiveTab === "highlight" ? currentHighlightViewEntries : currentViewEntries;
+  const list = fhActiveTab === "text" ? currentTextEntries : currentViewEntries;
   const found = list.find(e => e.id === state.selectedId);
   return found ? [found] : [];
 }
@@ -34932,13 +34928,13 @@ timelineMinimapSvg.addEventListener("click", ev => {
   const rect = timelineMinimapSvg.getBoundingClientRect();
   const x = ((ev.clientX - rect.left) / rect.width) * minimapWidth;
   const ts = minimapXToTs(x);
-  if (fhActiveTab === "highlight") {
+  if (fhActiveTab === "text") {
     // No column sort exists in the Text tab, so — unlike the Filtered
     // branch below — this isn't gated on minimapInteractive.
-    if (currentHighlightViewEntries.length === 0) return;
-    const idx = Math.min(currentHighlightViewEntries.length - 1, lowerBoundByTs(currentHighlightViewEntries, ts));
+    if (currentTextEntries.length === 0) return;
+    const idx = Math.min(currentTextEntries.length - 1, lowerBoundByTs(currentTextEntries, ts));
     commitCurrentNavPosition(); // A5, see the nav-history tier list
-    selectHighlightEntry(currentHighlightViewEntries[idx].id, { scroll: true, center: true, index: idx });
+    selectTextEntry(currentTextEntries[idx].id, { scroll: true, center: true, index: idx });
     pushNavWaypoint();
     return;
   }
@@ -35487,7 +35483,7 @@ function scrollToIndex(index, opts) {
 
 // The Text tab's copy of scrollToIndex: line index == entry index. Centres the
 // line, or with opts.center false just brings it into view.
-function scrollToHighlightIndex(index, opts) {
+function scrollToTextIndex(index, opts) {
   opts = opts || {};
   revealEditorLine(index, { center: !!opts.center, flash: !!opts.flash });
 }
@@ -35657,7 +35653,7 @@ function tableCellText(e, col, vc, i) {
 }
 function tableSelViewShown() {
   if (fhSplit.style.display === "none" || state.inlineViewer || state.folderView) return false;
-  return fhActiveTab !== "highlight" && linkWrap.style.display === "none";
+  return fhActiveTab !== "text" && linkWrap.style.display === "none";
 }
 function clearTableTextSel() {
   tableTextSel = null;
@@ -35917,7 +35913,7 @@ function tableSelMouseUp() {
 function tableSelMouseDown(ev) {
   if (ev.button !== 0 || currentLayoutTier === "phone") return;
   if (tableTextSel) clearTableTextSel(); // a plain click (or a new drag) ends the old selection
-  if (ev.target.closest && ev.target.closest("button, input, textarea, select, .ctx-run-line, .repeat-badge")) return;
+  if (ev.target.closest && ev.target.closest("button, input, textarea, select, .unfold-run, .repeat-badge")) return;
   const alt = ev.altKey;
   if (!alt && (ev.shiftKey || ev.ctrlKey || ev.metaKey)) return; // row multi-selection gestures
   const vc = tableSelView();
@@ -35998,7 +35994,7 @@ function formatEntriesForClipboard(entries) {
 }
 // Collapse repeats: a folded head stands for its whole run when copying.
 function expandRepeatHeads(entries) {
-  if (!repeatRunByEntry.size || fhActiveTab === "highlight") return entries;
+  if (!repeatRunByEntry.size || fhActiveTab === "text") return entries;
   const out = [], seen = new Set();
   for (const e of entries) {
     const run = repeatRunByEntry.get(e.id);
@@ -36015,7 +36011,7 @@ function copyLogSelectionToClipboard() {
   showCopyToast(entries.length === 1 ? "Line copied" : entries.length + " lines copied");
 }
 
-// Shared by selectEntry/selectHighlightEntry: applies the new selection and
+// Shared by selectEntry/selectTextEntry: applies the new selection and
 // the tail-follow-disengage side effect, and returns the previous id (for
 // updateSelectedRowClass).
 function applySelection(entryId) {
@@ -36076,12 +36072,12 @@ function selectEntry(entryId, opts) {
 }
 
 // Text-tab counterpart of selectEntry — same shape, scrolls the editor.
-function selectHighlightEntry(entryId, opts) {
+function selectTextEntry(entryId, opts) {
   opts = opts || {};
   const previousId = applySelection(entryId);
   if (opts.scroll) {
-    const idx = opts.index != null ? opts.index : currentHighlightViewEntries.findIndex(e => e.id === entryId);
-    if (idx !== -1) scrollToHighlightIndex(idx, { center: opts.center });
+    const idx = opts.index != null ? opts.index : currentTextEntries.findIndex(e => e.id === entryId);
+    if (idx !== -1) scrollToTextIndex(idx, { center: opts.center });
   }
   updateSelectedRowClass(previousId);
   updateDetailPanel();
@@ -36107,14 +36103,14 @@ function jumpAfterPip(fn, args) {
 // centre the Text tab on it, without moving the Filtered view. Deliberately no
 // full render(): that would reset the Filtered view's scroll. The tab is shown
 // first so its clientHeight is measurable for the centring.
-function revealInHighlightView(entry) {
+function revealInTextTab(entry) {
   if (phoneViewsOnly()) return; // no Text tab on phone (Filtered only)
   commitCurrentNavPosition(); // A2: freeze the Filtered-pane spot we are jumping out of
   const previousId = applySelection(entry.id);
-  state.highlightScrollTargetId = entry.id;
-  showFhTab("highlight");
+  state.textScrollTargetId = entry.id;
+  showFhTab("text");
   updateSelectedRowClass(previousId);
-  renderHighlightView();
+  renderTextTab();
   updateDetailPanel();
   pushNavWaypoint(); // A2: the Text-tab spot we landed on
 }
@@ -36750,12 +36746,12 @@ function moveSelection(delta) {
 
 // Text-tab counterpart of moveSelection — same shape, moves through the
 // file's lines (↑/↓ after switching to the tab).
-function moveHighlightSelection(delta) {
-  const entries = currentHighlightViewEntries;
+function moveTextSelection(delta) {
+  const entries = currentTextEntries;
   if (entries.length === 0) return;
   let idx = state.selectedId ? entries.findIndex(e => e.id === state.selectedId) : -1;
   idx = idx === -1 ? (delta > 0 ? 0 : entries.length - 1) : Math.min(entries.length - 1, Math.max(0, idx + delta));
-  selectHighlightEntry(entries[idx].id, { scroll: true, index: idx });
+  selectTextEntry(entries[idx].id, { scroll: true, index: idx });
 }
 
 // Extraction table row / Plot mark -> reveal that entry in the Filtered
@@ -36768,7 +36764,7 @@ function moveHighlightSelection(delta) {
 // node and just switching fhActiveTab is both simpler and more useful:
 // double-clicking a Table row and clicking that same row's Filtered entry
 // land on the exact same entry, same node. Modeled directly on
-// revealInHighlightView above.
+// revealInTextTab above.
 function revealInFilteredView(entry, sourceRowEl, sourceScrollEl) {
   commitCurrentNavPosition(); // A2-equivalent: freeze the spot we're jumping out of
   const previousId = applySelection(entry.id);
@@ -39032,7 +39028,7 @@ function updateInlineViewerToolbar(v) {
 }
 
 // Reflects state.wrapTextView on the body-level class the .textview-wrap CSS
-// keys off (Context editor lines and Filtered text rows). The Wrap button
+// keys off (Text tab lines and Filtered text rows). The Wrap button
 // itself is the shared .toggle-wrap one (see updateWrapMsgButton).
 function updateWrapTextViewButton() {
   document.body.classList.toggle("textview-wrap", state.wrapTextView);
@@ -40590,7 +40586,7 @@ async function loadFromUrlParam(search = location.search) {
 // loadSessionFromUrl); ?view=<tab> then shows that tab of the active node
 // (the session file does not carry the tab); ?open=format opens the "Add log
 // format" dialog, after the session load when both are given.
-const VIEW_PARAM_TABS = { patterns: "patterns", text: "highlight", filtered: "filter", table: "table", plot: "plot" };
+const VIEW_PARAM_TABS = { patterns: "patterns", text: "text", filtered: "filter", table: "table", plot: "plot" };
 function applyViewParam(value) {
   const tab = VIEW_PARAM_TABS[value];
   if (!tab || !state.activeId || !state.nodes[state.activeId]) return; // unknown value: ignored
@@ -40892,7 +40888,7 @@ window.addEventListener("drop", ev => {
    clicking a row in either view disengages follow (one shared flag for
    both); scrolling/jumping back within reach of the bottom of either view
    re-engages it, same effect as clicking that view's own floating "Newest"
-   button (#tailJumpBtn / #tailJumpBtnHighlight, bottom-right) — see
+   button (#tailJumpBtn / #tailJumpBtnText, bottom-right) — see
    maybeReengageTailFollow.
 
    Files loaded as plain File objects (Firefox, legacy <input>) are byte
@@ -41159,10 +41155,10 @@ function showAlertNode(id) {
   state.activeId = id;
   state.tailFollow = true;
   pendingTableScroll = "bottom";
-  pendingHighlightScroll = "bottom";
+  pendingEditorScroll = "bottom";
   render();
   pendingTableScroll = null;
-  pendingHighlightScroll = null;
+  pendingEditorScroll = null;
   updateTailJumpBtn();
   pushNavWaypoint();
 }
@@ -41197,15 +41193,15 @@ function onTailChange(changedRootIds, appendedFrom) {
   }
   // Follow only moves the view when the file behind the *current* view grew.
   // Both the Filtered view's and the Text tab's own scroll are driven off the
-  // same decision (FEATURE_BACKLOG #25) — see renderTable()/renderHighlightView()'s own
-  // pendingTableScroll/pendingHighlightScroll consumption.
+  // same decision (FEATURE_BACKLOG #25) — see renderTable()/renderTextTab()'s own
+  // pendingTableScroll/pendingEditorScroll consumption.
   const followThisChange = state.tailFollow;
   pendingTableScroll = followThisChange ? "bottom" : "keep";
-  pendingHighlightScroll = followThisChange ? "bottom" : "keep";
+  pendingEditorScroll = followThisChange ? "bottom" : "keep";
   detectAlertGrowth(alertBase); // before render(): the badge is drawn with the row, and the active node's own is cleared by renderTree
   render();
   pendingTableScroll = null; // in case renderTable wasn't reached (extract/link view active)
-  pendingHighlightScroll = null; // in case renderHighlightView wasn't reached (extract view active)
+  pendingEditorScroll = null; // in case renderTextTab wasn't reached (extract view active)
 }
 
 // True while the active node's root file is being tailed — the shared
@@ -41235,18 +41231,18 @@ function isTailedLogViewActive() {
 
 // True while the Text tab's editor holds a tailed file (#fhSplit is hidden
 // for Table/Plot, or with no files loaded at all).
-function isTailedHighlightViewActive() {
+function isTailedTextTabActive() {
   return !!(activeTailedRoot() && textEditorShown() && fhSplit.style.display !== "none");
 }
 
 function updateTailJumpBtn() {
   tailJumpBtn.classList.toggle("hidden", !(isTailedLogViewActive() && !state.tailFollow));
-  tailJumpBtnHighlight.classList.toggle("hidden", !(isTailedHighlightViewActive() && !state.tailFollow));
+  tailJumpBtnText.classList.toggle("hidden", !(isTailedTextTabActive() && !state.tailFollow));
 }
 
 // Re-engages follow mode without moving the view — used when a manual
 // scroll/jump (not just the jump button itself) lands within reach of the
-// bottom of a tailed view (see the tableBody/highlightBody scroll listeners
+// bottom of a tailed view (see the tableBody/editorBody scroll listeners
 // below). FEATURE_BACKLOG #25, person-requested: "ein scrollen/springen...
 // soll den gleichen Effekt haben wie der jump Button".
 function maybeReengageTailFollow() {
@@ -41258,12 +41254,12 @@ function jumpToTailedNewest() {
   commitCurrentNavPosition(); // A6, see the nav-history tier list
   state.tailFollow = true;
   if (isTailedLogViewActive()) { setTableScroll(tableBody.scrollHeight); renderVisibleRows(); }
-  if (isTailedHighlightViewActive()) { setHighlightScroll(highlightBody.scrollHeight); editorRender(false); }
+  if (isTailedTextTabActive()) { setEditorScroll(editorBody.scrollHeight); editorRender(false); }
   updateTailJumpBtn();
   pushNavWaypoint();
 }
 tailJumpBtn.addEventListener("click", jumpToTailedNewest);
-tailJumpBtnHighlight.addEventListener("click", jumpToTailedNewest);
+tailJumpBtnText.addEventListener("click", jumpToTailedNewest);
 
 setInterval(tailTick, TAIL_POLL_MS);
 
@@ -42065,7 +42061,7 @@ async function pollFolder(folder) {
   // FOLDER_SCAN_MS for as long as a folder had more matching files than
   // its "Show newest M" setting — not just wasted work, but a `render()`
   // every poll that could yank a scrolled-away selection back into view
-  // (see renderTable/renderHighlightView's captureViewAnchor/
+  // (see renderTable/renderTextTab's captureViewAnchor/
   // restoreViewAnchor). folder._lastScanKeys is updated to the raw scan
   // result inside mergeScannedFiles itself (the one shared merge funnel),
   // so it always reflects "what's actually on disk", never what the auto
@@ -44245,7 +44241,7 @@ el("#btnCloseFilterPopup").addEventListener("click", closeFilterPopup);
 
 /* ===================== Find bar (Ctrl+F / F3 — FEATURE_BACKLOG.md #3) =====================
    Incremental, NON-destructive search inside whichever log view is current:
-   the Text tab (currentHighlightViewEntries, the file's lines) or the
+   the Text tab (currentTextEntries, the file's lines) or the
    Filtered view (currentViewEntries — post filter
    chain, post level quick-filter, in its displayed sort order). Table/Plot
    and the Link view have no plain entry list to walk, so the bar reports
@@ -44300,7 +44296,7 @@ const findState = {
   spec: null,      // textFilterMatchSpec output, null = empty or invalid query
   test: null,      // entry => boolean, same semantics as a "text" filter node
   invalid: false,
-  kind: null,      // "filter" | "highlight" — the view the hits below belong to
+  kind: null,      // "filter" | "text" — the view the hits below belong to
   entries: null,   // the exact array the hits index into (identity = staleness check)
   hits: [],        // ascending indices into `entries`
   done: true,      // false while a time-sliced scan is still running
@@ -44322,10 +44318,10 @@ function activeFindSpec() { return findBarOpen() ? findState.spec : null; }
 function findTargetView() {
   if (!state.rootIds.length || state.inlineViewer || state.folderView) return null;
   if (fhSplit.style.display === "none") return null;
-  const kind = fhActiveTab === "highlight" ? "highlight" : "filter";
+  const kind = fhActiveTab === "text" ? "text" : "filter";
   if (kind === "filter" && linkWrap.style.display !== "none") return null;
   // Filtered view: the unfolded list (Collapse repeats walks entries, not rows).
-  return { kind, entries: kind === "highlight" ? currentHighlightViewEntries : repeatUnfolded };
+  return { kind, entries: kind === "text" ? currentTextEntries : repeatUnfolded };
 }
 
 function pressedGet(btn) { return btn.classList.contains("active"); }
@@ -44625,7 +44621,7 @@ function findAnchor(entries) {
     const idx = entries.findIndex(e => e.id === state.selectedId);
     if (idx !== -1) return { idx, fromSelection: true };
   }
-  if (findState.kind === "highlight") {
+  if (findState.kind === "text") {
     const a = textEditorShown() ? captureEditorAnchor() : null; // the editor has its own line geometry
     return { idx: a ? Math.max(0, Math.min(entries.length - 1, a.idx)) : 0, fromSelection: false };
   }
@@ -44668,7 +44664,7 @@ function findGoToHit(k) {
   const entry = findState.entries[idx];
   if (!entry) return;
   // Centered — the hit reads with its surrounding rows instead of pinned to a viewport edge.
-  if (findState.kind === "highlight") selectHighlightEntry(entry.id, { scroll: true, center: true, index: idx });
+  if (findState.kind === "text") selectTextEntry(entry.id, { scroll: true, center: true, index: idx });
   else selectEntry(entry.id, { scroll: true, center: true, index: idx });
   updateFindCounter();
 }
@@ -44851,7 +44847,7 @@ findInput.addEventListener("keydown", ev => {
   if (ev.ctrlKey || ev.metaKey) {
     // addFindAsFilter closes the bar, so focus has left the input by the time
     // this event reaches the document handler, whose "Enter on the selected
-    // row" would then jump the new filter's Filtered view to Context.
+    // row" would then jump the new filter's Filtered view to Text.
     ev.stopPropagation();
     addFindAsFilter();
     return;
@@ -45889,7 +45885,7 @@ function singleMessageActionEntry() {
   // currentRowActionEntry() unconditionally, so selecting a pair block in
   // the Link view and clicking "Extract" wildcarded only whichever single
   // entry was last dblclicked, not the whole tuple.
-  if (fhActiveTab !== "highlight" && linkWrap.style.display !== "none" &&
+  if (fhActiveTab !== "text" && linkWrap.style.display !== "none" &&
       linkSelectedPairIndex != null && linkPairsData[linkSelectedPairIndex]) {
     return linkPairsData[linkSelectedPairIndex].pair;
   }
@@ -46040,7 +46036,7 @@ addToSelectionMenu.addEventListener("click", ev => {
    underlying functions, just reached without a right-click and disabled
    instead of hidden when not applicable. Lives in #viewBar itself, next to
    the level filter (`[data-row-actions="viewbar"]`, see that div's own HTML
-   comment) rather than inside #contextToolbar/#filteredToolbar: these are
+   comment) rather than inside #textToolbar/#filteredToolbar: these are
    filter-CREATING controls, universal across every tab the same way the
    view toggle/level filter are, unlike the log-DISPLAY toggles (Notes/
    Multiline/etc.), which stay per-view since they only mean something while
@@ -46178,7 +46174,7 @@ const TOOLBAR_HINTS = {
   btnApplyLevelToTree: { desc: "Turn the selected level chips into a permanent level filter in the tree." },
   levelChip: { desc: "Show only {level} entries · click again to remove." },
   libraryPreset: { desc: "Apply this saved preset from the filter library to the selected node.", noTitle: true },
-  // Context / Filtered toolbars
+  // Text / Filtered toolbars
   unfoldAround: { desc: "Show the lines around every match." },
   unfoldAll: { desc: "Show every line of the log between the matches." },
   unfoldCollapse: { desc: "Hide the surrounding lines again and show only the matches." },
@@ -46417,12 +46413,12 @@ function updateBarSeparators(bar) {
   const items = kids.map(k => {
     const shown = k.getClientRects().length > 0;
     const r = shown ? k.getBoundingClientRect() : null;
-    return { sep: k.classList.contains("row-action-separator") || k.classList.contains("ctx-toolbar-sep"), y: r ? (r.top + r.bottom) / 2 : null };
+    return { sep: k.classList.contains("row-action-separator") || k.classList.contains("toolbar-sep"), y: r ? (r.top + r.bottom) / 2 : null };
   });
   danglingSeparatorIndexes(items).forEach(i => kids[i].classList.add("sep-hidden"));
 }
 // Wrapped toolbar rows whose "|" separators can end up at a line start/end.
-const BAR_SEPARATOR_IDS = ["viewBar", "sidebarToolbar", "contextToolbar", "filteredToolbar", "tableToolbar", "plotToolbar"];
+const BAR_SEPARATOR_IDS = ["viewBar", "sidebarToolbar", "textToolbar", "filteredToolbar", "tableToolbar", "plotToolbar"];
 let barSepRaf = 0;
 function scheduleBarSeparatorUpdate() {
   if (barSepRaf || typeof requestAnimationFrame !== "function") return;
@@ -46726,9 +46722,9 @@ function handleRowActionClick(action, anchorBtn) {
         // Log views: no 2+ selection -> open the dialog prefilled with the time
         // span of the rows currently on screen (same pane the minimap box tracks).
         if (!state.activeId) break;
-        const onContext = fhActiveTab === "highlight";
-        const vis = onContext
-          ? visibleEntryRange(currentHighlightViewEntries, highlightBody, null)
+        const onTextTab = fhActiveTab === "text";
+        const vis = onTextTab
+          ? visibleEntryRange(currentTextEntries, editorBody, null)
           : visibleEntryRange(currentViewEntries, tableBody, tableRowOffsets);
         openTimeRangeDialog("create", state.activeId, vis ? { from: vis.first.ts, to: vis.last.ts } : null);
         break;
@@ -49857,7 +49853,7 @@ function computePruneKeep(node, root) {
   let keptIds;
   if (isLinkNode(node)) {
     // Synthetic pair entries: keep the real entries underneath (same idea as
-    // contextMatchesAndGaps' matchIds for a link node).
+    // textTabMatches' matchIds for a link node).
     keptIds = new Set();
     result.forEach(pair => getTupleEntries(pair).forEach(e => keptIds.add(e.id)));
   } else {
@@ -55310,11 +55306,11 @@ const WHERE_IS_WHAT = [
   { sel: "#vbAddFilter",     label: "Filter from selected row",     side: "bottom" },
   { sel: "#vbCreate",        label: "New filter",                   side: "bottom" },
   { sel: "#filteredToolbar", label: "Display options", group: "toolbar", side: "inr" },
-  { sel: "#contextToolbar",  label: "Display options", group: "toolbar", side: "inr" },
+  { sel: "#textToolbar",  label: "Display options", group: "toolbar", side: "inr" },
   { sel: "#tableToolbar",    label: "Table options",   group: "toolbar", side: "inr" },
   { sel: "#plotToolbar",     label: "Plot options",    group: "toolbar", side: "inr" },
   { sel: "#tableBody",       label: "Log entries",     group: "rows", side: "in" },
-  { sel: "#highlightBody",   label: "Text",            group: "rows", side: "in" },
+  { sel: "#editorBody",   label: "Text",            group: "rows", side: "in" },
   { sel: "#extractScroll",   label: "Extracted values", group: "rows", side: "in" },
   { sel: "#plotBody",        label: "Plot",            group: "rows", side: "in" },
   { sel: "#patternsScroll",  label: "Patterns",        group: "rows", side: "in" },
@@ -55754,7 +55750,7 @@ document.addEventListener("keydown", ev => {
     if (state.focusRegion === "entries" && extractWrap.style.display === "none" && fhSplit.style.display !== "none") {
       ev.preventDefault();
       const delta = matchesShortcut(ev, "nextMatch") ? 1 : -1;
-      if (fhActiveTab === "highlight") moveHighlightSelection(delta);
+      if (fhActiveTab === "text") moveTextSelection(delta);
       else if (linkWrap.style.display === "none") moveViewMatchSelection(delta);
       return;
     }
@@ -55800,20 +55796,20 @@ document.addEventListener("keydown", ev => {
     // selection (linkSelectedPairIndex) — Up/Down moves it via
     // moveLinkSelection instead of routing into moveSelection, which would
     // navigate the stale currentViewEntries list described above.
-    if (fhActiveTab !== "highlight" && linkWrap.style.display !== "none") {
+    if (fhActiveTab !== "text" && linkWrap.style.display !== "none") {
       ev.preventDefault();
       moveLinkSelection(ev.key === "ArrowDown" ? 1 : -1);
       return;
     }
     ev.preventDefault();
     const delta = ev.key === "ArrowDown" ? 1 : -1;
-    if (fhActiveTab === "highlight") moveHighlightSelection(delta); else moveSelection(delta);
+    if (fhActiveTab === "text") moveTextSelection(delta); else moveSelection(delta);
     return;
   }
 
   // Link view, Tree layout: ←/→ expand/collapse and walk to the child/parent (linkTreeKeyStep).
   if ((ev.key === "ArrowRight" || ev.key === "ArrowLeft") && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey &&
-      fhActiveTab !== "highlight" && linkWrap.style.display !== "none" && linkTreeMode) {
+      fhActiveTab !== "text" && linkWrap.style.display !== "none" && linkTreeMode) {
     ev.preventDefault();
     linkTreeKeyStep(ev.key);
     return;
@@ -55821,7 +55817,7 @@ document.addEventListener("keydown", ev => {
 
   // Collapse repeats: → expands a selected folded head, ← folds an open run (head or member).
   if ((ev.key === "ArrowRight" || ev.key === "ArrowLeft") && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey &&
-      logKeysActive() && fhActiveTab !== "highlight" && tableWrap.style.display !== "none" && linkWrap.style.display === "none" &&
+      logKeysActive() && fhActiveTab !== "text" && tableWrap.style.display !== "none" && linkWrap.style.display === "none" &&
       repeatKeyStep(ev)) {
     ev.preventDefault();
     return;
@@ -55948,7 +55944,7 @@ document.addEventListener("keydown", ev => {
   // view (rebindable): surroundings (the double-click), parent filter, full
   // log. Left alone with a multi-selection: there is no single target.
   const rowAction = ["showSurroundings", "showInParent", "showInLog"].find(id => matchesShortcut(ev, id));
-  if (rowAction && state.focusRegion === "entries" && fhActiveTab !== "highlight" && !state.logMultiSelect.size) {
+  if (rowAction && state.focusRegion === "entries" && fhActiveTab !== "text" && !state.logMultiSelect.size) {
     if (runRowShortcut(rowAction)) ev.preventDefault();
     return;
   }
@@ -55966,7 +55962,7 @@ document.addEventListener("keydown", ev => {
     // gutter's own right-click → "Filter for this message" passes in), not
     // whichever single real entry state.selectedId happens to still hold
     // from an earlier row dblclick — see moveLinkSelection/buildPairBlock.
-    if (fhActiveTab !== "highlight" && linkWrap.style.display !== "none" &&
+    if (fhActiveTab !== "text" && linkWrap.style.display !== "none" &&
         linkSelectedPairIndex != null && linkPairsData[linkSelectedPairIndex]) {
       ev.preventDefault();
       openFilterForEntryColumn(linkPairsData[linkSelectedPairIndex].pair, messageColumn);
@@ -56073,10 +56069,10 @@ document.addEventListener("keydown", ev => {
   }
 
   // Ctrl+A: in the log views this stays the browser's native select-all; in the
-  // Context editor of a plain-text root it selects the whole file (the rows are
+  // Text tab of a plain-text root it selects the whole file (the rows are
   // virtualized, so the browser's own select-all would only cover what is rendered).
   if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && key === "a" &&
-      logKeysActive() && editorContextOnScreen() && editorSelectAll()) {
+      logKeysActive() && editorOnScreen() && editorSelectAll()) {
     ev.preventDefault();
     return;
   }
@@ -56097,7 +56093,7 @@ document.addEventListener("keydown", ev => {
       // not win over an actual text selection made there — this handler fires
       // on keydown and pre-empts the native `copy` event), let the browser's
       // native copy handle that selection instead.
-      // A text selection made in the Filter/Context rows wins over rows, even with a multi-selection.
+      // A text selection made in the Filtered rows wins over rows, even with a multi-selection.
       if (logKeysActive() && tableTextSel) {
         const text = tableTextSelText();
         if (text) {
@@ -56184,7 +56180,7 @@ function runRowShortcut(action) {
   if (action === "showInParent") jumpAfterPip(showInParentFilter, [entry, rowEl, tableBody]);
   else if (action === "showInLog" || inLink) jumpAfterPip(showInFullLog, [entry, rowEl, tableBody]);
   else if (!onTable) jumpAfterPip(revealInFilteredView, [entry]); // Table/Plot: like their double-click
-  else if (filteredTextMode) jumpAfterPip(revealInHighlightView, [entry]);
+  else if (filteredTextMode) jumpAfterPip(revealInTextTab, [entry]);
   else toggleSurroundings(state.selectedId);
   return true;
 }
@@ -58787,7 +58783,7 @@ function llmToolGetOverview() {
       return { id: f.id, name: f.name, entries: f.entries.length, from: r ? llmTime(f.id, r.min) : null, to: r ? llmTime(f.id, r.max) : null, levels: getLevelCounts(f.id) };
     }),
     activeNodeId: active ? active.id : null,
-    view: fhActiveTab === "highlight" ? "text" : fhActiveTab,
+    view: fhActiveTab,
     tree,
   };
   if (state.folders.length) out.folders = state.folders.map(f => ({ id: f.id, name: f.name, files: f.files.length, open: f.files.filter(r => r.nodeId && state.nodes[r.nodeId]).length }));
@@ -59443,7 +59439,7 @@ function llmToolCreateWindow(args) {
 }
 
 // "log" is the Filtered view of the node's whole file; "text" the Text tab (plain-text files only).
-const LLM_VIEWS = { log: "filter", text: "highlight", filtered: "filter", table: "table", plot: "plot", patterns: "patterns" };
+const LLM_VIEWS = { log: "filter", text: "text", filtered: "filter", table: "table", plot: "plot", patterns: "patterns" };
 function llmToolShowView(args) {
   let { node, error } = llmNode(args.nodeId);
   if (error) return { error };
@@ -61968,10 +61964,10 @@ initQuitOnLastClose();
 initCloseToTray();
 initIdeIntegration();
 initHoverExpandSettings();
-initContextExpandStepSetting();
-initContextExpandStepUnitSetting();
-initContextExpandStepMsSetting();
-initContextToolbar();
+initUnfoldStepSetting();
+initUnfoldStepUnitSetting();
+initUnfoldStepMsSetting();
+initTextToolbar();
 initLinkTreeToolbar();
 initMinimapBurstsSetting();
 initShowSourcesSetting();
@@ -62012,7 +62008,7 @@ function makeToolbarBtnExpandable(btn) {
   if (btn.dataset.disabledReason) btn.querySelector(".tb-label").setAttribute("data-disabled-reason", btn.dataset.disabledReason);
 }
 elAll(
-  "#contextToolbar .toolbar-icon-btn:not(.row-action-btn), " +
+  "#textToolbar .toolbar-icon-btn:not(.row-action-btn), " +
   "#filteredToolbar .toolbar-icon-btn:not(.row-action-btn), " +
   "#tableToolbar .toolbar-icon-btn:not(.row-action-btn), " +
   "#plotToolbar .toolbar-icon-btn:not(.row-action-btn)"

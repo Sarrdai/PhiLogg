@@ -23,8 +23,8 @@ await withApp(async (w, d, T) => {
   const rowFor = id => [...d.querySelectorAll(".tree-row")].find(r => r.dataset.nodeId === id);
 
   assert(T.fhActiveTab === "filter", "sanity: selecting the filter starts out on the Filtered tab");
-  w.applyFhView("highlight");
-  assert(T.fhActiveTab === "highlight", "sanity: left for the Text tab");
+  w.applyFhView("text");
+  assert(T.fhActiveTab === "text", "sanity: left for the Text tab");
 
   // activeId is already nodeA — clicking its own tree row again does NOT
   // change state.activeId, so render()'s activeId-changed check

@@ -66,7 +66,7 @@ if (groupSelected()) {
     assert(/\.log-row\.text-row\{[^}]*border-bottom:none/.test(html), "Filtered text rows: no border (keeps the 19px line grid)");
     assert(!/\.itv-line[^{]*\{[^}]*(border-bottom|box-shadow:inset 0 -1px)/.test(html), "Text editor lines: no separator");
     // Toolbar parity: both toolbar rows have the same fixed height.
-    assert(/#contextToolbar, #filteredToolbar\{[^}]*height:36px/.test(html), "Text and Filtered toolbar rows are both 36px");
+    assert(/#textToolbar, #filteredToolbar\{[^}]*height:36px/.test(html), "Text and Filtered toolbar rows are both 36px");
   });
 
   await withApp(async (w, d, T) => {

@@ -20,7 +20,7 @@ group("unfold-surroundings");
   };
   const ids = T => T.currentViewEntries.map(e => e.id);
   const rowOf = (d, id) => d.querySelector('#tableRows .log-row[data-entry-id="' + id + '"]');
-  const fillers = d => [...d.querySelectorAll("#tableRows .ctx-gap-placeholder")];
+  const fillers = d => [...d.querySelectorAll("#tableRows .unfold-gap")];
   const idxOf = (f, id) => f.entries.findIndex(e => e.id === id);
   // A match with more than two steps of hidden lines on both sides.
   const isolated = (f, T) => T.currentViewEntries.findIndex((e, i, all) => i > 0 && i < all.length - 1 &&
@@ -250,20 +250,20 @@ group("unfold-surroundings");
     w.renderVisibleRows();
     const all = bands().filter(b => b.dataset.runId === f.entries[1].id);
     const first = all[0];
-    assert(all.length > 2 && first.classList.contains("ctx-run-top"), "sanity: the run's top slice and several middle slices are rendered");
+    assert(all.length > 2 && first.classList.contains("unfold-run-top"), "sanity: the run's top slice and several middle slices are rendered");
     assert(/^Collapse 29 lines \(\S+ \u2013 \S+\)$/.test(first.title) && all.every(s => s.title === first.title),
       "every slice carries the run's tooltip with the count and two times, got '" + first.title + "'");
     const other = bands().filter(b => b.dataset.runId !== first.dataset.runId);
     all[1].dispatchEvent(new w.MouseEvent("mouseenter", { bubbles: false }));
-    assert(all.every(l => l.classList.contains("ctx-run-hover")), "hovering a middle slice highlights every rendered slice of the run");
-    assert(other.every(l => !l.classList.contains("ctx-run-hover")), "...and no slice of another run");
+    assert(all.every(l => l.classList.contains("unfold-run-hover")), "hovering a middle slice highlights every rendered slice of the run");
+    assert(other.every(l => !l.classList.contains("unfold-run-hover")), "...and no slice of another run");
     all[1].dispatchEvent(new w.MouseEvent("mouseleave", { bubbles: false }));
-    assert(all.every(l => !l.classList.contains("ctx-run-hover")), "...and clears again on leave");
+    assert(all.every(l => !l.classList.contains("unfold-run-hover")), "...and clears again on leave");
     first.dispatchEvent(new w.FocusEvent("focus"));
-    assert(all.every(l => l.classList.contains("ctx-run-hover")), "focusing a slice highlights the whole run");
+    assert(all.every(l => l.classList.contains("unfold-run-hover")), "focusing a slice highlights the whole run");
     first.dispatchEvent(new w.FocusEvent("blur"));
-    assert(all.every(l => !l.classList.contains("ctx-run-hover")), "...and blur clears it");
-    assert(all.every(s => w.getComputedStyle(s).bottom === "-1px" || s.classList.contains("ctx-run-bottom")),
+    assert(all.every(l => !l.classList.contains("unfold-run-hover")), "...and blur clears it");
+    assert(all.every(s => w.getComputedStyle(s).bottom === "-1px" || s.classList.contains("unfold-run-bottom")),
       "every slice but the last reaches over the row border");
     const selBefore = T.state.selectedId;
     fireClick(all[1], w);
@@ -277,7 +277,7 @@ group("unfold-surroundings");
     w.render();
     w.setAllUnfolded(true);
     const one = bands()[0];
-    assert(bands().length === 1 && one.classList.contains("ctx-run-top") && one.classList.contains("ctx-run-bottom"), "a one-line run is one capped slice");
+    assert(bands().length === 1 && one.classList.contains("unfold-run-top") && one.classList.contains("unfold-run-bottom"), "a one-line run is one capped slice");
     assert(one.title === "Collapse 1 line", "...whose tooltip has no time range, got '" + one.title + "'");
     fireClick(one, w);
     assert(!bands().length, "clicking it collapses it");
@@ -296,8 +296,8 @@ group("unfold-surroundings");
     const top = () => { w.setTableScrollLogical(0); w.renderVisibleRows(); };
     const reset = () => { w.setAllUnfolded(false); T.state.selectedId = null; top(); };
     const revealedRange = (a, b) => at(a) >= 0 && at(b) >= 0 && at(b) - at(a) === b - a;
-    const stepRows = () => fillers(d).filter(x => x.classList.contains("ctx-show-more"));
-    const revealAllRow = () => fillers(d).find(x => !x.classList.contains("ctx-show-more") && x.textContent.includes("89"));
+    const stepRows = () => fillers(d).filter(x => x.classList.contains("unfold-more"));
+    const revealAllRow = () => fillers(d).find(x => !x.classList.contains("unfold-more") && x.textContent.includes("89"));
 
     // A step below a block grows it downwards.
     reset();

@@ -7,7 +7,7 @@
    minimap's selection pin (updateMinimapSelectionMarkers/
    minimapMarkedEntries) must only show while the selected entry is actually
    a member of whatever pane is presently on screen (currentViewEntries for
-   the Filtered tab, currentHighlightViewEntries for the Full tab, either in
+   the Filtered tab, currentTextEntries for the Full tab, either in
    Stacked). It used to resolve via a plain entryIndex lookup first, which
    finds ANY real entry ever selected regardless of view membership — so the
    pin kept pointing at a position nothing on screen actually marked any
@@ -75,7 +75,7 @@ await withApp(async (w, d, T) => {
   // entries, which never contain fileA's entry 0 — and reveal the Full tab.
   T.state.activeId = fileB.id;
   w.render();
-  w.applyFhView("highlight");
+  w.applyFhView("text");
   assert(d.querySelector("#minimapSelectionMarkers").innerHTML === "",
     "BUGFIX: the pin hides once the Full tab (showing fileB, not fileA) is what's on screen — the old fileA selection isn't a member of it");
 

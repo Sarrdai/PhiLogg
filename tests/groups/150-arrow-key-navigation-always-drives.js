@@ -28,9 +28,9 @@ await withApp(async (w, d, T) => {
   const tableScrollBefore = tableBody.scrollTop;
   assert(tableScrollBefore > 0, "sanity: the Filtered pane really scrolled to entry 200, got " + tableScrollBefore);
 
-  fireClick(d.querySelector('#fhTabs .view-tab[data-fh-tab="highlight"]'), w);
+  fireClick(d.querySelector('#fhTabs .view-tab[data-fh-tab="text"]'), w);
   for (let i = 0; i < 20; i++) fireKeydown(d, w, "ArrowUp");
-  const hIdx = T.currentHighlightViewEntries.findIndex(e => e.id === T.state.selectedId);
+  const hIdx = T.currentTextEntries.findIndex(e => e.id === T.state.selectedId);
   assert(hIdx === 180, "20x ArrowUp walked the selection 20 lines up the Text tab's list, got " + hIdx);
   assert(tableBody.scrollTop === tableScrollBefore,
     "the hidden Filtered pane was left alone, got " + tableBody.scrollTop);
@@ -38,7 +38,7 @@ await withApp(async (w, d, T) => {
   /* ---------- revealFilteredView(): tree click on a filter node ---------- */
   const filterNode = w.createFilterNode(f.id, "text", "a");
   w.render();
-  w.applyFhView("highlight");
+  w.applyFhView("text");
 
   fireClick(d.querySelector('.tree-row[data-node-id="' + filterNode.id + '"]'), w);
   assert(T.fhActiveTab === "filter", "sanity: the tree click revealed the Filtered pane (revealFilteredView)");

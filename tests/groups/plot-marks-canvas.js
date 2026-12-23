@@ -195,7 +195,7 @@ await withApp(async (w, d, T) => {
   assert(draws === 1, "render() while Plot is shown draws once, got " + draws);
   T.state.activeId = f.id;
   w.render();
-  assert(T.fhActiveTab === "filter" || T.fhActiveTab === "highlight", "sanity: the file node shows a log tab, got " + T.fhActiveTab);
+  assert(T.fhActiveTab === "filter" || T.fhActiveTab === "text", "sanity: the file node shows a log tab, got " + T.fhActiveTab);
   draws = 0;
   T.state.activeId = node.id;
   w.render();

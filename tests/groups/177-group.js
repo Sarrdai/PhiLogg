@@ -14,11 +14,11 @@
       they no longer belong next to the ones that do. (2026-09-05,
       person-requested: Add to selection joined them there for the same
       reason.)
-   3. Every view toolbar (#contextToolbar/#filteredToolbar/#tableToolbar/
+   3. Every view toolbar (#textToolbar/#filteredToolbar/#tableToolbar/
       #plotToolbar) is grouped Controls | Settings | Actions (order
       revised 2026-09-05, person-requested — was Settings | Controls |
       Actions), no label on any group — just the existing
-      `.ctx-toolbar-sep` `|` divider between whichever groups a given
+      `.toolbar-sep` `|` divider between whichever groups a given
       toolbar actually has (a toolbar with nothing for a group omits it
       entirely, never a dangling separator).
    ============================================================ */
@@ -75,7 +75,7 @@ await withApp(async (w, d, T) => {
     }
   }
   // No group has a label of its own (person-requested: "ohne Label") — just
-  // `.ctx-toolbar-sep` between them, i.e. no group carries visible text
+  // `.toolbar-sep` between them, i.e. no group carries visible text
   // that isn't inside one of its own buttons.
   function assertNoGroupLabel(toolbarEl) {
     [...toolbarEl.children].filter(c => c.classList.contains("toolbar-group")).forEach(g => {
@@ -85,18 +85,18 @@ await withApp(async (w, d, T) => {
   }
 
   // The Text tab's toolbar is the Layout group (JSON only) plus Display.
-  const textKinds = groupKinds(d.querySelector("#contextToolbar"));
-  assert(textKinds.join(",") === "textlayout,settings", "#contextToolbar is Layout|Display, got " + textKinds.join(","));
-  assertNoGroupLabel(d.querySelector("#contextToolbar"));
-  assert(d.querySelector("#contextToolbar").querySelectorAll(".ctx-toolbar-sep").length === 1,
-    "#contextToolbar has exactly 1 separator for its 2 groups");
+  const textKinds = groupKinds(d.querySelector("#textToolbar"));
+  assert(textKinds.join(",") === "textlayout,settings", "#textToolbar is Layout|Display, got " + textKinds.join(","));
+  assertNoGroupLabel(d.querySelector("#textToolbar"));
+  assert(d.querySelector("#textToolbar").querySelectorAll(".toolbar-sep").length === 1,
+    "#textToolbar has exactly 1 separator for its 2 groups");
 
   w.applyFhView("filter");
   const filteredKinds = groupKinds(d.querySelector("#filteredToolbar"));
   assert(filteredKinds.join(",") === "controls,settings,actions", "#filteredToolbar is Controls (surroundings)|Settings|Actions, got " + filteredKinds.join(","));
   assertOrdered(filteredKinds, "#filteredToolbar");
   assertNoGroupLabel(d.querySelector("#filteredToolbar"));
-  assert(d.querySelector("#filteredToolbar").querySelectorAll(".ctx-toolbar-sep").length === 2,
+  assert(d.querySelector("#filteredToolbar").querySelectorAll(".toolbar-sep").length === 2,
     "#filteredToolbar has exactly 2 separators for 3 groups");
 
   // Table is Actions-only (just "Export as CSV…") — the Statistics

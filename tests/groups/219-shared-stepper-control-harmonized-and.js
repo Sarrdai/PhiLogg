@@ -46,14 +46,14 @@ await withApp(async (w, d, T) => {
   section("219b. Editable steppers: clicking Dec/Inc nudges the input and fires the same 'change' typing+blur would");
 
   // Settings -> Behavior -> "Lines revealed per step" — already-tested
-  // change-driven clamp/persist behavior (GROUP 151f) stays behind #settingsContextExpandStep's own listener; only the buttons are new here.
-  const stepInput = d.querySelector("#settingsContextExpandStep");
+  // change-driven clamp/persist behavior (GROUP 151f) stays behind #settingsUnfoldStep's own listener; only the buttons are new here.
+  const stepInput = d.querySelector("#settingsUnfoldStep");
   assert(stepInput.value === "10", "sanity: default is 10");
-  fireClick(d.querySelector("#settingsContextExpandStepInc"), w);
-  assert(stepInput.value === "11" && T.contextExpandStep === 11, "Inc nudges the field AND drives the same app state a typed 'change' would");
-  fireClick(d.querySelector("#settingsContextExpandStepDec"), w);
-  fireClick(d.querySelector("#settingsContextExpandStepDec"), w);
-  assert(stepInput.value === "9" && T.contextExpandStep === 9, "Dec nudges back down, two clicks = two steps");
+  fireClick(d.querySelector("#settingsUnfoldStepInc"), w);
+  assert(stepInput.value === "11" && T.unfoldStep === 11, "Inc nudges the field AND drives the same app state a typed 'change' would");
+  fireClick(d.querySelector("#settingsUnfoldStepDec"), w);
+  fireClick(d.querySelector("#settingsUnfoldStepDec"), w);
+  assert(stepInput.value === "9" && T.unfoldStep === 9, "Dec nudges back down, two clicks = two steps");
 
   // Value assertion dialog
   const f = await w.addFile("stepper.log", makeLog(0, 5, { suffix: i => "n=" + i }), () => {});

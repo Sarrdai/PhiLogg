@@ -29,7 +29,7 @@ await withApp(async (w, d, T) => {
   T.state.activeId = node.id;
   w.render();
 
-  const wrapBtn = d.querySelector("#contextToolbar .toggle-wrap");
+  const wrapBtn = d.querySelector("#textToolbar .toggle-wrap");
   assert(wrapBtn.querySelector(".tb-hit") !== null, "wrapped in a .tb-hit span");
   const label = wrapBtn.querySelector(".tb-label");
   assert(label !== null && label.querySelector(".hint-name").textContent === wrapBtn.title, "carries a .tb-label matching its title exactly");

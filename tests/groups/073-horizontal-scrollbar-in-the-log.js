@@ -23,7 +23,7 @@
    UPDATED 2026-09-02 (person-requested): the Context view scrolls
    horizontally too now, through its own mirror of the same pair
    (syncHighlightRowsWidth/syncHighlightHeaderWidth). This group used to
-   assert the opposite — that #highlightBody stays clipped — which is dead
+   assert the opposite — that #editorBody stays clipped — which is dead
    code now, so it asserts the mirror instead.
    ============================================================ */
 group(73);

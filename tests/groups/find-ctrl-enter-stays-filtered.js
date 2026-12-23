@@ -7,7 +7,7 @@
    (it becomes the selected row), then Ctrl+Enter to add the search as a
    filter — the view jumped from Filtered to Context. addFindAsFilter
    closed the bar (focus left the input), so the same keydown reached the
-   document handler's "Enter on the selected row" (revealInHighlightView).
+   document handler's "Enter on the selected row" (revealInTextTab).
    The find input now stops that event's propagation.
    ============================================================ */
 group("find-ctrl-enter-stays-filtered");

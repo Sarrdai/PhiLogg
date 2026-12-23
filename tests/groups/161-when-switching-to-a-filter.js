@@ -66,7 +66,7 @@ await withApp(async (w, d, T) => {
   const ctxNode = w.createFilterNode(txt.id, "text", "a");
   T.state.activeId = ctxNode.id;
   w.render(); // first visit -> Filtered
-  w.applyFhView("highlight"); // then explicitly move to Text
+  w.applyFhView("text"); // then explicitly move to Text
 
   const plainNode = w.createFilterNode(f.id, "text", "message [*:int]");
   T.state.activeId = plainNode.id;
@@ -90,7 +90,7 @@ await withApp(async (w, d, T) => {
   w.render();
   T.state.activeId = ctxNode.id;
   w.render();
-  assert(T.fhActiveTab === "highlight", "re-activating a node last left on Text restores Text");
+  assert(T.fhActiveTab === "text", "re-activating a node last left on Text restores Text");
 
   T.state.activeId = f.id;
   w.render();

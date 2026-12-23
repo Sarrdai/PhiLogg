@@ -13,11 +13,11 @@
      b) #minimapRenderedRangeRect (updateMinimapRenderedRange) now sources
         from the Full view's own scroll/entries while its tab is active
         (not gated by minimapInteractive, a Filtered-view-only concept), and
-        gained an explicit Link-view guard at its own top (renderHighlightView
+        gained an explicit Link-view guard at its own top (renderTextTab
         keeps running in the background during the Link view, so the rect
         can no longer rely on simply never being called then).
      c) The minimap's click-to-jump listener resolves against whichever pane
-        is actually visible (currentHighlightViewEntries/selectHighlightEntry
+        is actually visible (currentTextEntries/selectTextEntry
         for the Full tab, currentViewEntries/selectEntry otherwise) instead
         of always jumping the Filtered view in the background.
    ============================================================ */
@@ -37,18 +37,18 @@ await withApp(async (w, d, T) => {
   const renderedRect = d.querySelector("#minimapRenderedRangeRect");
   const fullRect = d.querySelector("#minimapFullRangeRect");
   const tableBody = d.querySelector("#tableBody");
-  const highlightBody = d.querySelector("#highlightBody");
+  const editorBody = d.querySelector("#editorBody");
   w.applyFhView("filter");
   assert(!renderedRect.classList.contains("hidden"), "sanity: Box #2 visible in the Filtered tab (Group 34 covers its Filtered-view details)");
 
-  // --- Text tab active: Box #2 now sources from highlightBody/currentHighlightViewEntries ---
-  w.applyFhView("highlight");
+  // --- Text tab active: Box #2 now sources from editorBody/currentTextEntries ---
+  w.applyFhView("text");
   assert(!renderedRect.classList.contains("hidden"), "Box #2 stays visible once the Text tab is active");
   const fullX = parseFloat(fullRect.getAttribute("x")), fullW = parseFloat(fullRect.getAttribute("width"));
   assert(Math.abs(parseFloat(renderedRect.getAttribute("x")) - fullX) < 1,
     "at scrollTop 0, the Full-view rendered subset starts at the same left edge as the full range");
 
-  highlightBody.scrollTop = 50 * 28; // ROW_HEIGHT=28, ~halfway down 100 rows
+  editorBody.scrollTop = 50 * 28; // ROW_HEIGHT=28, ~halfway down 100 rows
   w.updateMinimapRenderedRange();
   const midX = parseFloat(renderedRect.getAttribute("x"));
   assert(midX > fullX + fullW * 0.2,
@@ -62,7 +62,7 @@ await withApp(async (w, d, T) => {
   // --- No column sort exists in the Text tab: an active Filtered-table sort must not block Box #2 there ---
   T.state.sortColumn = "level";
   w.render(); // recomputes minimapInteractive = false — a Filtered-view-only concept
-  assert(T.fhActiveTab === "highlight", "sanity: the Text tab is still the active one (activeId didn't change, so render() didn't auto-reveal the Filtered tab)");
+  assert(T.fhActiveTab === "text", "sanity: the Text tab is still the active one (activeId didn't change, so render() didn't auto-reveal the Filtered tab)");
   assert(!d.querySelector("#minimapRenderedRangeRect").classList.contains("hidden"),
     "an active column sort does not hide Box #2 while the Text tab is active — minimapInteractive is Filtered-view-only");
   T.state.sortColumn = null;
@@ -100,17 +100,17 @@ await withApp(async (w, d, T) => {
   w.render();
 
   const svg = d.querySelector("#timelineMinimapSvg");
-  const highlightBody = d.querySelector("#highlightBody");
+  const editorBody = d.querySelector("#editorBody");
 
   // --- Filtered tab active: click resolves against currentViewEntries/selectEntry (unchanged behavior) ---
   svg.dispatchEvent(new w.MouseEvent("click", { bubbles: true, clientX: w.minimapTsToX(f.entries[10].ts), clientY: 10 }));
   assert(T.state.selectedId === f.entries[10].id, "Filtered tab active: click selects the nearest entry in the Filtered view");
 
   // --- Text tab active: click must resolve against the Text tab instead ---
-  w.applyFhView("highlight");
+  w.applyFhView("text");
   T.state.selectedId = null;
-  highlightBody.scrollTop = 0; // the tab switch anchors on the row selected above
+  editorBody.scrollTop = 0; // the tab switch anchors on the row selected above
   svg.dispatchEvent(new w.MouseEvent("click", { bubbles: true, clientX: w.minimapTsToX(f.entries[40].ts), clientY: 10 }));
   assert(T.state.selectedId === f.entries[40].id, "Text tab active: click selects the nearest entry in the Text tab's own entries");
-  assert(highlightBody.scrollTop > 0, "...and the Text tab's own container actually scrolled to bring entry 40 into view");
+  assert(editorBody.scrollTop > 0, "...and the Text tab's own container actually scrolled to bring entry 40 into view");
 });

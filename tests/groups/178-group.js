@@ -37,7 +37,7 @@ await withApp(async (w, d, T) => {
     "Plot's two dedicated viewport-filter buttons are gone");
 
   // --- Context/Filtered: all row-actions show ---
-  ["highlight", "filter"].forEach(tab => {
+  ["text", "filter"].forEach(tab => {
     w.applyFhView(tab);
     alwaysVisibleActions.concat(singleEntryActions).forEach(a => assert(isVisible(byAction(a), w) === true, a + " is visible on the " + tab + " tab"));
     assert(isVisible(byAction("timeRangeFromSelection"), w) === true, "Time range is visible on the " + tab + " tab");

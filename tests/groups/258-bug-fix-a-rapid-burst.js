@@ -3,7 +3,7 @@
 // helper (withApp, waitFor, assert, section, fs, path, ...) is in scope.
 
 /* ============================================================
-   GROUP 258 — Bug fix: a rapid burst of #tableBody/#highlightBody scroll
+   GROUP 258 — Bug fix: a rapid burst of #tableBody/#editorBody scroll
    events (native keyboard End/Home, momentum scrolling, ...) used to
    trigger one full renderVisibleRows()/editorRender() DOM
    rebuild per animation frame via requestAnimationFrame batching alone —
@@ -84,7 +84,7 @@ await withApp(async (w, d, T) => {
 });
 
 await withApp(async (w, d, T) => {
-  section("258c. Same collapsing for the twin #highlightBody/editorRender listener (Text tab)");
+  section("258c. Same collapsing for the twin #editorBody/editorRender listener (Text tab)");
   const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 400, seed: 4 });
   await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
   const fNode = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
@@ -92,7 +92,7 @@ await withApp(async (w, d, T) => {
   const f = fNode();
   T.state.activeId = f.id;
   w.render();
-  w.applyFhView("highlight");
+  w.applyFhView("text");
   await sleep(50); // let the tab switch's own scroll render finish
 
   const s = d.createElement("script");
@@ -103,13 +103,13 @@ await withApp(async (w, d, T) => {
   d.body.appendChild(s);
   w.__erCalls = 0;
 
-  const highlightBody = d.querySelector("#highlightBody");
+  const editorBody = d.querySelector("#editorBody");
   for (let i = 1; i <= 5; i++) {
-    highlightBody.scrollTop = 19 * i * 5;
-    highlightBody.dispatchEvent(new w.Event("scroll", { bubbles: true }));
+    editorBody.scrollTop = 19 * i * 5;
+    editorBody.dispatchEvent(new w.Event("scroll", { bubbles: true }));
   }
   await sleep(50);
-  assert(w.__erCalls === 1, "a rapid burst on #highlightBody also collapses onto one render, got " + w.__erCalls);
+  assert(w.__erCalls === 1, "a rapid burst on #editorBody also collapses onto one render, got " + w.__erCalls);
   await sleep(150);
   assert(w.__erCalls === 1, "and no redundant trailing render once it settles, got " + w.__erCalls);
 });

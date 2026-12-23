@@ -55,23 +55,23 @@ await withApp(async (w, d, T) => {
   const someId = T.currentViewEntries[1].id;
   w.selectEntry(someId);
   assert(d.querySelector('#tableRows [data-entry-id="' + someId + '"]').classList.contains("selected"), "selection reflected in Filtered view");
-  w.applyFhView("highlight");
-  w.selectHighlightEntry(txt.entries[4].id);
+  w.applyFhView("text");
+  w.selectTextEntry(txt.entries[4].id);
   assert(T.state.selectedId === txt.entries[4].id, "selecting a line on the Text tab updates the shared state.selectedId");
 
-  // revealInHighlightView: does NOT touch activeId or the level filter (unlike the old destructive jumpToFullLog)
+  // revealInTextTab: does NOT touch activeId or the level filter (unlike the old destructive jumpToFullLog)
   w.applyFhView("filter");
   T.state.levelFilter.add("ERROR");
   const prevActiveId = T.state.activeId;
-  w.revealInHighlightView(txt.entries[2]);
-  assert(T.state.activeId === prevActiveId, "revealInHighlightView does not change the active filter node");
-  assert(T.state.levelFilter.has("ERROR"), "revealInHighlightView does not clear the level quick-filter");
-  assert(T.fhActiveTab === "highlight", "revealInHighlightView switches to the Text tab");
+  w.revealInTextTab(txt.entries[2]);
+  assert(T.state.activeId === prevActiveId, "revealInTextTab does not change the active filter node");
+  assert(T.state.levelFilter.has("ERROR"), "revealInTextTab does not clear the level quick-filter");
+  assert(T.fhActiveTab === "text", "revealInTextTab switches to the Text tab");
   T.state.levelFilter.clear();
   w.render();
 
   // The Text tab does NOT reset scroll on every render (stable reference while browsing)
-  w.setHighlightScroll(50);
-  w.renderHighlightView(); // same root file — scroll must be preserved
-  assert(d.querySelector("#highlightBody").scrollTop === 50, "Text tab scroll position is preserved across renders of the same root file");
+  w.setEditorScroll(50);
+  w.renderTextTab(); // same root file — scroll must be preserved
+  assert(d.querySelector("#editorBody").scrollTop === 50, "Text tab scroll position is preserved across renders of the same root file");
 });

@@ -49,7 +49,7 @@ await withApp(async (w, d, T) => {
     ["settingsSidebarToolbarLabels", '#sidebarToolbar [data-row-action="edit"]', "sidebar-toolbar-labels"],
     ["settingsLevelLabels", "#btnApplyLevelToTree", "level-labels"],
     ["settingsFilterToolbarLabels", '#viewBar [data-row-action="filterAfter"]', "filter-toolbar-labels"],
-    ["settingsViewToolbarLabels", "#contextToolbar .toolbar-icon-btn.icon-toggle.toggle-textmatch", "view-toolbar-labels"],
+    ["settingsViewToolbarLabels", "#textToolbar .toolbar-icon-btn.icon-toggle.toggle-textmatch", "view-toolbar-labels"],
   ];
   for (const mode of ["off", "hover", "inline"]) {
     for (const desc of [true, false]) {

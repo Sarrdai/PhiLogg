@@ -6,7 +6,7 @@
    GROUP 29 — Pin-bookmarks toggle, superseded by this session's toolbar
    reorganization (person-requested "Gesamtkonzept"). No longer a single
    #btnPinBookmarks in #viewBar — it now lives inside #filteredToolbar (the
-   ONE log-display toggle that is NOT also duplicated into #contextToolbar,
+   ONE log-display toggle that is NOT also duplicated into #textToolbar,
    since pinning only affects the Filtered view's own result set — see
    PROJECT.md "Pin bookmarks into the Filtered View"). This group covers
    the current structural placement; functional behaviour (merge logic,
@@ -14,14 +14,14 @@
    ============================================================ */
 group(29);
 await withApp(async (w, d, T) => {
-  section("29. Pin-bookmarks toggle lives in #filteredToolbar, not duplicated into #contextToolbar");
+  section("29. Pin-bookmarks toggle lives in #filteredToolbar, not duplicated into #textToolbar");
 
   const btnPin = d.querySelector(".toggle-pin");
   assert(btnPin !== null, "sanity: .toggle-pin exists somewhere in the document");
   assert(d.querySelectorAll(".toggle-pin").length === 1, "exactly one copy exists (unlike the other five log-display toggles, which get one per log view)");
   const filteredToolbar = d.querySelector("#filteredToolbar");
   assert(filteredToolbar.contains(btnPin), ".toggle-pin lives inside #filteredToolbar");
-  assert(!d.querySelector("#contextToolbar").contains(btnPin), ".toggle-pin is NOT duplicated into #contextToolbar — pinning is meaningless while looking at Context's always-whole-file result");
+  assert(!d.querySelector("#textToolbar").contains(btnPin), ".toggle-pin is NOT duplicated into #textToolbar — pinning is meaningless while looking at Context's always-whole-file result");
 
   // --- Visual treatment: kept its own icon-button look, NOT restyled as a level pill ---
   assert(btnPin.classList.contains("toolbar-icon-btn"), ".toggle-pin keeps its original .toolbar-icon-btn class");
@@ -41,15 +41,15 @@ await withApp(async (w, d, T) => {
 /* ============================================================
    GROUP 29b — every icon button in the app shares `.toolbar-icon-btn`'s
    28x28 shape, no id/scope-specific size override anywhere. The six
-   log-display toggles moved out of #viewBar into #contextToolbar/
+   log-display toggles moved out of #viewBar into #textToolbar/
    #filteredToolbar this session (see the toolbar-reorganization groups
    above) briefly got a 22x22 scoped-down override there (matching those
    rows' then-30px height) — person-reported follow-up, same session:
    "the elements look far too small now, size them like the permanent
-   Filter-Toolbar" — removed again, so every view toolbar (#contextToolbar/
+   Filter-Toolbar" — removed again, so every view toolbar (#textToolbar/
    #filteredToolbar/#tableToolbar/#plotToolbar) now uses the full 28x28
    size, its own row height grown from 30px to 36px to fit them
-   comfortably (`CONTEXT_TOOLBAR_HEIGHT` in the JS updated to match).
+   comfortably (`TEXT_TOOLBAR_HEIGHT` in the JS updated to match).
    jsdom has no layout engine (see "Testing approach"), so this asserts the
    cascaded width/height rather than a rendered pixel size.
    ============================================================ */

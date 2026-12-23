@@ -121,28 +121,28 @@ await withApp(async (w, d, T) => {
   const rowFor = id => [...d.querySelectorAll(".tree-row")].find(r => r.dataset.nodeId === id);
 
   /* ---------- tabs layout: switching filters reveals Filtered from Text ---------- */
-  w.applyFhView("highlight");
-  assert(T.fhActiveTab === "highlight", "sanity: on the Text tab");
+  w.applyFhView("text");
+  assert(T.fhActiveTab === "text", "sanity: on the Text tab");
   fireClick(rowFor(nodeB.id), w);
   assert(T.state.activeId === nodeB.id, "sanity: switched active filter to node B");
   assert(T.fhActiveTab === "filter", "switching to another filter while on Text auto-reveals the Filtered view");
 
   /* ---------- switching back to nodeA restores ITS OWN last-shown tab (rememberLast, applyActivationView) ----------
-     nodeA was left on Text (the "sanity: on the Text tab" applyFhView("highlight")
+     nodeA was left on Text (the "sanity: on the Text tab" applyFhView("text")
      call above, before it was switched away from) — reactivating it now
      restores that, not Filtered; this superseded the old "any filter switch
      forces Filtered" behavior once applyActivationView's remember-last
      scope was extended to plain (non-extraction) filter nodes too, not only
      Table/Plot. See applyActivationView()'s own comment. */
   fireClick(rowFor(nodeA.id), w);
-  assert(T.fhActiveTab === "highlight", "switching back to a filter last left on Text restores Text (rememberLast), not forced back to Filtered");
+  assert(T.fhActiveTab === "text", "switching back to a filter last left on Text restores Text (rememberLast), not forced back to Filtered");
 
   /* ---------- switching to a plain FILE node does NOT auto-reveal (no filter result to reveal) ---------- */
   T.state.activeId = nodeA.id;
   w.render();
-  w.applyFhView("highlight");
-  assert(T.fhActiveTab === "highlight", "sanity: back on the Text tab");
+  w.applyFhView("text");
+  assert(T.fhActiveTab === "text", "sanity: back on the Text tab");
   fireClick(rowFor(f.id), w);
   assert(T.state.activeId === f.id, "sanity: switched active node to the plain file");
-  assert(T.fhActiveTab === "highlight", "switching to a FILE node (not a filter) does not auto-reveal Filtered — there is no filter result to reveal");
+  assert(T.fhActiveTab === "text", "switching to a FILE node (not a filter) does not auto-reveal Filtered — there is no filter result to reveal");
 });

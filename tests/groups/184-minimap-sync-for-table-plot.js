@@ -14,7 +14,7 @@
         subtracted first — see renderExtractVisibleRows), sets the rect from
         the first/last visible row's entry.ts via minimapBarSpan. Wired into
         renderExtractTable() (Table branch) and the extractScroll scroll
-        listener (rAF-batched, same pattern as tableBody/highlightBody).
+        listener (rAF-batched, same pattern as tableBody/editorBody).
      b) New Plot branch + new shared helper visiblePlotPoints() (also meant
         for Paket B's filter-info point count): every finite-(x,y) point
         from the last render, restricted to plotZoom's x-domain when set.

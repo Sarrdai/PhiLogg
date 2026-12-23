@@ -32,7 +32,7 @@ await withApp(async (w, d, T) => {
   const BASE_BAR = ".toolbar-icon-btn.icon-toggle::after";
   const INLINE_BAR = "body.view-toolbar-labels-inline .toolbar-icon-btn.icon-toggle:has(.tb-hit):not(.repeat-chevron)::after";
 
-  const toggle = d.querySelector("#contextToolbar .toolbar-icon-btn.icon-toggle.toggle-textmatch");
+  const toggle = d.querySelector("#textToolbar .toolbar-icon-btn.icon-toggle.toggle-textmatch");
   assert(toggle && toggle.querySelector(".tb-hit") && toggle.querySelector(".tb-label"), "sanity: a wrapped view-toolbar toggle exists");
   const chevron = d.querySelector("#btnRepeatMenu");
   assert(chevron && chevron.classList.contains("repeat-chevron") && chevron.querySelector(".tb-label"), "sanity: #btnRepeatMenu is the wrapped chevron");

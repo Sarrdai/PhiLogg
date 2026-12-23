@@ -118,6 +118,6 @@ group("show-in-parent-and-log");
     w.applyFhView("filter");
     const id = T.currentViewEntries[1].id;
     fireDblClick(rowOf(d, id), w);
-    assert(T.fhActiveTab === "highlight" && T.state.selectedId === id, "a text row's double-click still opens the editor");
+    assert(T.fhActiveTab === "text" && T.state.selectedId === id, "a text row's double-click still opens the editor");
   });
 }

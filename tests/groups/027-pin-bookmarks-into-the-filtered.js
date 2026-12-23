@@ -32,7 +32,7 @@ await withApp(async (w, d, T) => {
   // --- Toggle on via the toolbar button --- (.toggle-pin: this session's
   // toolbar reorganization moved it from a single #btnPinBookmarks in
   // #viewBar into #filteredToolbar; it's the only one of the six log-display
-  // toggles that ISN'T also duplicated into #contextToolbar — pinning only
+  // toggles that ISN'T also duplicated into #textToolbar — pinning only
   // affects the Filtered view's own result set.)
   const btnPin = d.querySelector(".toggle-pin");
   assert(!btnPin.classList.contains("active"), "pin button starts inactive");

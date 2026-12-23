@@ -313,7 +313,7 @@ await withApp(async (w, d, T) => {
   assert(f.entries.length === 2 && !f.pruned, "rotation replaces the entries wholesale and clears pruned");
 });
 
-// ---- Step 2: placeholders (Context view fillers, Filtered view row edges) ----
+// ---- Step 2: placeholders (Filtered view) ----
 
 // A 200-entry file pruned to old indices 5-8, 100-103 and 190: cuts at 0 (5),
 // 4 (91), 8 (86) and a trailing one at 9 (9). Returns the file and the nodes.
@@ -338,8 +338,8 @@ await withApp(async (w, d, T) => {
   S.activeId = F.id;
   w.render();
   w.applyFhView("filter");
-  const pruned = () => [...d.querySelectorAll("#tableRows .ctx-pruned")];
-  const gaps = () => [...d.querySelectorAll("#tableRows .ctx-gap-placeholder:not(.ctx-pruned)")];
+  const pruned = () => [...d.querySelectorAll("#tableRows .unfold-pruned")];
+  const gaps = () => [...d.querySelectorAll("#tableRows .unfold-gap:not(.unfold-pruned)")];
   const shown = () => T.currentViewEntries.map(e => f.entries.indexOf(e)).join();
   assert(shown() === "1,6" && !pruned().length && !gaps().length, "nothing unfolded: the two matches, no fillers");
 
@@ -350,7 +350,7 @@ await withApp(async (w, d, T) => {
   const fmtT = ms => w.formatTime(ms);
   const c0 = f.pruned.cuts[0];
   assert(els[0].textContent.trim() === "5 entries pruned · " + fmtT(c0.fromTs) + " – " + fmtT(c0.toTs), "label: " + els[0].textContent);
-  assert(els[0].title === els[0].textContent.trim() && els[0].style.height === "22px" && !els[0].classList.contains("ctx-show-more"), "tooltip, height");
+  assert(els[0].title === els[0].textContent.trim() && els[0].style.height === "22px" && !els[0].classList.contains("unfold-more"), "tooltip, height");
   assert(!!els[0].querySelector("svg"), "carries the prune icon");
   fireClick(els[1], w);
   assert(shown() === f.entries.map((e, i) => i).join(), "a pruned placeholder is not clickable");
@@ -361,10 +361,10 @@ await withApp(async (w, d, T) => {
   assert(shown() === "1,6" && !pruned().length, "collapse all");
 
   // One step around each match: the stretch between them is split at the cut.
-  T.contextExpandStep = 1;
+  T.unfoldStep = 1;
   w.expandAroundAllViewMatches();
   assert(shown() === "0,1,2,5,6,7", "one line either side of each match, got " + shown());
-  const order = () => [...d.querySelector("#tableRows").children].map(x => x.classList.contains("ctx-pruned") ? "P" : x.classList.contains("log-row") ? "r" : "g").join("");
+  const order = () => [...d.querySelector("#tableRows").children].map(x => x.classList.contains("unfold-pruned") ? "P" : x.classList.contains("log-row") ? "r" : "g").join("");
   assert(order() === "PrrrgPgrrrPg", "placeholders sit at the cut positions: " + order());
   const n = T.currentViewEntries.length;
   fireClick(gaps().find(x => /1 line$/.test(x.textContent.trim())), w);

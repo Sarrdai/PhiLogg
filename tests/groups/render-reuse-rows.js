@@ -200,7 +200,7 @@ await withApp(async (w, d, T) => {
   const logRows = () => [...tableRows.querySelectorAll(":scope > .log-row")];
   w.toggleSurroundings(T.currentViewEntries[1].id);
   w.renderVisibleRows();
-  assert(tableRows.querySelector(".ctx-gap-placeholder") && tableRows.querySelector(".unfold-band"), "sanity: fillers and unfolded rows are rendered");
+  assert(tableRows.querySelector(".unfold-gap") && tableRows.querySelector(".unfold-band"), "sanity: fillers and unfolded rows are rendered");
 
   const before = [...tableRows.children];
   const mon = watchMutations(w, tableRows);

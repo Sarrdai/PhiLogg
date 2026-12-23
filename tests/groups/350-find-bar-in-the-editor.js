@@ -51,7 +51,7 @@ if (groupSelected()) {
     assert(chain.every(g => !ev.folds[g].collapsed), "the folds above the current match are open");
     const collapsed1 = ev.folds.filter(f => f.collapsed).length;
     assert(collapsed1 > 0 && collapsed0 - collapsed1 <= chain.length, "other folds stay collapsed (" + collapsed1 + " of " + collapsed0 + ")");
-    const body = d.querySelector("#highlightBody");
+    const body = d.querySelector("#editorBody");
     assert(Math.abs(body.scrollTop - Math.max(0, w.editorRowScrollTop(w.editorPosOf(expectLines[0])) - 200 + LH / 2)) <= 1, "scrolled so the match is centred, got " + body.scrollTop);
     assert(T.state.selectedId === e0.id, "the hit's entry is the selected entry");
     const nLast = expectLines.length;
@@ -142,7 +142,7 @@ if (groupSelected()) {
     await addText(w, "app.log", sim("default", 40, 2).text);
     const txt = byName(T, "notes.txt"), log = byName(T, "app.log");
     const f = w.createFilterNode(txt.id, "text", "Heartbeat");
-    T.state.activeId = f.id; w.render(); w.applyFhView("highlight");
+    T.state.activeId = f.id; w.render(); w.applyFhView("text");
     fireKeydown(d, w, "f", { ctrlKey: true });
     await search(w, d, "Sensor");
     const n = txt.entries.filter(e => /sensor/i.test(e.message)).length;
@@ -159,7 +159,7 @@ if (groupSelected()) {
     await search(w, d, "Sensor");
     assert(d.querySelectorAll("#tableRows mark.find-match-mark").length > 0 && marks(d).length === 0, "in Filtered the rows are marked (unchanged behaviour), the editor is not");
     assert(/\/ /.test(count(d)), "Filtered counter works, got " + count(d));
-    w.applyFhView("highlight");
+    w.applyFhView("text");
     assert(marks(d).length === expectedMarks(T, d, /sensor/gi) && marks(d).length > 0, "switching to Context with the bar open marks the editor rows (" + marks(d).length + ")");
     w.applyFhView("filter");
     d.getElementById("findCloseBtn").click();

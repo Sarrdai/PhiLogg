@@ -24,7 +24,7 @@ const SEG_SELECTS = {
   settingsViewToolbarLabels: ["off", "hover", "inline"],
   settingsHoverDescriptions: ["0", "1"],
   settingsToolbarCaptions: ["0", "1"],
-  settingsContextExpandStepUnit: ["entries", "time"],
+  settingsUnfoldStepUnit: ["entries", "time"],
   settingsMinimapBinningMode: ["time", "entries"],
   settingsTempAnchorMode: ["off", "persistent", "fade"],
   settingsTreeIndicatorMode: ["icon", "type"],
@@ -117,7 +117,7 @@ await withApp(async (w, d, T) => {
   section("settings-grid e. Every stepper has a ↺ 'Reset to default' button that restores the default");
   w.openSettingsDialog();
   const reset = id => d.getElementById(id);
-  ["fontScaleReset", "logTextScaleReset", "settingsContextExpandStepReset", "settingsContextExpandStepMsReset", "tempAnchorFadeReset"].forEach(id => {
+  ["fontScaleReset", "logTextScaleReset", "settingsUnfoldStepReset", "settingsUnfoldStepMsReset", "tempAnchorFadeReset"].forEach(id => {
     const b = reset(id);
     assert(b && b.title === "Reset to default" && !b.textContent.trim() && b.querySelector("svg"), "#" + id + " is an icon button titled 'Reset to default' (no text)");
   });
@@ -133,15 +133,15 @@ await withApp(async (w, d, T) => {
   fireClick(reset("logTextScaleReset"), w);
   assert(d.getElementById("logTextScaleValue").textContent === "100%" && w.localStorage.getItem("philogg-log-text-scale") === "100", "Log text size resets to 100% and persists");
   // Lines per step
-  fireClick(d.getElementById("settingsContextExpandStepInc"), w);
-  assert(d.getElementById("settingsContextExpandStep").value === "11", "sanity: lines per step moved");
-  fireClick(reset("settingsContextExpandStepReset"), w);
-  assert(d.getElementById("settingsContextExpandStep").value === "10" && T.contextExpandStep === 10, "Lines per step resets to 10");
+  fireClick(d.getElementById("settingsUnfoldStepInc"), w);
+  assert(d.getElementById("settingsUnfoldStep").value === "11", "sanity: lines per step moved");
+  fireClick(reset("settingsUnfoldStepReset"), w);
+  assert(d.getElementById("settingsUnfoldStep").value === "10" && T.unfoldStep === 10, "Lines per step resets to 10");
   // Time per step
-  fireClick(d.getElementById("settingsContextExpandStepMsInc"), w);
-  assert(d.getElementById("settingsContextExpandStepMs").value === "600", "sanity: time per step moved");
-  fireClick(reset("settingsContextExpandStepMsReset"), w);
-  assert(d.getElementById("settingsContextExpandStepMs").value === "500" && T.contextExpandStepMs === 500, "Time per step resets to 500 ms");
+  fireClick(d.getElementById("settingsUnfoldStepMsInc"), w);
+  assert(d.getElementById("settingsUnfoldStepMs").value === "600", "sanity: time per step moved");
+  fireClick(reset("settingsUnfoldStepMsReset"), w);
+  assert(d.getElementById("settingsUnfoldStepMs").value === "500" && T.unfoldStepMs === 500, "Time per step resets to 500 ms");
   // Anchor fade time
   fireClick(d.getElementById("tempAnchorFadeUp"), w);
   fireClick(d.getElementById("tempAnchorFadeUp"), w);

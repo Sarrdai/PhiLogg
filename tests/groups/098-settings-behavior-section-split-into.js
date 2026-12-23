@@ -46,7 +46,7 @@ await withApp(async (w, d, T) => {
     0: ["settingsFilterActivationView", "settingsOpenScrollPosition"],
     1: ["settingsSidebarToolbarLabels", "settingsLevelLabels", "settingsFilterToolbarLabels", "settingsViewToolbarLabels"],
     2: ["settingsHoverExpandSidebar", "settingsHoverExpandDetail"],
-    3: ["settingsContextExpandStepUnit", "settingsContextExpandStep", "settingsContextExpandStepMs"],
+    3: ["settingsUnfoldStepUnit", "settingsUnfoldStep", "settingsUnfoldStepMs"],
     4: ["settingsMinimapBinningMode"],
     5: ["settingsTempAnchorMode", "settingsTempAnchorAcrossFiles", "tempAnchorFadeValue", "settingsShowSources", "settingsTreeIndicatorMode"],
     6: ["settingsTextMatchHighlightScope", "settingsTextMatchHighlightRows", "settingsTextMatchHighlightDetail"],

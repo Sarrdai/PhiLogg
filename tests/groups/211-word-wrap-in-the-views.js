@@ -26,7 +26,7 @@ await withApp(async (w, d, T) => {
   w.render();
 
   const btnWrap = d.querySelector("#filteredToolbar .toggle-wrap");
-  const btnWrapCtx = d.querySelector("#contextToolbar .toggle-wrap");
+  const btnWrapCtx = d.querySelector("#textToolbar .toggle-wrap");
   assert(btnWrap && btnWrapCtx, "a word-wrap toggle exists in BOTH log toolbars (Filtered + Context)");
   assert(!T.state.wrapMessages, "wrapMessages off by default");
   assert(!btnWrap.classList.contains("active"), "log word-wrap button starts inactive");
