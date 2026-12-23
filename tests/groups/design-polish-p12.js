@@ -88,13 +88,12 @@ if (groupSelected()) {
   });
 
   await withApp(async (w, d, T) => {
-    section("design-polish-p12 e. start screen: drop zone, buttons, kbd hints");
+    section("design-polish-p12 e. start screen: buttons, drag-over area");
     const es = d.querySelector("#emptyState");
     assert(T.state.rootIds.length === 0 && es.style.display === "flex" && es.classList.contains("start"), "no file: start screen");
     const css = Array.from(d.querySelectorAll("style")).map(s => s.textContent).join("\n");
-    assert(/#emptyState\.start \.start-zone\{[^}]*1\.5px dashed var\(--border-soft\)[^}]*border-radius:14px/.test(css), "dashed 1.5px --border-soft zone, radius 14");
-    assert(/#emptyState\.start\.drag-over \.start-zone\{[^}]*var\(--accent\)[^}]*var\(--accent-soft\)/.test(css), "drag-over: accent border, accent-soft fill");
-    assert(d.querySelector("#emptyState h2").textContent === "Drop log files or a folder here", "heading");
+    assert(/#emptyState\.start\.drag-over::after\{[^}]*dashed var\(--accent\)[^}]*var\(--accent-soft\)/.test(css), "drag-over: dashed accent area, accent-soft fill");
+    assert(d.querySelector("#emptyState h2").textContent === "Open a log file", "heading");
     assert(!/Open…|“Open”/.test(es.textContent.replace(/Open (files|folder)…/g, "")), "no text refers to an 'Open…' button");
     const filesBtn = d.querySelector("#startOpenFiles"), folderBtn = d.querySelector("#startOpenFolder");
     assert(filesBtn.textContent === "Open files…" && filesBtn.classList.contains("btn-mini"), "primary 'Open files…'");
@@ -107,10 +106,6 @@ if (groupSelected()) {
     fireClick(filesBtn, w); fireClick(folderBtn, w);
     w.openFilesPicker = origF; w.openFolderPickerFlow = origD;
     assert(calls.join() === "files,folder", "buttons call openFilesPicker / openFolderPickerFlow: " + calls);
-    // kbd hints = registry
-    const kbds = [...d.querySelectorAll("#startKbds > span")].map(s => [...s.querySelectorAll("kbd")].map(k => k.textContent).join("+"));
-    assert(kbds[0] === w.shortcutLabel("findInView") && kbds[1] === w.shortcutLabel("newFilter") && kbds[2] === "?", "kbd hints follow the registry: " + kbds);
-    assert(d.querySelectorAll("#startKbds kbd").length >= 5, "keys are <kbd> elements");
     // drag-over highlights the zone instead of the full-window overlay
     const ev = new w.Event("dragenter", { bubbles: true, cancelable: true });
     Object.defineProperty(ev, "dataTransfer", { value: { types: ["Files"] } });

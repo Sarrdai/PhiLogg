@@ -294,3 +294,35 @@ await withApp(async (w, d, T) => {
   fireClick(d.querySelector("#btnNavBack"), w);
   assert(T.state.activeId === n1.id, "back still navigates when the anchored row is no longer in the target view");
 });
+
+await withApp(async (w, d, T) => {
+  section("115o. Back and Forward restore the tab each node was left on");
+  const [plain] = LOGSIM.generateToStrings({ format: "plain", entries: 60, seed: 4 });
+  await w.loadFileDescriptors([{ file: new w.File([plain.text], "notes.txt"), handle: null }]);
+  const txt = () => Object.values(T.state.nodes).find(n => n.type === "file" && n.name === "notes.txt");
+  await waitFor(() => txt() && txt().entries.length);
+  const log = await w.addFile("a.log", makeLog(0, 60), () => {});
+  const plainFilter = w.createFilterNode(log.id, "text", "ERROR");
+  const extract = w.createFilterNode(log.id, "text", "[*:int]");
+  const go = id => { T.state.activeId = id; w.render(); };
+  const back = () => fireClick(d.querySelector("#btnNavBack"), w);
+  const forward = () => fireClick(d.querySelector("#btnNavForward"), w);
+  const at = (id, tab, msg) => assert(T.state.activeId === id && T.fhActiveTab === tab, msg + ", got " + T.fhActiveTab);
+
+  go(log.id); w.applyFhView("patterns");
+  go(txt().id); w.applyFhView("text");
+  back(); at(log.id, "patterns", "back to a log file left on Patterns");
+  forward(); at(txt().id, "text", "forward to the text file on Text");
+
+  go(extract.id); w.applyFhView("table");
+  go(plainFilter.id);
+  assert(T.fhActiveTab === "filter", "sanity: the other filter opens on Filtered");
+  back(); at(extract.id, "table", "back to a filter left on Table");
+
+  // Jumps and new filters switch the tab themselves, before render().
+  go(txt().id); w.applyFhView("text");
+  w.jumpToEntry(log.entries[7].id);
+  back(); at(txt().id, "text", "back from a jump that left the Text tab");
+  T.state.activeId = plainFilter.id; w.revealFilteredView(); w.render();
+  back(); at(txt().id, "text", "back from a switch that revealed Filtered first");
+});

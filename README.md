@@ -307,7 +307,8 @@ deployments possible:
   way a log file is (✕ or middle-click its row).
 - **Reopen recent files** — the **Open** menu and the start screen list the
   files, ZIPs and folders you opened recently (not the ones still open), with
-  when you opened them and whether filters are remembered; one click opens
+  when you opened them (the menu also shows whether filters are remembered);
+  one click opens
   them again (in Chrome/Edge after a one-time permission prompt, in the
   desktop app directly). `Ctrl+Shift+T` (browser: `Alt+Shift+T`) reopens the
   most recent one. A reopened file offers its filters from last time in one
