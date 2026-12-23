@@ -47,15 +47,16 @@ await withApp(async (w, d, T) => {
   fireClick(firstRow, w);
   assert(T.linkSelectedPairIndex === 0, "sanity: re-selected via row click");
 
-  // --- Double-click on a row is untouched: jumps to that single line ---
+  // --- Double-click on a row jumps to that single line in the full log ---
+  const linkNodeId = T.state.activeId;
   fireDblClick(firstRow, w);
-  assert(T.state.entriesView === "highlight", "double-click on a row still reveals the Highlight view for that single entry");
+  assert(T.state.activeId !== linkNodeId && T.state.nodes[T.state.activeId].type === "file" && T.state.selectedId,
+    "double-click on a row shows that single entry in the full log");
+  T.state.activeId = linkNodeId;
   T.state.entriesView = "filter";
   T.state.focusRegion = "entries";
   w.render();
-  // revealInHighlightView -> applySelection() clears linkSelectedPairIndex
-  // (a real single-entry selection supersedes the stale block selection —
-  // see applySelection's own comment), so re-select the block via a row
+  // The jump left the Link view, so re-select the block via a row
   // click before exercising Up/Down navigation from a known index.
   fireClick(d.querySelector(".pair-block").querySelector(".pair-row"), w);
   assert(T.linkSelectedPairIndex === 0, "sanity: block 0 re-selected after the dblclick jump");

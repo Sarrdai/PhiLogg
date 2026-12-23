@@ -161,12 +161,14 @@ await withApp(async (w, d, T) => {
   d.querySelector("#filterInput").blur();
 
   // Regression: plain Enter (no Alt) in the Filtered view still does its
-  // existing job (reveal Highlight view on the row) instead of Alt+Enter's.
+  // own job (unfold the row's surroundings) instead of Alt+Enter's.
   T.state.entriesView = "filter";
   w.render();
   fireClick(d.querySelectorAll("#tableRows .log-row")[0], w);
+  const rowsBeforeEnter = T.currentViewEntries.length;
   fireKeydown(d, w, "Enter");
-  assert(T.state.entriesView === "highlight", "plain Enter on a Filtered row still reveals the Highlight view, unaffected by the new Alt+Enter branch");
+  assert(T.currentViewEntries.length > rowsBeforeEnter, "plain Enter on a Filtered row unfolds its surroundings, unaffected by the Alt+Enter branch");
+  fireKeydown(d, w, "Enter");
 
   // --- Temporary anchor: switching the active filter — via a tree row
   //     click OR Alt+Arrow tree nav — while the selected row doesn't

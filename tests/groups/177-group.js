@@ -97,11 +97,11 @@ await withApp(async (w, d, T) => {
 
   w.applyFhView("filter");
   const filteredKinds = groupKinds(d.querySelector("#filteredToolbar"));
-  assert(filteredKinds.join(",") === "settings,actions", "#filteredToolbar is Settings|Actions (no Controls — no nav buttons of its own), got " + filteredKinds.join(","));
+  assert(filteredKinds.join(",") === "controls,settings,actions", "#filteredToolbar is Controls (surroundings)|Settings|Actions, got " + filteredKinds.join(","));
   assertOrdered(filteredKinds, "#filteredToolbar");
   assertNoGroupLabel(d.querySelector("#filteredToolbar"));
-  assert(d.querySelector("#filteredToolbar").querySelectorAll(".ctx-toolbar-sep").length === 1,
-    "#filteredToolbar has exactly 1 separator for 2 groups (Settings|Actions)");
+  assert(d.querySelector("#filteredToolbar").querySelectorAll(".ctx-toolbar-sep").length === 2,
+    "#filteredToolbar has exactly 2 separators for 3 groups");
 
   // Table is Actions-only (just "Export as CSV…") — the Statistics
   // visibility Setting/toggle it briefly had is gone again (2026-09-05,

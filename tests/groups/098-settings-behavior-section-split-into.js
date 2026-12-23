@@ -34,7 +34,7 @@ await withApp(async (w, d, T) => {
 
   // Regrouped by the settings-grid cleanup (variant C): nine groups, in this order.
   const subsectionTitles = [...behaviorSection.querySelectorAll(".settings-subsection-title")].map(el => el.textContent);
-  const expectedTitles = ["Views", "Toolbars", "Panels", "Context view", "Timeline minimap", "Filter tree", "Match highlighting", "Copy & export", "Desktop app"];
+  const expectedTitles = ["Views", "Toolbars", "Panels", "Surroundings", "Timeline minimap", "Filter tree", "Match highlighting", "Copy & export", "Desktop app"];
   assert(JSON.stringify(subsectionTitles) === JSON.stringify(expectedTitles),
     "Behavior has the nine groups in order, got " + JSON.stringify(subsectionTitles));
 

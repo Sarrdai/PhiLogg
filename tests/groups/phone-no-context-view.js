@@ -20,12 +20,12 @@ await withApp(async (w, d, T) => {
   const onFiltered = () => T.fhActiveTab === "filter" && T.fhLayout === "tabs" && T.state.entriesView === "filter" &&
     !d.getElementById("highlightWrap").classList.contains("fh-active");
 
-  section("phone-no-context-view a. Desktop: dblclick still reveals Context");
+  section("phone-no-context-view a. Desktop: dblclick stays on Filtered too");
   w.innerWidth = 1440; w.dispatchEvent(new w.Event("resize"));
   w.applyFhView("filter");
   const e0 = T.currentViewEntries[3];
   fireDblClick(card(e0.id), w);
-  assert(T.fhActiveTab === "highlight", "desktop dblclick switches to the Context tab, got " + T.fhActiveTab);
+  assert(T.fhActiveTab === "filter", "desktop dblclick stays on Filtered, got " + T.fhActiveTab);
   w.applyFhView("filter");
 
   section("phone-no-context-view b. Phone: card dblclick stays on Filtered");

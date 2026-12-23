@@ -48,6 +48,7 @@ await withApp(async (w, d, T) => {
   const tokens = menuChildren.map(c => c.id || (c.classList.contains("ctx-sep") ? "sep" : c.classList.contains("ctx-head") ? "head:" + c.textContent : "?"));
   const expectedOrder = ["ctxMeta", "sep", "ctxCopySelection", "sep", "head:Filter", "ctxFilterForColumn", "ctxNameSlot", "ctxExtractMessage",
     "sep", "head:Time filter", "ctxBefore", "ctxAfter", "ctxTimeRangeFromSelection",
+    "sep", "head:Go to", "ctxSurround", "ctxShowParent", "ctxShowLog",
     "sep", "head:Analyze", "ctxWhyRow", "ctxPairWith", "ctxTimeZero",
     "sep", "head:Mark", "ctxBookmark", "ctxNote", "ctxAddToSelection",
     "sep", "head:Copy & open", "ctxCopy", "ctxCopyTicket", "ctxOpenInVs", "ctxOpenInRider"];

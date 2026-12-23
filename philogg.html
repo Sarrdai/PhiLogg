@@ -2495,6 +2495,25 @@
   .ctx-run-line:focus-visible{ outline:none; }
   .ctx-run-line .icon{ width:10px; height:10px; display:block; }
 
+  /* Filtered view while surroundings are unfolded: the dot on matches and the
+     band on revealed rows sit in the gutter right of the .hl-markers lane, so
+     no padding changes and no text moves. The button is 10px wide to click,
+     its left 4px transparent. */
+  #tableRows .unfold-band{
+    --ctx-band-fill:color-mix(in srgb, var(--accent) 45%, transparent); --ctx-band-edge:color-mix(in srgb, var(--accent) 45%, transparent);
+    left:-10px; width:10px; padding:0; border-left:4px solid transparent; background-clip:padding-box;
+  }
+  #tableRows .unfold-band.ctx-run-top, #tableRows .unfold-band.ctx-run-bottom{border-radius:0;}
+  #tableRows .unfold-band.ctx-run-top{border-top-width:1px; border-radius:7px 4px 0 0;}
+  #tableRows .unfold-band.ctx-run-bottom{border-bottom-width:1px; border-radius:0 0 4px 7px;}
+  #tableRows .unfold-band:is(:hover, .ctx-run-hover, :focus-visible){--ctx-band-fill:var(--accent); --ctx-band-edge:var(--accent);}
+  #tableRows .unfold-dot{left:-6px; z-index:1;}
+  /* Unfolded rows step back by text colour only: level tint and badge stay readable. */
+  #tableRows .unfold-row:not(.selected) .col-msg{color:var(--text-secondary);}
+  #tableRows .unfold-row:not(.selected) :is(.col-time, .col-location, .col-method){color:var(--text-tertiary);}
+  body.layout-phone #tableRows .unfold-band{display:none;}
+  body.layout-phone #tableRows .log-row.unfold-row{background-image:linear-gradient(color-mix(in srgb, var(--text-tertiary) 14%, transparent), color-mix(in srgb, var(--text-tertiary) 14%, transparent));}
+
   /* The two filler rows a partially/fully hidden run puts between the log
      rows (see appendContextFillers): the "... N lines" stand-in for everything
      still hidden, and the "Show more (+n)" step that reveals the next n lines
@@ -7200,6 +7219,15 @@
                  (person-requested), ABOVE #tableHeader — see
                  #contextToolbar's own comment for why. -->
             <div id="filteredToolbar">
+              <div class="toolbar-group" data-toolbar-group="controls">
+                <span class="group-caption" aria-hidden="true">Surroundings</span>
+                <div class="tg-row">
+                <button type="button" id="unfoldAround" class="toolbar-icon-btn" title="Expand around matches"></button>
+                <button type="button" id="unfoldAll" class="toolbar-icon-btn" title="Expand all"></button>
+                <button type="button" id="unfoldCollapse" class="toolbar-icon-btn" title="Collapse all"></button>
+                </div>
+              </div>
+              <span class="ctx-toolbar-sep"></span>
               <div class="toolbar-group" data-toolbar-group="settings">
                 <span class="group-caption" aria-hidden="true">Display</span>
                 <div class="tg-row">
@@ -7698,6 +7726,11 @@
       <svg class="icon" aria-hidden="true"><use href="#i-time-range"/></svg>
       Filter selected time range
     </div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-head">Go to</div>
+    <div class="ctx-item" id="ctxSurround"><svg class="icon" aria-hidden="true"><use href="#i-expand-around"/></svg><span id="ctxSurroundLabel">Show surroundings</span></div>
+    <div class="ctx-item" id="ctxShowParent"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg><span>Show in parent filter</span></div>
+    <div class="ctx-item" id="ctxShowLog"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Show in full log</span></div>
     <div class="ctx-sep"></div>
     <div class="ctx-head">Analyze</div>
     <div class="ctx-item" id="ctxWhyRow"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span>Why is this row here?</span></div>
@@ -8665,7 +8698,7 @@
             </div>
           </div>
 
-          <div class="settings-subsection-title">Context view</div>
+          <div class="settings-subsection-title">Surroundings</div>
           <div class="settings-card">
             <div class="settings-row">
               <div class="settings-row-text">
@@ -22038,6 +22071,7 @@ const highlightHeaderEl = el("#highlightHeader");
 const btnColumns = elAll(".toggle-columns");
 const btnSubstitutions = elAll(".toggle-substitutions");
 const btnRepeat = elAll(".toggle-repeat");
+const btnUnfoldAround = el("#unfoldAround"), btnUnfoldAll = el("#unfoldAll"), btnUnfoldCollapse = el("#unfoldCollapse");
 const btnRepeatMenu = elAll(".repeat-chevron");
 const repeatMenu = el("#repeatMenu");
 const btnTextMatchHighlight = elAll(".toggle-textmatch");
@@ -22603,10 +22637,25 @@ function captureNavWaypoint(nodeId) {
     filterAnchor: scroller === tableBody ? captureViewAnchor(currentViewEntries, tableRowOffsets, tableBody) : null,
     // A stale (hidden, not rebuilt — see renderMainView) Context list belongs
     // to an earlier node; its scroll position is all that's worth keeping.
+    // An unfolded line is gone after a node switch: the match next to it,
+    // placed where that line was, is what Back can still restore.
+    filterBaseAnchor: scroller === tableBody ? unfoldFallbackAnchor() : null,
     contextAnchor: contextViewStale ? null : captureViewAnchor(currentHighlightViewEntries, highlightRowOffsets, highlightBody),
     rawScrollTop: scroller.scrollTop,
     contextScrollTop: highlightBody.scrollTop,
   };
+}
+
+function unfoldFallbackAnchor() {
+  if (!unfoldRevealed.size) return null;
+  const a = captureViewAnchor(currentViewEntries, tableRowOffsets, tableBody);
+  if (!a || !unfoldRevealed.has(a.id)) return null;
+  const at = currentViewEntries.findIndex(e => e.id === a.id);
+  let i = at;
+  while (i >= 0 && unfoldRevealed.has(currentViewEntries[i].id)) i--;
+  if (i < 0) for (i = at; i < currentViewEntries.length && unfoldRevealed.has(currentViewEntries[i].id); i++);
+  const e = currentViewEntries[i];
+  return e ? { id: e.id, offset: a.offset } : null;
 }
 
 // The waypoint's own scroll position for a given container, for B1's travel
@@ -22770,7 +22819,8 @@ function applyNavWaypoint(wp) {
   if (wp.contextAnchor && applyContextJumpExpansion(wp.contextAnchor.id)) { renderHighlightView(); findRefresh(); }
   const scroller = activeNavScroller();
   if (scroller === tableBody) {
-    if (!restoreViewAnchor(wp.filterAnchor, currentViewEntries, tableRowOffsets, tableBody, setTableScrollLogical) && wp.rawScrollTop != null) {
+    if (!restoreViewAnchor(wp.filterAnchor, currentViewEntries, tableRowOffsets, tableBody, setTableScrollLogical) &&
+        !restoreViewAnchor(wp.filterBaseAnchor, currentViewEntries, tableRowOffsets, tableBody, setTableScrollLogical) && wp.rawScrollTop != null) {
       setTableScroll(wp.rawScrollTop);
     }
   } else if (wp.rawScrollTop != null) {
@@ -22977,6 +23027,7 @@ function renderInner() {
     if (activeNode && activeNode.type === "filter") applyActivationView(activeNode);
     else if (isTextFileNode(activeNode)) applyTextFileActivationView(activeNode);
     if (state.activeId) recordNavVisit();
+    dropUnfold(); // after the visit is recorded: it reads the outgoing rows
   }
   renderTree();
   renderLevelBar();
@@ -27261,7 +27312,7 @@ function buildPairRow(entry) {
     levelBadgeHtml(entry) +
     '<span class="pair-row-msg">' + escapeHtml(entry.message) + '</span>';
   row.title = entry.message;
-  row.addEventListener("dblclick", () => jumpAfterPip(revealInHighlightView, [entry, row, linkScroll]));
+  row.addEventListener("dblclick", () => jumpAfterPip(showInFullLog, [realEntryOf(entry), row, linkScroll]));
   row.addEventListener("contextmenu", ev => { ev.preventDefault(); captureCtxSelection(ev.currentTarget); openContextMenu(ev, entry); });
   return row;
 }
@@ -27418,7 +27469,7 @@ linkBody.addEventListener("dblclick", ev => {
   const it = linkPairsData[+row.dataset.pairIndex];
   if (!it) return;
   const entry = it.unmatched ? it.pair : (ev.target.closest(".tr-endt") ? it.pair.second : it.pair.first);
-  jumpAfterPip(revealInHighlightView, [entry, row, linkScroll]);
+  jumpAfterPip(showInFullLog, [realEntryOf(entry), row, linkScroll]);
 });
 linkBody.addEventListener("contextmenu", ev => {
   const row = ev.target.closest(".link-trow");
@@ -31426,7 +31477,7 @@ function rowHeightForEntry(e, cols, textRows, card) {
 // differ from the fixed ROW_HEIGHT default: multiline messages, word-wrap, or
 // notes being shown at all (cheaper to always build the array while notes are
 // on than to track "does any currently-loaded entry actually have a note").
-function needsRowOffsets() { return filteredTextMode ? (state.showNotes || state.wrapTextView) : (cardMode() || state.multilineMessages || state.showNotes || wrapMessagesEff()); }
+function needsRowOffsets() { return unfoldFillers.size > 0 || (filteredTextMode ? (state.showNotes || state.wrapTextView) : (cardMode() || state.multilineMessages || state.showNotes || wrapMessagesEff())); }
 function buildRowOffsets(entries) {
   // Recompute (and cache) the Filtered view's wrap column count here so the
   // heights summed below and the per-row heights renderVisibleRows sets from
@@ -31434,7 +31485,8 @@ function buildRowOffsets(entries) {
   tableWrapCols = wrapColsForBody(tableBody);
   const cols = tableWrapCols;
   const offsets = new Float64Array(entries.length + 1);
-  for (let i = 0; i < entries.length; i++) offsets[i + 1] = offsets[i] + rowHeightForEntry(entries[i], cols, filteredTextMode, cardMode());
+  offsets[0] = unfoldFillerHeight("");
+  for (let i = 0; i < entries.length; i++) offsets[i + 1] = offsets[i] + rowHeightForEntry(entries[i], cols, filteredTextMode, cardMode()) + unfoldFillerHeight(entries[i].id);
   return offsets;
 }
 // Largest i such that offsets[i] <= y, clamped to a valid row index (offsets
@@ -31549,6 +31601,14 @@ function restoreViewAnchor(anchor, entries, offsets, scrollEl, setScrollFn) {
 
 let viewMembers = []; // the Filtered view's real members (chronological, no temp anchor) — membership check of the detail notice
 let currentViewEntries = []; // entries backing the table right now (post node + level filter)
+// Unfolded surroundings (see that section below).
+let unfoldRanges = [];          // sorted, disjoint, merged root-index ranges { from, to }
+let unfoldOwner = null;         // { nodeId, all, orderVersion, pruned } the ranges belong to
+let unfoldBase = [];            // the base list behind currentViewEntries
+let unfoldRevealed = new Map(); // id of a row shown only because unfolded -> its run { first, last, n }
+let unfoldFillers = new Map();  // entry id it follows ("" = above row 0) -> filler list
+let unfoldPrunedShown = new Set(); // prune cuts that have their own placeholder row
+let unfoldLostSelection = null; // selected entry whose row a collapse removed
 
 /* ===================== Collapse repeats (×N) — FEATURE_BACKLOG #7 =========
    Filtered view only. Consecutive rows of the CURRENT view (after node filter
@@ -31604,8 +31664,9 @@ function repeatSameRow(a, b, customKeys, pattern, aNorm) {
 
 // Chronological list -> row list; (re)builds repeatRunByEntry. Temp-anchor
 // clones, bookmarked and noted entries never fold: each is its own row, ends
-// the run before it and the entries after it start a new one.
-function foldRepeats(list) {
+// the run before it and the entries after it start a new one. forceOpen(members)
+// shows a run unfolded regardless of repeatExpanded (unfolded surroundings).
+function foldRepeats(list, forceOpen) {
   repeatRunByEntry = new Map();
   const n = list.length;
   if (!repeatFoldActive() || n < 2 || list[0].isPair) return list;
@@ -31619,9 +31680,9 @@ function foldRepeats(list) {
     rows.push(head);
     if (end - headIdx > 1) {
       const members = list.slice(headIdx, end);
-      const run = { head, members, vary: undefined };
+      const run = { head, members, vary: undefined, forced: !!forceOpen && forceOpen(members) };
       for (let k = 0; k < members.length; k++) repeatRunByEntry.set(members[k].id, run);
-      if (repeatExpanded.has(head.id)) for (let k = 1; k < members.length; k++) rows.push(members[k]);
+      if (repeatRunOpen(run)) for (let k = 1; k < members.length; k++) rows.push(members[k]);
     }
     head = null;
   };
@@ -31638,11 +31699,13 @@ function foldRepeats(list) {
   return rows;
 }
 
+function repeatRunOpen(run) { return run.forced || repeatExpanded.has(run.head.id); }
+
 // The id of the row that stands for entry `id` right now: the run's head while
 // the run is folded, else the entry itself.
 function repeatRowIdFor(id) {
   const run = repeatRunByEntry.get(id);
-  return run && run.head.id !== id && !repeatExpanded.has(run.head.id) ? run.head.id : id;
+  return run && run.head.id !== id && !repeatRunOpen(run) ? run.head.id : id;
 }
 
 // Number tokens (Patterns-tab rules) of a message with their positions.
@@ -31682,7 +31745,7 @@ function repeatVaryRanges(run) {
 
 function repeatBadgeHtml(run, zero) {
   const n = run.members.length;
-  const open = repeatExpanded.has(run.head.id);
+  const open = repeatRunOpen(run);
   let tip = n + " repeats";
   const spanText = repeatSpanText(run, zero);
   if (spanText) tip += " \u00b7 " + spanText;
@@ -31699,17 +31762,23 @@ function repeatBadgeHtml(run, zero) {
 function applyViewMembers(members) {
   if (repeatLastNodeId !== state.activeId) { repeatExpanded.clear(); repeatLastNodeId = state.activeId; }
   viewMembers = members;
+  syncUnfoldOwner();
   const withAnchor = spliceTempAnchor(members);
   viewDeltaMs = state.sortColumn ? buildViewDeltaMap(withAnchor) : null;
   if (state.sortColumn) {
     repeatRunByEntry = new Map();
     currentViewEntries = withAnchor.slice().sort(entryComparator(state.sortColumn, state.sortDir, viewDeltaMs));
+    repeatUnfolded = currentViewEntries;
+    unfoldBase = withAnchor;
+    unfoldRevealed = new Map();
+    unfoldFillers = new Map();
+    unfoldPrunedShown = new Set();
   } else {
-    currentViewEntries = foldRepeats(withAnchor);
+    buildViewRows(withAnchor);
     // A pending jump target (scrollTargetId) hidden in a folded run opens that run first.
-    if (state.scrollTargetId && repeatExpandFor(state.scrollTargetId)) currentViewEntries = foldRepeats(withAnchor);
+    if (state.scrollTargetId && repeatExpandFor(state.scrollTargetId)) buildViewRows(withAnchor);
   }
-  repeatUnfolded = state.sortColumn ? currentViewEntries : withAnchor;
+  updateUnfoldToolbar();
   tableRowOffsets = needsRowOffsets() ? buildRowOffsets(currentViewEntries) : null;
   {
     const contentPx = needsRowOffsets() ? tableRowOffsets[currentViewEntries.length] : currentViewEntries.length * tableRowH();
@@ -31731,7 +31800,7 @@ function applyViewMembers(members) {
 // Opens the run that hides entry `id` (no repaint). True when one was opened.
 function repeatExpandFor(id) {
   const run = repeatRunByEntry.get(id);
-  if (!run || run.head.id === id || repeatExpanded.has(run.head.id)) return false;
+  if (!run || run.head.id === id || repeatRunOpen(run)) return false;
   repeatExpanded.add(run.head.id);
   return true;
 }
@@ -31798,7 +31867,7 @@ function setRepeatRunOpen(headId, open) {
 // folds it and selects the head. Returns whether the key was used.
 function repeatKeyStep(ev) {
   const run = state.selectedId ? repeatRunByEntry.get(state.selectedId) : null;
-  if (!run) return false;
+  if (!run || run.forced) return false;
   const open = repeatExpanded.has(run.head.id);
   if (ev.key === "ArrowRight") {
     if (open || run.head.id !== state.selectedId) return false;
@@ -31893,14 +31962,23 @@ function clearTempAnchorFadeTimer() {
 // in place like setNoteAndRepaint (no render(): that resets the scroll).
 function dropTempAnchorRow() {
   clearTempAnchorFadeTimer();
-  const idx = currentViewEntries.findIndex(e => e._tempAnchor);
-  if (idx === -1) return;
-  currentViewEntries.splice(idx, 1);
+  if (!removeTempAnchorEntry()) return;
   tableRowOffsets = needsRowOffsets() ? buildRowOffsets(currentViewEntries) : null;
   const contentPx = needsRowOffsets() ? tableRowOffsets[currentViewEntries.length] : currentViewEntries.length * tableRowH();
   tableSpacer.style.height = (computeTableSpacerContentHeight(contentPx) + 22) + "px";
   renderVisibleRows();
   updateMinimapSelectionMarkers();
+}
+
+// Takes the ghost row out of currentViewEntries. While something is unfolded
+// the list is rebuilt instead: fillers are keyed by row, and the entry is now
+// a hidden line like any other.
+function removeTempAnchorEntry() {
+  const idx = currentViewEntries.findIndex(e => e._tempAnchor);
+  if (idx === -1) return false;
+  if (unfoldRanges.length) applyViewMembers(viewMembers);
+  else currentViewEntries.splice(idx, 1);
+  return true;
 }
 
 // "Fade" mode: briefly shows the anchor row, collapses its OWN height to 0
@@ -31930,8 +32008,8 @@ function scheduleTempAnchorFade() {
       // the entry is logically gone from the view the moment it faded,
       // whether or not it happened to have a DOM row at that instant.
       state.tempAnchor.faded = true;
-      const idx = currentViewEntries.findIndex(e => e._tempAnchor);
-      if (idx !== -1) currentViewEntries.splice(idx, 1);
+      removeTempAnchorEntry();
+      if (unfoldRanges.length) renderVisibleRows();
       updateMinimapSelectionMarkers();
       return;
     }
@@ -31947,8 +32025,7 @@ function scheduleTempAnchorFade() {
     setTimeout(() => {
       if (!state.tempAnchor) return;
       state.tempAnchor.faded = true;
-      const idx = currentViewEntries.findIndex(e => e._tempAnchor);
-      if (idx !== -1) currentViewEntries.splice(idx, 1);
+      removeTempAnchorEntry();
       // The fading row's own note-row (appendNoteRow) is a separate sibling
       // element, not a child of rowEl — removing rowEl alone left it behind,
       // orphaned under nothing once the entry it belonged to was gone
@@ -31959,6 +32036,7 @@ function scheduleTempAnchorFade() {
         noteEl.remove();
       }
       rowEl.remove();
+      if (unfoldRanges.length) renderVisibleRows();
       // The pin only means something while the entry it marks is showing as
       // a selected row somewhere on screen (see minimapMarkedEntries) — now
       // that this row is genuinely gone, drop the pin along with it instead
@@ -31967,6 +32045,454 @@ function scheduleTempAnchorFade() {
       updateMinimapSelectionMarkers();
     }, 300);
   }, tempAnchorFadeSeconds * 1000);
+}
+
+/* ===================== Unfolded surroundings (Filtered view) ===============
+   A double-click (Enter) on a Filtered row shows the log lines around it in
+   place. State: unfoldRanges, one sorted, disjoint, merged list of ROOT-FILE
+   index ranges for the active node — session-only, never on the node; dropped
+   when the node, the root's entries array, its order or its prune state
+   changes, kept on a tail append. "Hidden" is every root entry that is not in
+   the base list (the node's result after level filter, pins and temp anchor).
+   buildViewRows folds the base list and splices the revealed hidden entries in
+   root order into currentViewEntries; viewMembers stays the base, so counts,
+   Table/Plot, child filters and export are unaffected. Filler rows ("Show
+   more", "… N lines", prune cuts) exist only next to revealed rows, keyed by
+   the entry id they follow ("" = above row 0) — see docs/ui-and-views.md. */
+
+// Why nothing can be unfolded in the current view, or null when it can.
+function unfoldBlockedReason() {
+  const root = unfoldRoot();
+  if (!root) return "no log open";
+  if (filteredTextMode) return "not for plain-text files";
+  if (state.sortColumn) return "clear the column sort";
+  const node = state.nodes[state.activeId];
+  if (isLinkNode(node) || (viewMembers.length && viewMembers[0].isPair)) return "not for link pairs";
+  if (unfoldBase.length >= root.entries.length) return "no hidden lines";
+  return null;
+}
+function unfoldRoot() {
+  const rootId = state.activeId ? getRootFileId(state.activeId) : null;
+  const root = rootId ? state.nodes[rootId] : null;
+  return root && root.entries ? root : null;
+}
+function dropUnfold() {
+  unfoldRanges = [];
+  unfoldOwner = null;
+  unfoldLostSelection = null;
+}
+function syncUnfoldOwner() {
+  const root = unfoldRoot();
+  const o = unfoldOwner;
+  if (o && root && o.nodeId === state.activeId && o.all === root.entries &&
+      o.orderVersion === (root._orderVersion || 0) && o.pruned === root.pruned) return;
+  dropUnfold();
+  if (root) unfoldOwner = { nodeId: state.activeId, all: root.entries, orderVersion: root._orderVersion || 0, pruned: root.pruned };
+}
+
+// Root-file index of every entry of `list`. A filter keeps its parent's order,
+// so one walk along both arrays finds them; anything else takes the id map.
+function rootIndicesOf(list, root) {
+  const all = root.entries, out = new Array(list.length);
+  let j = 0;
+  for (let k = 0; k < list.length; k++) {
+    const e = list[k];
+    while (j < all.length && all[j] !== e && !(e._tempAnchor && all[j].id === e.id)) j++;
+    if (j === all.length) {
+      const map = buildOrderIndexMap(root.id);
+      return list.map(x => map.get(x.id));
+    }
+    out[k] = j++;
+  }
+  return out;
+}
+function unfoldRangeHas(i) {
+  let lo = 0, hi = unfoldRanges.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1, r = unfoldRanges[mid];
+    if (i < r.from) hi = mid - 1; else if (i >= r.to) lo = mid + 1; else return true;
+  }
+  return false;
+}
+// First position in the ascending array `a` holding a value >= x.
+function unfoldLowerBound(a, x) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < x) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+// The row list of the Filtered view from the base list: folded repeats, plus
+// whatever is unfolded. Sets currentViewEntries, repeatUnfolded and the
+// derived unfold* maps.
+function buildViewRows(base) {
+  unfoldBase = base;
+  unfoldRevealed = new Map();
+  unfoldFillers = new Map();
+  unfoldPrunedShown = new Set();
+  const root = unfoldRanges.length && !unfoldBlockedReason() ? unfoldRoot() : null;
+  const revealed = []; // ascending root indices of the entries shown only because unfolded
+  let baseIdx = null, sorted = null;
+  if (root) {
+    baseIdx = rootIndicesOf(base, root);
+    sorted = baseIdx.slice().sort((a, b) => a - b);
+    for (const r of unfoldRanges) {
+      let j = unfoldLowerBound(sorted, r.from);
+      for (let i = r.from, to = Math.min(r.to, root.entries.length); i < to; i++) {
+        if (sorted[j] === i) j++; else revealed.push(i);
+      }
+    }
+  }
+  if (!revealed.length) {
+    currentViewEntries = foldRepeats(base);
+    repeatUnfolded = base;
+    return;
+  }
+  const all = root.entries;
+  // A folded run with a revealed line inside its span is shown unfolded.
+  const rows = foldRepeats(base, members => {
+    const map = buildOrderIndexMap(root.id);
+    const lo = map.get(members[0].id), hi = map.get(members[members.length - 1].id);
+    const k = unfoldLowerBound(revealed, lo);
+    return k < revealed.length && revealed[k] <= hi;
+  });
+  // Splice the revealed entries into `list`, a subsequence of base.
+  const merge = (list, idxOut) => {
+    const out = [];
+    let j = 0, h = 0;
+    const push = (e, i) => { out.push(e); if (idxOut) idxOut.push(i); };
+    for (const e of list) {
+      while (base[j] !== e) j++;
+      while (h < revealed.length && revealed[h] < baseIdx[j]) push(all[revealed[h]], revealed[h++]);
+      push(e, baseIdx[j]);
+    }
+    while (h < revealed.length) push(all[revealed[h]], revealed[h++]);
+    return out;
+  };
+  const rowIdx = [];
+  currentViewEntries = merge(rows, rowIdx);
+  repeatUnfolded = merge(base, null);
+  const isRevealed = i => { const k = unfoldLowerBound(revealed, i); return revealed[k] === i; };
+  // Runs of consecutive revealed rows: what one click on the band collapses.
+  let run = null;
+  for (let k = 0; k < currentViewEntries.length; k++) {
+    const e = currentViewEntries[k];
+    if (!isRevealed(rowIdx[k])) { run = null; continue; }
+    if (!run) run = { first: e, last: e, n: 0 };
+    run.last = e;
+    run.n++;
+    unfoldRevealed.set(e.id, run);
+  }
+  buildUnfoldFillers(root, sorted, revealed, rowIdx);
+}
+
+// Filler rows stand on the hidden stretches that touch a revealed row only.
+function buildUnfoldFillers(root, baseSorted, revealed, rowIdx) {
+  const all = root.entries;
+  const cuts = root.pruned ? root.pruned.cuts : [];
+  const add = (at, filler) => {
+    const k = unfoldLowerBound(rowIdx, at) - 1; // the last row before the stretch
+    const key = k < 0 ? "" : currentViewEntries[k].id;
+    const list = unfoldFillers.get(key);
+    if (list) list.push(filler); else unfoldFillers.set(key, [filler]);
+  };
+  const shownIdx = i => i >= 0 && i < all.length &&
+    (revealed[unfoldLowerBound(revealed, i)] === i || baseSorted[unfoldLowerBound(baseSorted, i)] === i);
+  const stretches = new Map(); // from -> { from, to, top, bottom }
+  const touch = i => { // i is a hidden index right beside a revealed row
+    if (i < 0 || i >= all.length || shownIdx(i)) return;
+    const b = unfoldLowerBound(baseSorted, i), r = unfoldLowerBound(revealed, i);
+    const from = Math.max(b ? baseSorted[b - 1] : -1, r ? revealed[r - 1] : -1) + 1;
+    const to = Math.min(b < baseSorted.length ? baseSorted[b] : all.length, r < revealed.length ? revealed[r] : all.length);
+    if (!stretches.has(from)) stretches.set(from, { from, to, top: r > 0 && revealed[r - 1] === from - 1, bottom: revealed[r] === to });
+  };
+  for (const i of revealed) { touch(i - 1); touch(i + 1); }
+  const pruned = cut => {
+    if (unfoldPrunedShown.has(cut)) return;
+    unfoldPrunedShown.add(cut);
+    add(cut.at, { kind: "pruned", cut });
+  };
+  // One piece of a stretch: step rows on the sides with a revealed row (only
+  // while more than one step is hidden), "… N lines" always.
+  const piece = (from, to, top, bottom) => {
+    let topTo, bottomFrom, topStep, bottomStep;
+    if (contextExpandStepUnit === "time") {
+      topTo = top ? Math.min(to, Math.max(from + 1, upperBoundByTs(all, all[from - 1].ts + contextExpandStepMs))) : from;
+      bottomFrom = bottom ? Math.max(from, Math.min(to - 1, lowerBoundByTs(all, all[to].ts - contextExpandStepMs))) : to;
+      topStep = top && topTo < to;
+      bottomStep = bottom && bottomFrom > from;
+    } else {
+      topTo = from + contextExpandStep;
+      bottomFrom = to - contextExpandStep;
+      topStep = top && to - from > contextExpandStep;
+      bottomStep = bottom && to - from > contextExpandStep;
+    }
+    if (topStep) add(from, { kind: "more", side: "top", from, to: topTo });
+    add(from, { kind: "gap", from, to });
+    if (bottomStep) add(from, { kind: "more", side: "bottom", from: bottomFrom, to });
+  };
+  for (const s of [...stretches.values()].sort((a, b) => a.from - b.from)) {
+    let from = s.from;
+    for (const cut of cuts) {
+      if (cut.at > from && cut.at < s.to) {
+        piece(from, cut.at, from === s.from && s.top, false);
+        pruned(cut);
+        from = cut.at;
+      }
+    }
+    piece(from, s.to, from === s.from && s.top, s.bottom);
+  }
+  // A cut at the edge of (or inside) the unfolded area.
+  for (const cut of cuts) {
+    const k = unfoldLowerBound(revealed, cut.at - 1);
+    if (revealed[k] === cut.at - 1 || revealed[k] === cut.at) pruned(cut);
+  }
+  // Placeholders sharing a key were added stretch by stretch; a cut at a
+  // stretch's edge has to sit between the rows it separates.
+  unfoldFillers.forEach(list => {
+    if (list.length > 1 && list.some(f => f.kind === "pruned")) {
+      const pos = f => f.kind === "pruned" ? f.cut.at - 0.5 : f.from;
+      list.sort((a, b) => pos(a) - pos(b));
+    }
+  });
+}
+
+function unfoldFillerHeight(entryId) {
+  const list = unfoldFillers.get(entryId);
+  return list ? list.length * CONTEXT_STRIP_HEIGHT : 0;
+}
+
+// The one commit path for every hand change to what is unfolded. With `pinIdx`
+// that row keeps its exact screen position, else the usual view anchor.
+function commitUnfoldChange(mutate, pinIdx) {
+  const rowTop = i => tableRowOffsets ? tableRowOffsets[i] : i * tableRowH();
+  const scrollTop = physicalToLogicalScrollPx(tableBody.scrollTop);
+  const pinned = pinIdx >= 0 && pinIdx < currentViewEntries.length;
+  const pin = pinned ? { id: currentViewEntries[pinIdx].id, offset: rowTop(pinIdx) - scrollTop } : null;
+  const anchor = pinned ? null : captureViewAnchor(currentViewEntries, tableRowOffsets, tableBody);
+  const selected = state.selectedId;
+  const wasRow = !!selected && currentViewEntries.some(e => e.id === selected);
+  mutate();
+  unfoldRanges = normalizeContextRanges(unfoldRanges);
+  applyViewMembers(viewMembers);
+  if (wasRow && !currentViewEntries.some(e => e.id === state.selectedId)) unfoldLostSelection = state.selectedId;
+  syncTableRowsWidth();
+  restoreViewAnchor(pin || anchor, currentViewEntries, tableRowOffsets, tableBody, setTableScrollLogical);
+  renderVisibleRows();
+  updateMinimapRenderedRange();
+  updateMinimapSelectionMarkers();
+  updateRepeatMeta();
+  findRefresh();
+}
+
+// What a toggle on entry `entryId` would do: the window of one step either
+// side of its row (of the whole run for a folded one), and whether anything in
+// it is still hidden (reveal) or not (hide).
+function unfoldToggleWindow(entryId) {
+  if (unfoldBlockedReason()) return null;
+  const root = unfoldRoot(), all = root.entries;
+  const map = buildOrderIndexMap(root.id);
+  let first = map.get(entryId), last = first;
+  if (first === undefined) return null;
+  const run = repeatRunByEntry.get(entryId);
+  if (run && run.head.id === entryId && !repeatRunOpen(run)) last = map.get(run.members[run.members.length - 1].id);
+  // At least one line per side, so a short time step never does nothing.
+  const lo = Math.max(0, Math.min(first - 1, contextStepEdge(all, first, -1)));
+  const hi = Math.min(all.length, Math.max(last + 2, contextStepEdge(all, last, 1) + 1));
+  const base = rootIndicesOf(unfoldBase, root).sort((a, b) => a - b);
+  let reveal = false;
+  for (let i = lo, j = unfoldLowerBound(base, lo); i < hi && !reveal; i++) {
+    if (base[j] === i) j++; else if (!unfoldRangeHas(i)) reveal = true;
+  }
+  return { lo, hi, reveal };
+}
+// Double-click / Enter / row menu. Never changes the selection.
+function toggleSurroundings(entryId) {
+  const w = unfoldToggleWindow(entryId);
+  if (!w) return;
+  let idx = currentViewEntries.findIndex(e => e.id === entryId);
+  // Collapsing removes a revealed row itself: hold the line above its block.
+  if (!w.reveal) while (idx >= 0 && unfoldRevealed.has(currentViewEntries[idx].id)) idx--;
+  commitUnfoldChange(() => {
+    if (w.reveal) { unfoldRanges.push({ from: w.lo, to: w.hi }); return; }
+    // Only the blocks reaching into the window: a range can span many matches
+    // (Expand all), and those further away stay open.
+    const map = buildOrderIndexMap(unfoldRoot().id);
+    new Set(unfoldRevealed.values()).forEach(run => {
+      const from = map.get(run.first.id), to = map.get(run.last.id) + 1;
+      if (from < w.hi && to > w.lo) cutUnfoldRange(from, to);
+    });
+  }, idx);
+}
+// Takes [from, to) out of the unfolded ranges.
+function cutUnfoldRange(from, to) {
+  const out = [];
+  for (const r of unfoldRanges) {
+    if (r.from < from) out.push({ from: r.from, to: Math.min(r.to, from) });
+    if (r.to > to) out.push({ from: Math.max(r.from, to), to: r.to });
+  }
+  unfoldRanges = out;
+}
+// The band beside a revealed row: collapses its whole run of revealed rows.
+function collapseUnfoldRun(entryId) {
+  const run = unfoldRevealed.get(entryId);
+  if (!run) return;
+  const map = buildOrderIndexMap(unfoldRoot().id);
+  const from = map.get(run.first.id), to = map.get(run.last.id) + 1;
+  const first = currentViewEntries.findIndex(e => e.id === run.first.id);
+  commitUnfoldChange(() => cutUnfoldRange(from, to), first > 0 ? first - 1 : first + run.n);
+}
+// A filler row click. A step row holds the run it grows from; "… N lines"
+// holds the side the selection is on.
+function revealUnfoldLines(filler, key) {
+  const keyRow = key === "" ? -1 : currentViewEntries.findIndex(e => e.id === key);
+  let pinIdx;
+  if (filler.kind === "more") pinIdx = filler.side === "top" ? keyRow : keyRow + 1;
+  else {
+    const sel = state.selectedId ? buildOrderIndexMap(unfoldRoot().id).get(state.selectedId) : undefined;
+    pinIdx = sel !== undefined && sel >= filler.to ? keyRow + 1 : Math.max(keyRow, 0);
+  }
+  commitUnfoldChange(() => unfoldRanges.push({ from: filler.from, to: filler.to }), pinIdx);
+}
+// The Filtered toolbar's three buttons; each sets an absolute state.
+function expandAroundAllViewMatches() {
+  if (unfoldBlockedReason()) return;
+  const root = unfoldRoot(), all = root.entries;
+  commitUnfoldChange(() => {
+    unfoldRanges = rootIndicesOf(unfoldBase, root).map(i => ({
+      from: Math.max(0, contextStepEdge(all, i, -1)), to: Math.min(all.length, contextStepEdge(all, i, 1) + 1),
+    }));
+  });
+}
+function setAllUnfolded(expanded) {
+  if (unfoldBlockedReason()) return;
+  const n = unfoldRoot().entries.length;
+  commitUnfoldChange(() => { unfoldRanges = expanded ? [{ from: 0, to: n }] : []; });
+}
+function updateUnfoldToolbar() {
+  const reason = unfoldBlockedReason();
+  const root = unfoldRoot();
+  const left = !reason && root.entries.length - unfoldBase.length - unfoldRevealed.size > 0;
+  const set = (btn, disabled, why) => { btn.disabled = disabled; setDisabledReason(btn, why); };
+  set(btnUnfoldAround, !!reason, reason);
+  set(btnUnfoldAll, !left, reason || "nothing left to expand");
+  set(btnUnfoldCollapse, !!reason || !unfoldRevealed.size, reason || "nothing is unfolded");
+}
+
+// Ctrl+Up/Down in the Filtered view: the previous/next match, skipping
+// unfolded lines.
+function moveViewMatchSelection(delta) {
+  const entries = currentViewEntries;
+  if (!entries.length) return;
+  const isMatch = e => !unfoldRevealed.has(e.id) && !e._tempAnchor;
+  let from = state.selectedId ? entries.findIndex(e => e.id === state.selectedId) : -1;
+  if (from === -1) {
+    const topId = topVisibleEntryId(entries, tableRowOffsets, physicalToLogicalScrollPx(tableBody.scrollTop), tableRowH());
+    from = entries.findIndex(e => e.id === topId) + (delta > 0 ? -1 : 1);
+  }
+  for (let i = from + delta; i >= 0 && i < entries.length; i += delta) {
+    if (isMatch(entries[i])) { selectEntry(entries[i].id, { scroll: true, index: i }); return; }
+  }
+}
+
+// Filler rows of one row (or above row 0), see buildUnfoldFillers.
+function appendUnfoldFillers(frag, key, viewportW) {
+  const out = [];
+  const list = unfoldFillers.get(key);
+  if (!list) return out;
+  const timeMode = contextExpandStepUnit === "time";
+  list.forEach((f, fi) => {
+    const row = document.createElement("div");
+    row.style.height = CONTEXT_STRIP_HEIGHT + "px";
+    let iconHtml, label;
+    if (f.kind === "pruned") {
+      row.className = "ctx-gap-placeholder ctx-pruned";
+      iconHtml = ICON_FILE_PRUNED;
+      label = row.title = prunedPlaceholderText(f.cut);
+    } else {
+      const n = (f.to - f.from).toLocaleString("de-DE"), lines = f.to - f.from === 1 ? " line" : " lines";
+      row.className = "ctx-gap-placeholder" + (f.kind === "more" ? " ctx-show-more" : "");
+      row.title = f.kind === "more"
+        ? "Click to reveal " + (timeMode ? formatMs(contextExpandStepMs) + " more" : n + " more" + lines)
+        : "Click to reveal these lines";
+      iconHtml = f.kind === "more" ? ICON_PLUS_SMALL : ICON_ELLIPSIS;
+      label = f.kind === "more" ? "Show more (+" + (timeMode ? formatMs(contextExpandStepMs) : n) + ")" : n + lines;
+      row.addEventListener("click", () => revealUnfoldLines(f, key));
+    }
+    row.innerHTML = '<span class="ctx-filler-inner"' + (viewportW ? ' style="width:' + viewportW + 'px"' : '') + '>' +
+      '<span class="ctx-gap-icon">' + iconHtml + '</span><span>' + escapeHtml(label) + '</span></span>';
+    row._syncKey = "uf:" + key + ":" + fi;
+    row._syncToken = f.kind + ":" + f.from + ":" + f.to; // what the click listener captures (besides the key)
+    frag.appendChild(row);
+    out.push(row);
+  });
+  return out;
+}
+
+// The collapse band beside a revealed row (one slice of its run's line).
+function unfoldBandHtml(e, zero) {
+  const run = unfoldRevealed.get(e.id);
+  const top = run.first === e, bottom = run.last === e;
+  let tip = "Collapse " + run.n + (run.n === 1 ? " line" : " lines");
+  if (run.n > 1) tip += " (" + timeOfDayText(run.first, zero) + " \u2013 " + timeOfDayText(run.last, zero) + ")";
+  return '<button type="button" class="ctx-run-line unfold-band' + (top ? " ctx-run-top" : "") + (bottom ? " ctx-run-bottom" : "") +
+    '" data-run-id="' + escapeHtml(run.first.id) + '" title="' + escapeHtml(tip) + '"></button>';
+}
+function wireUnfoldBand(row, entryId) {
+  const btn = row.querySelector(":scope > .unfold-band");
+  const hover = on => tableRows.querySelectorAll('.unfold-band[data-run-id="' + CSS.escape(btn.dataset.runId) + '"]')
+    .forEach(x => x.classList.toggle("ctx-run-hover", on));
+  btn.addEventListener("mouseenter", () => hover(true));
+  btn.addEventListener("mouseleave", () => hover(false));
+  btn.addEventListener("focus", () => hover(true));
+  btn.addEventListener("blur", () => hover(false));
+  btn.addEventListener("click", ev => { ev.stopPropagation(); collapseUnfoldRun(entryId); });
+  btn.addEventListener("dblclick", ev => ev.stopPropagation());
+}
+
+/* ---------- The two jumps out of a filtered view ---------- */
+
+// Shows the entry selected in node `targetId`'s Filtered view at the screen
+// position it has now. Back returns here.
+function showEntryInNode(targetId, entry, rowEl, scrollEl) {
+  commitCurrentNavPosition();
+  const offset = rowEl && scrollEl ? captureRowScreenOffset(rowEl, scrollEl) : null;
+  if (state.levelFilter.size && !applyLevelFilter([entry]).length) state.levelFilter.clear();
+  applySelection(entry.id); // while the outgoing view is still the active one
+  state.activeId = targetId;
+  state.multiSelect = new Set();
+  state.logMultiSelect = new Set();
+  state.entriesView = "filter";
+  state.scrollTargetId = entry.id;
+  state.scrollTargetOffset = offset;
+  nodeLastView.set(targetId, "filter");
+  applyFhView(fhLayout === "stacked" ? "stacked" : "filter", true);
+  render();
+  updateDetailPanel();
+  pushNavWaypoint();
+}
+// The nearest ancestor of the active node whose result holds the entry (the
+// root file always does). No-op on a file node.
+function showInParentFilter(entry, rowEl, scrollEl) {
+  const node = state.nodes[state.activeId];
+  if (!node || node.type === "file") return;
+  let id = node.parentId;
+  while (state.nodes[id] && state.nodes[id].type !== "file" && !getEntries(id).includes(entry)) id = state.nodes[id].parentId;
+  if (state.nodes[id]) showEntryInNode(id, entry, rowEl, scrollEl);
+}
+function showInFullLog(entry, rowEl, scrollEl) {
+  const node = state.nodes[state.activeId];
+  if (!node || node.type === "file") return;
+  showEntryInNode(getRootFileId(state.activeId), entry, rowEl, scrollEl);
+}
+// The real log entry behind a row (a link pair stands for its first entry).
+function realEntryOf(e) { return e.isPair ? getTupleEntries(e)[0] : entryIndex[e.id]; }
+
+// Double-click on a Filtered row: a plain-text root opens the editor at that
+// line, a pair row leads to the full log, anything else unfolds in place.
+function filteredRowDoubleClick(e, row) {
+  if (filteredTextMode) jumpAfterPip(revealInHighlightView, [e, row, tableBody]);
+  else if (e.isPair) jumpAfterPip(showInFullLog, [realEntryOf(e), row, tableBody]);
+  else toggleSurroundings(e.id);
 }
 
 // Set by the tail engine right before a live-update render:
@@ -32075,7 +32601,9 @@ function renderVisibleRows(reuseRows) {
       const centerIdx = Math.min(findOffsetIndex(tableRowOffsets, scrollTop), Math.max(0, total - 1));
       start = Math.max(0, centerIdx - pad);
       end = Math.min(total, findOffsetIndex(tableRowOffsets, scrollTop + viewportH) + pad + 1);
-      top = logicalToPhysicalScrollPx(tableRowOffsets[start]);
+      // Row 0 brings the fillers above it (offsets[0]) along in its group.
+      const groupTop = start ? tableRowOffsets[start] : 0;
+      top = logicalToPhysicalScrollPx(groupTop);
       // #tableRows' own rendered height is always the TRUE (uncompressed) row
       // heights — only its top offset is compressed — so top-anchoring it via
       // logicalToPhysicalScrollPx alone can push its true bottom edge past
@@ -32089,7 +32617,7 @@ function renderVisibleRows(reuseRows) {
       // computeTableSpacerContentHeight assumed. Bottom-anchoring at the tail
       // instead keeps the true rendered box within the capped spacer always.
       if (tableScrollHeightScale !== 1 && end === total) {
-        top = Math.min(top, detectMaxTableScrollPx() - (tableRowOffsets[end] - tableRowOffsets[start]));
+        top = Math.min(top, detectMaxTableScrollPx() - (tableRowOffsets[end] - groupTop));
       }
     } else {
       const maxVisible = Math.ceil(viewportH / flatRowH) + pad * 2;
@@ -32146,7 +32674,7 @@ function renderVisibleRows(reuseRows) {
   // own measured gap (per group, against the parent's result — see
   // computeGapEntries), or, under a column sort, the chronological Δt
   // renderTable captured before sorting (buildViewDeltaMap).
-  const rc = { total, ctxNode, mm, columnDefs, messageVisible, syntax, textMode: filteredTextMode, zero: filteredTextMode ? null : timeZeroContext(), deltaMap: filterViewDeltaMap(), prunedMarks: prunedRowMarks(activeNode) };
+  const rc = { total, ctxNode, mm, columnDefs, messageVisible, syntax, textMode: filteredTextMode, zero: filteredTextMode ? null : timeZeroContext(), deltaMap: filterViewDeltaMap(), prunedMarks: prunedRowMarks(activeNode), fillerW: unfoldFillers.size ? tableBody.clientWidth : 0 };
   let groups;
   if (reuse) {
     for (let i = w.start; i < start; i++) w.groups[i - w.start].forEach(el => el.remove());
@@ -32195,6 +32723,7 @@ function prunedRowMarks(node) {
   const marks = new Map();
   const all = node.entries;
   for (const cut of node.pruned.cuts) {
+    if (unfoldPrunedShown.has(cut)) continue; // has its own placeholder row in the unfolded area
     if (cut.at < all.length) {
       const m = marks.get(all[cut.at].id) || {};
       m.before = cut;
@@ -32216,7 +32745,7 @@ function filterRowDeltaMs(i, e, deltaMap) {
   let prevE = i > 0 ? currentViewEntries[i - 1] : null;
   if (prevE && repeatRunByEntry.size) {
     const pr = repeatRunByEntry.get(prevE.id);
-    if (pr && pr.head === prevE && !repeatExpanded.has(prevE.id)) prevE = pr.members[pr.members.length - 1];
+    if (pr && pr.head === prevE && !repeatRunOpen(pr)) prevE = pr.members[pr.members.length - 1];
   }
   return deltaMap ? (deltaMap.has(e.id) ? deltaMap.get(e.id) : null)
     : (prevE && !isPlainTextFormat(e.formatId)) ? (e.ts - prevE.ts) : null;
@@ -32239,7 +32768,7 @@ function appendLogRow(frag, i, rc) {
   // expanded run get the gutter bar (last one closes it).
   const repeatRun = repeatRunByEntry.size ? repeatRunByEntry.get(e.id) : undefined;
   const repeatHead = !!repeatRun && repeatRun.head === e;
-  if (repeatHead && repeatExpanded.has(e.id)) cls += " repeat-head-open";
+  if (repeatHead && repeatRunOpen(repeatRun)) cls += " repeat-head-open";
   if (repeatRun && !repeatHead) cls += " repeat-member" + (repeatRun.members[repeatRun.members.length - 1] === e ? " repeat-member-last" : "");
 
   let bracketHtml = "";
@@ -32267,6 +32796,13 @@ function appendLogRow(frag, i, rc) {
       bracketHtml = '<span class="ctx-bracket"></span>';
       if (rc.ctxNode._anchorIds.has(e.id)) bracketHtml += '<span class="ctx-anchor-dot" title="Reference entry"></span>';
     }
+  }
+  // While something is unfolded: the accent dot on matches, the collapse band
+  // on revealed rows, both in the gutter lane (the text never shifts).
+  const revealedRow = unfoldRevealed.has(e.id);
+  if (unfoldRevealed.size) {
+    if (revealedRow) { cls += " unfold-row"; bracketHtml += unfoldBandHtml(e, rc.zero); }
+    else if (!e._tempAnchor && !pinnedOnlyIds.has(e.id)) { cls += " unfold-match"; bracketHtml += '<span class="ctx-anchor-dot unfold-dot" title="Match"></span>'; }
   }
   const deltaMs = filterRowDeltaMs(i, e, rc.deltaMap);
 
@@ -32350,7 +32886,8 @@ function appendLogRow(frag, i, rc) {
   row._syncToken = e; // the listeners below capture the entry object
   row.addEventListener("click", ev => handleLogRowClick(ev, e.id, currentViewEntries, selectEntry));
   row.addEventListener("contextmenu", ev => { ev.preventDefault(); captureCtxSelection(ev.currentTarget); selectRowForContextMenu(e.id, selectEntry); openContextMenu(ev, e); });
-  row.addEventListener("dblclick", () => jumpAfterPip(revealInHighlightView, [e, row, tableBody]));
+  row.addEventListener("dblclick", () => filteredRowDoubleClick(e, row));
+  if (revealedRow) wireUnfoldBand(row, e.id);
   if (repeatHead) {
     // The badge expands/collapses the run inline; it selects the head but must not reach the row's own click/dblclick.
     const badge = row.querySelector(".repeat-badge");
@@ -32363,9 +32900,10 @@ function appendLogRow(frag, i, rc) {
       badge.addEventListener("dblclick", ev => ev.stopPropagation());
     }
   }
+  const lead = i === 0 ? appendUnfoldFillers(frag, "", rc.fillerW) : [];
   frag.appendChild(row);
   const noteRow = appendNoteRow(frag, e);
-  return noteRow ? [row, noteRow] : [row];
+  return lead.concat(noteRow ? [row, noteRow] : [row], appendUnfoldFillers(frag, e.id, rc.fillerW));
 }
 
 // Shared by renderVisibleRows/renderHighlightVisibleRows: appends a note-row
@@ -37680,7 +38218,7 @@ function expandRepeatHeads(entries) {
   const out = [], seen = new Set();
   for (const e of entries) {
     const run = repeatRunByEntry.get(e.id);
-    const list = run && run.head === e && !repeatExpanded.has(e.id) ? run.members : [e];
+    const list = run && run.head === e && !repeatRunOpen(run) ? run.members : [e];
     for (const m of list) if (!seen.has(m.id)) { seen.add(m.id); out.push(m); }
   }
   return out;
@@ -38444,6 +38982,11 @@ function moveSelection(delta) {
       const insertIdx = tempAnchorInsertIndex(entries, anchorEntry);
       idx = delta > 0 ? insertIdx - 1 : insertIdx; // land on the correct-side neighbor, since insertIdx itself isn't a real row
     }
+  }
+  // A collapse removed the selected row: continue from where it was.
+  if (idx === -1 && state.selectedId && state.selectedId === unfoldLostSelection && entryIndex[state.selectedId]) {
+    const insertIdx = tempAnchorInsertIndex(entries, entryIndex[state.selectedId]);
+    idx = delta > 0 ? insertIdx - 1 : insertIdx;
   }
   idx = idx === -1 ? (delta > 0 ? 0 : entries.length - 1) : Math.min(entries.length - 1, Math.max(0, idx + delta));
   selectEntry(entries[idx].id, { scroll: true, index: idx });
@@ -46670,6 +47213,8 @@ const ctxFilterForColumnLabel = el("#ctxFilterForColumnLabel");
 const ctxExtractMessage = el("#ctxExtractMessage");
 const ctxPairWith = el("#ctxPairWith");
 const ctxWhyRow = el("#ctxWhyRow");
+const ctxSurround = el("#ctxSurround"), ctxSurroundLabel = el("#ctxSurroundLabel");
+const ctxShowParent = el("#ctxShowParent"), ctxShowLog = el("#ctxShowLog");
 const ctxOpenInVs = el("#ctxOpenInVs");
 const ctxOpenInRider = el("#ctxOpenInRider");
 const ctxAddToSelection = el("#ctxAddToSelection");
@@ -46788,6 +47333,7 @@ function openContextMenu(ev, entry) {
     currentLayoutTier !== "phone" && buildNumericExtractPattern(entryColumnValue(entry, "message")) !== null ? "" : "none";
   // "Pair with…": a real row only (never a link-view pair gutter), and only where timestamps exist.
   ctxPairWith.style.display = !entry.isPair && bookmarkable && !isPlainTextFormat(entry.formatId) ? "" : "none";
+  syncCtxRowViewItems(ev, entry);
   // "Why is this row here?": a real row only (the explanation is per log entry, never a link-view pair).
   ctxWhyRow.style.display = !entry.isPair && entryIndex[entry.id] ? "" : "none";
   // IDE Integration: row-level (not column-gated like "Filter for this
@@ -46811,6 +47357,43 @@ function openContextMenu(ev, entry) {
   fitPopupToViewport(contextMenu);
 }
 function closeContextMenu() { contextMenu.classList.add("hidden"); closeAddToSelectionMenu(); ctxEntry = null; }
+
+// The row menu's "Show surroundings" / "Show in parent filter" / "Show in full
+// log": surroundings on Filtered rows, the jumps there and in the Link view,
+// never on a file node (it is the full log).
+let ctxRowEl = null, ctxRowScroll = null;
+function syncCtxRowViewItems(ev, entry) {
+  const target = ev && ev.target && ev.target.closest ? ev.target : null;
+  const inTable = !!target && !!target.closest("#tableRows");
+  const inLink = !!target && !!target.closest("#linkWrap");
+  ctxRowEl = target ? target.closest(inLink ? ".pair-row" : ".log-row") : null;
+  ctxRowScroll = inLink ? linkScroll : tableBody;
+  const node = state.nodes[state.activeId];
+  const jumps = (inTable || inLink) && !!node && node.type !== "file";
+  ctxShowParent.style.display = jumps ? "" : "none";
+  ctxShowLog.style.display = jumps ? "" : "none";
+  const surround = inTable && !filteredTextMode && !entry.isPair;
+  ctxSurround.style.display = surround ? "" : "none";
+  if (!surround) return;
+  const reason = unfoldBlockedReason();
+  const w = reason ? null : unfoldToggleWindow(entry.id);
+  ctxSurroundLabel.textContent = w && !w.reveal ? "Hide surroundings" : "Show surroundings";
+  ctxSurround.classList.toggle("disabled", !w);
+  ctxSurround.title = reason || "";
+}
+ctxSurround.addEventListener("click", ev => {
+  ev.stopPropagation();
+  const entry = ctxEntry;
+  if (!entry || ctxSurround.classList.contains("disabled")) return;
+  closeContextMenu();
+  toggleSurroundings(entry.id);
+});
+[[ctxShowParent, showInParentFilter], [ctxShowLog, showInFullLog]].forEach(([item, jump]) => item.addEventListener("click", ev => {
+  ev.stopPropagation();
+  const entry = ctxEntry;
+  closeContextMenu();
+  if (entry) jumpAfterPip(jump, [realEntryOf(entry), ctxRowEl, ctxRowScroll]);
+}));
 
 // Both create a unified "timerange" node with only one bound set, rather
 // than the legacy single-bound "after"/"before" types — same result, but now
@@ -47922,6 +48505,9 @@ const TOOLBAR_HINTS = {
   ctxExpandAround: { desc: "Reveal the hidden lines around every match." },
   ctxExpandAll: { desc: "Reveal every hidden line between the matches." },
   ctxCollapseAll: { desc: "Hide the revealed lines again and show only the matches." },
+  unfoldAround: { desc: "Show the lines around every match." },
+  unfoldAll: { desc: "Show every line of the log between the matches." },
+  unfoldCollapse: { desc: "Hide the surrounding lines again and show only the matches." },
   "toggle-pin": { desc: "Keep bookmarked rows in the Filtered view even when the filter would hide them." },
   "toggle-notes": { desc: "Show or hide the notes attached to rows." },
   "toggle-multiline": { desc: "Show every line of multi-line messages instead of only the first." },
@@ -53682,8 +54268,8 @@ const SHORTCUT_ACTIONS = [
   { id: "findInView",    group: "Find", label: "Find in the current view (find bar)", default: { ctrl: true, key: "f" } },
   { id: "findNext",      group: "Find", label: "Find bar: next match",                default: { key: "f3" } },
   { id: "findPrev",      group: "Find", label: "Find bar: previous match",            default: { shift: true, key: "f3" } },
-  { id: "nextMatch",     group: "Find", label: "Context view: next filter match",     default: { ctrl: true, key: "arrowdown" } },
-  { id: "prevMatch",     group: "Find", label: "Context view: previous filter match", default: { ctrl: true, key: "arrowup" } },
+  { id: "nextMatch",     group: "Find", label: "Next filter match (skips surrounding lines)",     default: { ctrl: true, key: "arrowdown" } },
+  { id: "prevMatch",     group: "Find", label: "Previous filter match (skips surrounding lines)", default: { ctrl: true, key: "arrowup" } },
   { id: "viewTab1",      group: "Views & panels", label: "Switch to View Selector tab 1",       default: { ctrl: true, key: "1" } },
   { id: "viewTab2",      group: "Views & panels", label: "Switch to View Selector tab 2",       default: { ctrl: true, key: "2" } },
   { id: "viewTab3",      group: "Views & panels", label: "Switch to View Selector tab 3",       default: { ctrl: true, key: "3" } },
@@ -53695,6 +54281,9 @@ const SHORTCUT_ACTIONS = [
   { id: "toggleFocus",   group: "Views & panels", label: "Toggle Focus Mode (fullscreen, desktop app only)", default: { key: "f11" } },
   { id: "zoomIn",        group: "Views & panels", label: "Increase UI font size",               default: { ctrl: true, key: "+" } },
   { id: "zoomOut",       group: "Views & panels", label: "Decrease UI font size",               default: { ctrl: true, key: "-" } },
+  { id: "showSurroundings", group: "Rows", label: "Show surroundings",       default: { key: "enter" } },
+  { id: "showInParent",  group: "Rows", label: "Show in parent filter",       default: { shift: true, key: "enter" } },
+  { id: "showInLog",     group: "Rows", label: "Show in full log",            default: { ctrl: true, key: "enter" } },
   { id: "bookmark",      group: "Rows", label: "Bookmark the selected row",           default: { key: "b" } },
   { id: "addNote",       group: "Rows", label: "Add/edit a note on the selected row", default: { alt: true, key: "n" } },
   { id: "copyForTicket", group: "Rows", label: "Copy selected rows for ticket",       default: { ctrl: true, shift: true, key: "c" } },
@@ -53730,9 +54319,8 @@ const FIXED_SHORTCUTS = [
   { label: "Move selection up/down",                  display: ["↑", "↓"] },
   { label: "Navigate the tree (row focused); ←/→ collapse/expand", display: ["↑", "↓", "←", "→"] },
   { label: "Jump to Filtered view (filter selected in tree)", display: ["Enter"] },
-  { label: "Same as double-click (row selected in Filtered/Stacked)", display: ["Enter"] },
   { label: "Right-click a row — filter before/after",  display: null },
-  { label: "Double-click a row — jump to it in the full log", display: null },
+  { label: "Double-click a row — show or hide its surroundings", display: null },
 ];
 
 let shortcutBindingOverrides = {};
@@ -57605,7 +58193,9 @@ document.addEventListener("keydown", ev => {
   if (matchesShortcut(ev, "nextMatch") || matchesShortcut(ev, "prevMatch")) {
     if (state.focusRegion === "entries" && extractWrap.style.display === "none" && fhSplit.style.display !== "none") {
       ev.preventDefault();
-      moveContextMatchSelection(matchesShortcut(ev, "nextMatch") ? 1 : -1);
+      const delta = matchesShortcut(ev, "nextMatch") ? 1 : -1;
+      if (state.entriesView !== "filter") moveContextMatchSelection(delta);
+      else if (linkWrap.style.display === "none") moveViewMatchSelection(delta);
       return;
     }
   }
@@ -57796,22 +58386,12 @@ document.addEventListener("keydown", ev => {
     return;
   }
 
-  // Enter on a single selected row in the Filtered view (or the Filtered
-  // pane, bottom half, of the Stacked view — same entriesView === "filter"
-  // rows either way) mirrors that row's own dblclick handler
-  // (revealInHighlightView, see its comment above): centre the Highlight
-  // view on the entry without touching the Filter view's own scroll/filter
-  // state. Only fires for a single selection — with a multi-select active
-  // (state.logMultiSelect) Enter has no obvious single target, so it's left
-  // alone.
-  if (ev.key === "Enter" && !ev.altKey && state.focusRegion === "entries" && state.entriesView === "filter" &&
-      state.selectedId && !state.logMultiSelect.size) {
-    const entry = entryIndex[state.selectedId];
-    if (entry) {
-      ev.preventDefault();
-      const rowEl = tableRows.querySelector('[data-entry-id="' + CSS.escape(entry.id) + '"]');
-      jumpAfterPip(revealInHighlightView, [entry, rowEl, tableBody]);
-    }
+  // Enter / Shift+Enter / Ctrl+Enter on the single selected row of a filtered
+  // view (rebindable): surroundings (the double-click), parent filter, full
+  // log. Left alone with a multi-selection: there is no single target.
+  const rowAction = ["showSurroundings", "showInParent", "showInLog"].find(id => matchesShortcut(ev, id));
+  if (rowAction && state.focusRegion === "entries" && state.entriesView === "filter" && !state.logMultiSelect.size) {
+    if (runRowShortcut(rowAction)) ev.preventDefault();
     return;
   }
 
@@ -58036,6 +58616,21 @@ document.addEventListener("mousedown", ev => {
 // viewer or a folder view — is what is actually shown. A live active node is
 // part of that: with the tree cursor on an unloaded entry (placeCursorOnUnloaded)
 // nothing is shown, and state.selectedId still names the hidden file's row.
+function runRowShortcut(action) {
+  const onTable = fhActiveTab !== "table" && fhActiveTab !== "plot";
+  const inLink = onTable && linkWrap.style.display !== "none";
+  const pair = inLink && linkSelectedPairIndex != null && linkPairsData[linkSelectedPairIndex];
+  const entry = pair ? realEntryOf(pair.pair) : entryIndex[state.selectedId] || (selectedEntry() && realEntryOf(selectedEntry()));
+  if (!entry) return false;
+  const rowEl = onTable && !inLink ? tableRows.querySelector('[data-entry-id="' + CSS.escape(state.selectedId) + '"]') : null;
+  if (action === "showInParent") jumpAfterPip(showInParentFilter, [entry, rowEl, tableBody]);
+  else if (action === "showInLog" || inLink) jumpAfterPip(showInFullLog, [entry, rowEl, tableBody]);
+  else if (!onTable) jumpAfterPip(revealInFilteredView, [entry]); // Table/Plot: like their double-click
+  else if (filteredTextMode) jumpAfterPip(revealInHighlightView, [entry, rowEl, tableBody]);
+  else toggleSurroundings(state.selectedId);
+  return true;
+}
+
 function logKeysActive() {
   return state.focusRegion === "entries" && extractWrap.style.display === "none" &&
     !state.inlineViewer && !state.folderView && !!state.nodes[state.activeId];
@@ -63766,6 +64361,12 @@ btnWrapMsg.forEach(b => b.innerHTML = ICON_WRAP);
 btnColumns.forEach(b => b.innerHTML = ICON_COLUMNS);
 btnSubstitutions.forEach(b => b.innerHTML = ICON_SUBSTITUTE);
 btnRepeat.forEach(b => b.innerHTML = ICON_REPEAT);
+btnUnfoldAround.innerHTML = ICON_EXPAND_AROUND;
+btnUnfoldAll.innerHTML = ICON_EXPAND_ALL;
+btnUnfoldCollapse.innerHTML = ICON_COLLAPSE_ALL;
+btnUnfoldAround.addEventListener("click", expandAroundAllViewMatches);
+btnUnfoldAll.addEventListener("click", () => setAllUnfolded(true));
+btnUnfoldCollapse.addEventListener("click", () => setAllUnfolded(false));
 btnRepeatMenu.forEach(b => b.innerHTML = ICON_CARET_DOWN);
 updateRepeatButton();
 btnTextMatchHighlight.forEach(b => b.innerHTML = ICON_TEXT_MATCH_HIGHLIGHT);
