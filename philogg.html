@@ -21742,6 +21742,7 @@ function showFhTab(tab) {
 // follows right away, so the off-log branch skips its own to avoid drawing
 // the Table/Plot twice.
 function applyFhView(view, renderFollows) {
+  freezeLeftNavPlace();
   if (phoneViewsOnly()) view = "filter"; // phone shows Filtered only; no caller may land elsewhere
   if (view === "text" && !activeRootIsText()) view = "filter"; // no Text tab on a log file
   if (isOffLogTab(view)) {
@@ -22032,10 +22033,20 @@ function updateNavHistoryButtons() {
   btnNavForward.title = canForward ? "Forward to: " + navWaypointLabel(navHistory[navHistoryIndex + 1]) : "Forward";
 }
 
-// A1 — called from render() whenever state.activeId actually changed.
+// Freezes the place a node switch is leaving, once per switch and before the
+// first tab change that comes with it: afterwards fhActiveTab is the new
+// node's tab, and Back would restore that one.
+let navLeaveFrozen = false;
+function freezeLeftNavPlace() {
+  if (navLeaveFrozen || state.activeId === lastActiveIdForReveal) return;
+  navLeaveFrozen = true;
+  commitCurrentNavPosition();
+}
+
+// A1 — called from render() whenever state.activeId actually changed, after
+// freezeLeftNavPlace().
 function recordNavVisit() {
   if (navigatingHistory) return;
-  commitCurrentNavPosition(); // freeze the place we are leaving, against the still-outgoing DOM
   pushNavWaypoint({ deferPosition: true });
 }
 
@@ -22256,6 +22267,8 @@ let pairPick = null; // "Pair with…" pick mode: { startEntry, rootId, rootIds:
 function renderInner() {
   validatePairPick();
   if (state.activeId !== lastActiveIdForReveal) {
+    freezeLeftNavPlace();
+    navLeaveFrozen = false;
     const prevNode = state.nodes[lastActiveIdForReveal];
     lastActiveIdForReveal = state.activeId;
     const activeNode = state.nodes[state.activeId];
