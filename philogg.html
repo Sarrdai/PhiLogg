@@ -2688,32 +2688,25 @@
     gap:10px; color:var(--text-tertiary); text-align:center; padding:40px;
   }
   #emptyState .empty-icon{color:var(--text-tertiary); opacity:.6;}
-  /* Start screen (no file loaded): a drop zone with real open buttons and the key shortcuts.
+  /* Start screen (no file loaded): heading, open buttons, one line of text and the Recent list,
+     centered without a frame. The dashed drop area appears only while a file is dragged over.
      The other #emptyState texts ("No file selected", "<name> is not loaded") stay plain. */
-  #emptyState .start-actions, #emptyState .start-kbds{display:none;}
+  #emptyState .start-actions, #emptyState.start .empty-icon{display:none;}
   #emptyState .start-zone{display:flex; flex-direction:column; align-items:center; gap:10px;}
-  #emptyState.start .start-zone{
-    gap:14px; width:min(440px, 100%); padding:34px 28px;
-    border:1.5px dashed var(--border-soft); border-radius:14px;
-    background:color-mix(in srgb, var(--bg-panel) 60%, transparent);
+  #emptyState.start{position:relative;}
+  #emptyState.start .start-zone{gap:14px; width:min(420px, 100%);}
+  #emptyState.start.drag-over::after{
+    content:""; position:absolute; inset:10px; pointer-events:none;
+    border:1.5px dashed var(--accent); border-radius:14px; background:var(--accent-soft);
   }
-  #emptyState.start.drag-over .start-zone{border-color:var(--accent); background:var(--accent-soft);}
-  #emptyState.start h2{font-size:16px; font-weight:650; color:var(--text-primary);}
-  #emptyState.start p{color:var(--text-secondary); font-size:13px; max-width:340px;}
-  #emptyState.start .empty-icon{
-    width:46px; height:46px; border-radius:12px; display:flex; align-items:center; justify-content:center;
-    background:var(--accent-soft); color:var(--accent-strong); opacity:1;
-  }
-  #emptyState.start .start-actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;}
-  #emptyState.start .start-kbds{
-    display:flex; gap:6px 14px; flex-wrap:wrap; justify-content:center; max-width:380px;
-    font-size:12px; color:var(--text-tertiary); margin-top:2px;
-  }
-  #emptyState .start-kbds kbd{
-    display:inline-block; font:600 10.5px/1 var(--font-ui); padding:3px 5px; border-radius:4px;
-    border:1px solid var(--border-soft); border-bottom-width:2px; color:var(--text-secondary); background:var(--bg-popover);
-  }
-  #emptyState .start-kbds .sk-combo{display:inline-flex; gap:3px; margin-right:5px; vertical-align:middle;}
+  #emptyState.start h2{font-size:18px; font-weight:650; color:var(--text-primary);}
+  #emptyState.start p{font-size:13px;}
+  #emptyState.start .start-actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:center;}
+  /* Nothing to drag from on the phone; the button goes full width as the one touch target. */
+  body.layout-phone #emptyState.start{padding:20px;}
+  body.layout-phone #emptyState.start p{display:none;}
+  body.layout-phone #emptyState.start .start-actions{width:100%;}
+  body.layout-phone #startOpenFiles{flex:1; min-height:44px; font-size:14px;}
   body.layout-phone #startOpenFolder, #startOpenFolder[hidden]{display:none;}
 
   /* Inline viewers (ZIP feature, this session): a non-log ZIP entry of a
@@ -5495,18 +5488,29 @@
   }
   .recent-row:hover .rr-x, .recent-row:focus-visible .rr-x{visibility:visible;}
   .rr-x:hover{background:var(--btn-hover); color:var(--text-primary);}
+  /* Start screen list: one quiet line per entry (name, dimmed directory, time); the rest is in the tooltip. */
   #emptyState .start-recent{display:none;}
-  #emptyState.start .start-recent{
-    display:flex; flex-direction:column; gap:1px; width:100%; margin-top:2px;
-    border-top:1px solid var(--hairline); padding-top:6px; text-align:left;
-  }
+  #emptyState.start .start-recent{display:flex; flex-direction:column; width:100%; margin-top:10px; text-align:left;}
   #emptyState.start .start-recent:empty{display:none;}
-  #emptyState .start-recent .recent-row .rr-name{font-size:12px;}
+  #startRecent .recent-head{font:12px var(--font-ui); letter-spacing:0; text-transform:none; padding:0 10px 4px;}
+  #startRecent .recent-clear{font-size:12px;}
+  #startRecent .recent-row{display:flex; gap:10px; min-height:32px; padding:0 10px;}
+  #startRecent .rr-ic{flex:none; width:14px;}
+  #startRecent .rr-name{flex:0 1 auto; min-width:0; font:500 13px var(--font-ui);}
+  #startRecent .rr-sub{flex:1 1 0; min-width:0; font-size:12px;}
+  #startRecent .rr-meta{flex:none; font-size:12px;}
+  #startRecent .recent-row.missing .rr-when{color:var(--level-error);}
+  /* The x takes the time's place on hover instead of reserving a column. */
+  #startRecent .rr-x{display:none;}
+  body:not(.layout-phone) #startRecent .recent-row:hover .rr-x, body:not(.layout-phone) #startRecent .recent-row:focus-visible .rr-x{display:grid;}
+  body:not(.layout-phone) #startRecent .recent-row:hover .rr-when, body:not(.layout-phone) #startRecent .recent-row:focus-visible .rr-when{display:none;}
   body.layout-phone .recent-row{min-height:40px;}
   body.layout-phone #startRecent .recent-row{min-height:44px;}
-  body.layout-phone #startRecent .rr-sub, body.layout-phone .recent-row .rr-x{display:none;}
-  body.layout-phone .recent-row .rr-x{display:grid; visibility:visible;}
-  body.layout-phone #startRecent .rr-x{display:grid; visibility:visible;}
+  body.layout-phone #startRecent .rr-sub{display:none;}
+  body.layout-phone #startRecent .rr-name{flex:1 1 auto; font-size:14px;}
+  /* The start list removes by long-press on the phone, so its rows carry no x. */
+  body.layout-phone #openMenuRecent .rr-x{display:grid; visibility:visible;}
+  body.layout-phone #startRecent .recent-row{user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
   #saveMenu .ctx-item.disabled{color:var(--text-tertiary); cursor:not-allowed;}
   #saveMenu .ctx-note{max-width:none;}
   #saveMenu .ctx-note.hidden{display:none;}
@@ -7063,14 +7067,13 @@
         <div class="empty-icon">
           <svg width="34" height="34" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1"><path d="M4 1.5h5.5L12.5 4.5V14.5H4Z"/><path d="M9.3 1.5V4.7H12.5"/><path d="M5.7 8h4.6M5.7 10h4.6M5.7 12h3"/></svg>
         </div>
-        <h2>Drop log files or a folder here</h2>
-        <p>Everything stays on this computer. Each file appears in the tree on the left; filters build on top of it.</p>
+        <h2>Open a log file</h2>
         <div class="start-actions">
           <button type="button" id="startOpenFiles" class="btn-mini">Open files…</button>
           <button type="button" id="startOpenFolder" class="btn-mini-secondary">Open folder…</button>
         </div>
+        <p>Or drop files and folders anywhere.</p>
         <div class="start-recent" id="startRecent"></div>
-        <div class="start-kbds" id="startKbds"></div>
       </div></div>
 
       <!-- Inline viewers (ZIP feature): see #inlineViewerWrap's own CSS
@@ -22347,7 +22350,7 @@ const emptyStateHeadingEl = emptyState.querySelector("h2");
 const emptyStateBodyEl = emptyState.querySelector("p");
 const EMPTY_STATE_DEFAULT = { heading: emptyStateHeadingEl.textContent, bodyHtml: emptyStateBodyEl.innerHTML };
 function showEmptyStateText(heading, body) {
-  emptyState.classList.toggle("start", heading == null); // the start screen = the drop zone with buttons
+  emptyState.classList.toggle("start", heading == null); // the start screen: buttons + Recent
   if (heading == null) {
     emptyStateHeadingEl.textContent = EMPTY_STATE_DEFAULT.heading;
     emptyStateBodyEl.innerHTML = EMPTY_STATE_DEFAULT.bodyHtml;
@@ -38287,12 +38290,17 @@ async function refreshRecentFilterCounts() {
 function recentEntryDir(e) { return e.localPath ? recentParentDir(e.localPath) : ""; }
 function recentRowNeedsPicker(e) { return !e.handle && !(e.localPath && canReopenLocalPath()); }
 
-function renderRecentRow(e) {
+// `compact` (start screen): one line without badges; what they say goes into the tooltip.
+function renderRecentRow(e, compact) {
   const row = document.createElement("div");
   row.className = "recent-row" + (e.missing ? " missing" : "");
   row.tabIndex = 0;
   row.dataset.recentKey = e.key;
-  row.title = "Reopen " + e.name + (e.localPath ? " · " + e.localPath : "");
+  const n = e.fullHash ? recentFilterCounts.get(e.fullHash) : 0;
+  const filtersText = n ? n + " remembered filter" + (n === 1 ? "" : "s") : "";
+  const needsPicker = !e.missing && recentRowNeedsPicker(e);
+  row.title = "Reopen " + e.name + (e.localPath ? " · " + e.localPath : "")
+    + (compact && needsPicker ? " · opens the file picker" : "") + (compact && n ? " · " + filtersText : "");
   const ic = document.createElement("span");
   ic.className = "rr-ic";
   ic.innerHTML = RECENT_ICONS[e.kind] || RECENT_ICONS.file;
@@ -38314,13 +38322,13 @@ function renderRecentRow(e) {
     if (title) b.title = title;
     meta.appendChild(b);
   };
-  if (e.missing) badge("gone", "Not found", "The file is no longer at this location");
-  else if (recentRowNeedsPicker(e)) badge("warn", "Pick again", "This browser can't reopen the file by itself — opens the file picker");
-  const n = e.fullHash ? recentFilterCounts.get(e.fullHash) : 0;
-  if (n) badge("", "", n + " remembered filter" + (n === 1 ? "" : "s"), RECENT_ICONS.funnel + n);
+  if (compact) { /* no badges */ }
+  else if (e.missing) badge("gone", "Not found", "The file is no longer at this location");
+  else if (needsPicker) badge("warn", "Pick again", "This browser can't reopen the file by itself — opens the file picker");
+  if (n && !compact) badge("", "", filtersText, RECENT_ICONS.funnel + n);
   const when = document.createElement("span");
   when.className = "rr-when";
-  when.textContent = relativeTimeLabel(e.openedAt);
+  when.textContent = compact && e.missing ? "Not found" : relativeTimeLabel(e.openedAt);
   meta.appendChild(when);
   const x = document.createElement("button");
   x.type = "button";
@@ -38396,7 +38404,7 @@ function renderStartRecent() {
   clear.title = "Remove every entry from this list";
   head.appendChild(clear);
   startRecentEl.appendChild(head);
-  list.forEach(e => startRecentEl.appendChild(renderRecentRow(e)));
+  list.forEach(e => startRecentEl.appendChild(renderRecentRow(e, true)));
 }
 function renderRecentLists() {
   if (!openMenu.classList.contains("hidden")) renderOpenMenuRecent();
@@ -38484,6 +38492,22 @@ function onRecentClick(ev) {
   return true;
 }
 startRecentEl.addEventListener("click", onRecentClick);
+// Touch long-press (see the global long-press helper) removes a start screen entry, with Undo:
+// the rows have no x there. A mouse right-click does nothing special.
+startRecentEl.addEventListener("contextmenu", ev => {
+  const row = ev.target.closest(".recent-row");
+  if (!row || !longPressFired) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const index = recentFilesCache.findIndex(e => e.key === row.dataset.recentKey);
+  if (index < 0) return;
+  const entry = recentFilesCache[index];
+  forgetRecent(entry.key);
+  showCopyToast("Removed “" + entry.name + "” from Recent.", { label: "Undo", onClick: () => updateRecentQueued(async () => {
+    if (recentFilesCache.some(e => e.key === entry.key)) return;
+    recentFilesCache.splice(index, 0, entry);
+    await putRecentEntry(entry);
+  }) });
+});
 startRecentEl.addEventListener("keydown", ev => {
   const row = ev.target.closest && ev.target.closest(".recent-row");
   if (row && ev.target === row && ev.key === "Enter") { ev.preventDefault(); row.click(); }
@@ -38502,16 +38526,6 @@ const startOpenFolderBtn = el("#startOpenFolder");
 startOpenFilesBtn.addEventListener("click", () => openFilesPicker());
 startOpenFolderBtn.addEventListener("click", () => openFolderPickerFlow());
 startOpenFolderBtn.hidden = !FOLDER_WATCH_SUPPORTED;
-// Shortcut hints as <kbd> keys, from the registry (follow rebinding).
-function renderStartKbds() {
-  const host = el("#startKbds");
-  const item = (parts, label) => '<span><span class="sk-combo">' + parts.map(p => "<kbd>" + escapeHtml(p) + "</kbd>").join("") + "</span>" + label + "</span>";
-  host.innerHTML =
-    item(comboLabelParts(getShortcutBinding("findInView")), "find") +
-    item(comboLabelParts(getShortcutBinding("newFilter")), "new filter") +
-    item(["?"], "where is what");
-}
-// First call comes from refreshShortcutTooltips() at boot (the registry is defined further down).
 
 /* ===================== ZIP sources (open a .zip as a log source) =====================
    Distinct from folder watch (state.folders): a ZIP is immutable once
@@ -40738,8 +40752,8 @@ textCopyMenu.addEventListener("click", ev => {
 
 let dragCounter = 0;
 const dropOverlay = el("#dropOverlay");
-// Drag-over feedback: on the start screen (no file loaded) the drop zone itself lights up
-// (accent border, accent-soft fill) instead of the full-window overlay, which would cover it.
+// Drag-over feedback: on the start screen (no file loaded) a dashed drop area appears around
+// its content (#emptyState.drag-over) instead of the full-window overlay, which would cover it.
 function setDropFeedback(on) {
   const zone = emptyState.classList.contains("start") && emptyState.style.display !== "none";
   emptyState.classList.toggle("drag-over", on && zone);
@@ -51965,7 +51979,6 @@ function shortcutTemplate(tpl) {
 function refreshShortcutTooltips() {
   document.querySelectorAll("[data-sc-title]").forEach(e => { e.title = shortcutTemplate(e.dataset.scTitle); });
   document.querySelectorAll("[data-sc-text]").forEach(e => { e.textContent = shortcutTemplate(e.dataset.scText); });
-  renderStartKbds();
   decorateHintLabels(); // hover-card shortcut chips follow the bindings
   updateUndoRedoButtons();
   updateSidebarToggleIcon();

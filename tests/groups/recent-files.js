@@ -332,8 +332,11 @@ await withApp(async (w, d, T) => {
   w.render();
   await w.refreshRecentFilterCounts();
   const start = d.querySelector("#startRecent");
-  const badge = [...start.querySelectorAll(".rr-badge")].find(b => !b.classList.contains("warn") && !b.classList.contains("gone"));
-  assert(badge && badge.textContent === "2" && badge.title === "2 remembered filters", "start screen shows the filter badge with the count, got " + (badge && badge.textContent));
+  const row = recentRows(start)[0];
+  assert(!start.querySelector(".rr-badge") && row.title.endsWith("2 remembered filters"), "start screen: count in the tooltip, no badge, got " + row.title);
+  fireClick(d.querySelector("#btnOpen"), w);
+  const badge = [...d.querySelectorAll("#openMenu .rr-badge")].find(b => !b.classList.contains("warn") && !b.classList.contains("gone"));
+  assert(badge && badge.textContent === "2" && badge.title === "2 remembered filters", "Open menu shows the filter badge with the count, got " + (badge && badge.textContent));
 }, { indexedDB: new IDBFactory() });
 
 await withApp(async (w, d, T) => {
